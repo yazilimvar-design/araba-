@@ -29,7 +29,6 @@ public class ArchitectureBoundaryTest {
 			Map.entry("chat", "me.aap.fermata.addon.chat."),
 			Map.entry("exoplayer", "me.aap.fermata.engine.exoplayer."),
 			Map.entry("gdrive", "me.aap.fermata.vfs.gdrive."),
-			Map.entry("podcast", "me.aap.fermata.addon.podcast."),
 			Map.entry("radio", "me.aap.fermata.addon.radio."),
 			Map.entry("sftp", "me.aap.fermata.vfs.sftp."),
 			Map.entry("smb", "me.aap.fermata.vfs.smb."),

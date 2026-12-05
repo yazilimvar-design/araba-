@@ -22,7 +22,7 @@ forbidden = ['SYSTEM_ALERT_WINDOW', 'MANAGE_EXTERNAL_STORAGE', 'WRITE_SETTINGS',
              'DISABLE_KEYGUARD', 'USE_FULL_SCREEN_INTENT', 'READ_SMS', 'RECEIVE_SMS',
              'READ_CONTACTS', 'READ_CALL_LOG', 'READ_PHONE_STATE', 'QUERY_ALL_PACKAGES',
              'CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION',
-             'WRITE_EXTERNAL_STORAGE']
+             'WRITE_EXTERNAL_STORAGE', 'RECEIVE_BOOT_COMPLETED']
 # Allowed on purpose (runtime permissions the user grants): RECORD_AUDIO for voice commands,
 # READ_MEDIA_VIDEO/AUDIO and READ_EXTERNAL_STORAGE (max SDK 32) for the Media card.
 for name in forbidden:
@@ -45,7 +45,7 @@ with zipfile.ZipFile(args.apk) as apk:
             dex = apk.read(name)
             assert b'Lme/aap/utils/security/SecurityUtils$InsecureTrustManager;' not in dex
             assert b'Lde/robv/android/xposed/' not in dex
-            for addon in ['audiobook', 'chat', 'cast', 'gdrive']:
+            for addon in ['audiobook', 'chat', 'cast', 'gdrive', 'podcast']:
                 assert ('Lme/aap/fermata/addon/' + addon + '/').encode() not in dex, addon
             assert b'Lme/aap/fermata/addon/web/stremio/' not in dex, 'stremio'
             for cls in removed:

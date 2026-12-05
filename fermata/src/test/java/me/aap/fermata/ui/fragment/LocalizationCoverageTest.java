@@ -26,7 +26,7 @@ public class LocalizationCoverageTest {
 			"ja", "km", "ko", "pl", "pt", "ro", "ru", "tr", "vi", "zh-rTW");
 	private static final List<String> RESOURCE_ROOTS = List.of(
 			"fermata/src/main/res", "modules/audiobook/src/main/res",
-			"modules/chat/src/main/res", "modules/podcast/src/main/res",
+			"modules/chat/src/main/res",
 			"modules/radio/src/main/res", "modules/tv/src/main/res",
 			"modules/web/src/main/res",
 			"depends/utils/src/main/res");
