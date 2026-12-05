@@ -177,7 +177,7 @@ def main():
 
     adb('shell', 'am', 'force-stop', PKG)
     launch()
-    tap(wait_for('youtube-tile', text={'YouTube'}, scroll=True))
+    tap(wait_for('youtube-tile', text={'YouTube', 'Youtube'}, scroll=True))
     search = wait_for('youtube-rail', text=yt('boreal_yt_search'))
     time.sleep(10)
     shot('07-youtube')
