@@ -196,5 +196,10 @@ dependencies {
     implementation(variantOf(libs.vosk) { artifactType('aar') })
     implementation(variantOf(libs.jna) { artifactType('aar') })
     implementation libs.okhttp
+    // Android Auto repair and touch control (privileged/).
+    implementation libs.libadb
+    implementation libs.conscrypt
+    implementation libs.shizukuApi
+    implementation libs.shizukuProvider
 	testImplementation libs.robolectric
 }

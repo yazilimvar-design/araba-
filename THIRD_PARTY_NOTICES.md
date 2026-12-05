@@ -8,6 +8,15 @@ No code from the projects below has been copied into this repository by this pre
 
 Fermata is licensed under GPL-3.0. See `LICENSE`.
 
+## Libraries of the Android Auto repair and touch control helper
+
+- libadb-android 3.1.1, (c) Muntashir Al-Islam, GPL-3.0-or-later OR Apache-2.0 (used under
+  GPL-3.0): https://github.com/MuntashirAkon/libadb-android
+- spake2-java (spake2-android 2.2.1), LGPL-3.0: https://github.com/MuntashirAkon/spake2-java
+- Bouncy Castle (bcprov), Bouncy Castle Licence (MIT style): https://www.bouncycastle.org
+- Conscrypt 2.5.3, Apache-2.0: https://github.com/google/conscrypt
+- Shizuku API 13.1.5, MIT: https://github.com/RikkaApps/Shizuku-API
+
 ## Xtream References
 
 ### zGrav/xtream-iptv-player

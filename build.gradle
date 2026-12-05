@@ -39,6 +39,11 @@ allprojects {
 		google()
 		mavenCentral()
 		gradlePluginPortal()
+		// Only for the wireless debugging library and its pairing code.
+		maven {
+			url = 'https://jitpack.io'
+			content { includeGroupByRegex 'com\\.github\\.MuntashirAkon.*' }
+		}
 	}
 }
 

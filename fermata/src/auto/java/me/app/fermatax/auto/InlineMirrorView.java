@@ -2,23 +2,33 @@ package me.app.fermatax.auto;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Point;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.projection.MediaProjection;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Display;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.Surface;
 import android.view.SurfaceView;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import me.aap.fermata.R;
+import me.aap.fermata.privileged.PhoneControl;
+import me.aap.fermata.privileged.ShellCommand;
+import me.aap.fermata.privileged.TouchGesture;
 import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.log.Log;
 
-/** Full allocated Auto viewport, ordinary Android consent, no root or input injection. */
+/**
+ * Full allocated Auto viewport, ordinary Android capture consent. View only, unless the user turned
+ * on {@link PhoneControl} on the phone; touches then pass the speed lock's input gate.
+ */
 final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callback {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SurfaceView screen;
@@ -34,6 +44,12 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     private MirrorSurfaceLease<Surface> lease;
     private boolean requested;
     private boolean closed;
+    private PhoneControl.Session control;
+    private TextView hint;
+    private final Runnable hideHint = () -> hint.setVisibility(GONE);
+    private float downX;
+    private float downY;
+    private long downTime;
 
     InlineMirrorView(Context context, Runnable exit) {
         super(context);
@@ -63,6 +79,90 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
         button.setMargins(dp(16), dp(16), dp(16), dp(16));
         close.setPadding(dp(24), 0, dp(24), 0);
         addView(close, button);
+        if (PhoneControl.isEnabled(context)) enableControl(context, close);
+    }
+
+    private void enableControl(Context context, TextView close) {
+        hint = new TextView(context);
+        hint.setTextColor(0xFFF3EFE7);
+        hint.setTextSize(16);
+        hint.setBackgroundColor(0xCC000000);
+        hint.setPadding(dp(16), dp(8), dp(16), dp(8));
+        hint.setVisibility(GONE);
+        addView(hint, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        // Back and home sit under the stop button, clear of the host's own corner buttons.
+        addKey(context, R.string.control_back, ShellCommand.back(), 80);
+        addKey(context, R.string.control_home, ShellCommand.home(), 144);
+        control = new PhoneControl.Session(context, result -> {
+            switch (result) {
+                case READY -> showHint(R.string.control_ready);
+                case BLOCKED -> showHint(R.string.control_blocked);
+                case NO_CHANNEL -> showHint(R.string.control_no_channel);
+            }
+        });
+        screen.setOnTouchListener((view, event) -> {
+            onScreenTouch(event);
+            return true;
+        });
+    }
+
+    private void addKey(Context context, int label, ShellCommand command, int top) {
+        TextView key = new TextView(context);
+        key.setText(label);
+        key.setTextColor(0xFFF3EFE7);
+        key.setTextSize(16);
+        key.setGravity(Gravity.CENTER);
+        key.setFocusable(true);
+        key.setBackground(me.aap.fermata.ui.view.MediaHubStyle.card(context, 0xFF35956C, false));
+        key.setPadding(dp(24), 0, dp(24), 0);
+        key.setOnClickListener(v -> { if (control != null) control.send(command); });
+        LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(52),
+                Gravity.TOP | Gravity.START);
+        params.setMargins(dp(16), dp(top), dp(16), 0);
+        addView(key, params);
+    }
+
+    private void onScreenTouch(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN -> {
+                downX = event.getX();
+                downY = event.getY();
+                downTime = event.getEventTime();
+            }
+            // One finger only: a second one cancels the gesture.
+            case MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> downTime = 0;
+            case MotionEvent.ACTION_UP -> {
+                if (closed || projection == null || control == null || downTime == 0) return;
+                Point phone = phoneSize();
+                if (phone == null) return;
+                ShellCommand command = TouchGesture.command(downX, downY, event.getX(), event.getY(),
+                        event.getEventTime() - downTime,
+                        ViewConfiguration.get(getContext()).getScaledTouchSlop(),
+                        screen.getWidth(), screen.getHeight(), phone.x, phone.y);
+                downTime = 0;
+                if (command != null) control.send(command);
+            }
+        }
+    }
+
+    /** The phone's own screen in its current rotation, which is what gets mirrored. */
+    @SuppressWarnings("deprecation")
+    private Point phoneSize() {
+        DisplayManager manager = getContext().getApplicationContext()
+                .getSystemService(DisplayManager.class);
+        Display display = manager == null ? null : manager.getDisplay(Display.DEFAULT_DISPLAY);
+        if (display == null) return null;
+        Point size = new Point();
+        display.getRealSize(size);
+        return size;
+    }
+
+    private void showHint(int message) {
+        handler.removeCallbacks(hideHint);
+        hint.setText(message);
+        hint.setVisibility(VISIBLE);
+        handler.postDelayed(hideHint, 4000);
     }
 
     @Override public void surfaceCreated(SurfaceHolder holder) { }
@@ -137,6 +237,9 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
         closed = true;
         me.aap.fermata.drive.DriveGuard.phoneImageHidden(exit);
         screen.getHolder().removeCallback(this);
+        handler.removeCallbacks(hideHint);
+        if (control != null) control.close();
+        control = null;
         if (pending != null && !pending.isDone()) pending.cancel();
         try { releaseCapture(); }
         finally { ProjectionService.stop(); }

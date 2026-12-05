@@ -10,6 +10,10 @@
 
 -keep class com.sun.jna.** { *; }
 -keep class org.vosk.** { *; }
+-keep class me.aap.fermata.privileged.ShizukuShellService { *; }
+-keep class io.github.muntashirakon.** { *; }
+-keep class org.conscrypt.** { *; }
+-dontwarn org.conscrypt.**
 -dontwarn com.sun.jna.platform.win32.**
 -dontwarn com.jcraft.jsch.PageantConnector
 -dontwarn okio.*

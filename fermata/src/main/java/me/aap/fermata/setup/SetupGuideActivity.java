@@ -26,7 +26,8 @@ import me.aap.fermata.ui.view.MediaHubStyle;
 
 /**
  * Phone only guide, one step per screen, for installing Boreal so that Android Auto lists it.
- * It only opens pages and system screens; it installs and changes nothing by itself.
+ * The first step reports visibility and leads to {@link RepairActivity}; the others are the manual
+ * way and only open pages and system screens.
  */
 public class SetupGuideActivity extends AppCompatActivity {
 	private static final String PREFS = "boreal_setup";
@@ -35,9 +36,10 @@ public class SetupGuideActivity extends AppCompatActivity {
 			"https://github.com/fcaronte/KingInstaller/releases/download/2.3/KingInstaller-v2.3.apk";
 	private static final String BOREAL_URL = "https://github.com/yazilimvar-design/araba-/releases";
 	private static final String SHIZUKU_URL = "https://www.youtube.com/watch?v=CdU0OlLds2k";
-	private static final String ANDROID_AUTO = "com.google.android.projection.gearhead";
+	private static final String ANDROID_AUTO = VisibilityReport.ANDROID_AUTO;
 
 	private enum Step {
+		CHECK(R.string.setup_check_title, R.string.setup_check_body, R.string.setup_check_button, 0),
 		DOWNLOAD(R.string.setup_download_title, R.string.setup_download_body,
 				R.string.setup_download_kinginstaller, R.string.setup_download_boreal),
 		PERMISSION(R.string.setup_permission_title, R.string.setup_permission_body,
@@ -94,6 +96,20 @@ public class SetupGuideActivity extends AppCompatActivity {
 	}
 
 	@Override
+	protected void onResume() {
+		super.onResume();
+		showStatus(Step.values()[step]);
+	}
+
+	private void showStatus(Step s) {
+		TextView status = findViewById(R.id.setup_status);
+		status.setVisibility(s == Step.CHECK ? View.VISIBLE : View.GONE);
+		if (s == Step.CHECK) {
+			status.setText(RepairActivity.verdictText(VisibilityReport.read(this).verdict));
+		}
+	}
+
+	@Override
 	protected void onSaveInstanceState(@NonNull Bundle state) {
 		super.onSaveInstanceState(state);
 		state.putInt(STEP, step);
@@ -116,6 +132,7 @@ public class SetupGuideActivity extends AppCompatActivity {
 				.setText(getString(R.string.setup_progress, step + 1, count));
 		((TextView) findViewById(R.id.setup_step_title)).setText(s.title);
 		((TextView) findViewById(R.id.setup_body)).setText(s.body);
+		showStatus(s);
 		bindAction(findViewById(R.id.setup_action), s, s.action, false);
 		bindAction(findViewById(R.id.setup_action_second), s, s.secondAction, true);
 		View back = findViewById(R.id.setup_back);
@@ -154,6 +171,7 @@ public class SetupGuideActivity extends AppCompatActivity {
 
 	private void run(Step s, boolean second) {
 		switch (s) {
+			case CHECK -> startActivity(new Intent(this, RepairActivity.class));
 			case DOWNLOAD -> open(view(second ? BOREAL_URL : KINGINSTALLER_URL), null);
 			case PERMISSION -> open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
 					new Intent(Settings.ACTION_SETTINGS));

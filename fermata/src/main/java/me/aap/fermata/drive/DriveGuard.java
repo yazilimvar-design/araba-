@@ -19,6 +19,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +45,9 @@ public final class DriveGuard implements Runnable {
 	/** Close actions of the phone screen images currently attached to a car screen. */
 	private static final Set<Runnable> phoneImages = new LinkedHashSet<>();
 	static final SpeedMonitor speed = new SpeedMonitor();
+	/** Touch control sessions; they need the speed even when lock and warning are off. */
+	private static final Set<Object> inputWatchers = new HashSet<>();
+	private static volatile int coverEpoch;
 
 	private final MainActivityDelegate activity;
 	private final Handler handler = new Handler(Looper.getMainLooper());
@@ -74,7 +78,9 @@ public final class DriveGuard implements Runnable {
 		guard.handler.removeCallbacks(guard.hideBanner);
 		guard.hideBanner.run();
 		guard.uncover();
-		if (hosts.isEmpty() && !ParkedGate.isWatching()) speed.stop(activity.getContext().getApplicationContext());
+		if (hosts.isEmpty() && !isSpeedNeededElsewhere()) {
+			speed.stop(activity.getContext().getApplicationContext());
+		}
 	}
 
 	/** A car screen is showing Boreal, or the phone screen image is on it. */
@@ -90,6 +96,36 @@ public final class DriveGuard implements Runnable {
 		phoneImages.remove(close);
 	}
 
+	private static boolean isSpeedNeededElsewhere() {
+		return ParkedGate.isWatching() || !inputWatchers.isEmpty();
+	}
+
+	public static void watchPhoneInput(Object owner, Context context) {
+		inputWatchers.add(owner);
+		speed.start(context.getApplicationContext());
+	}
+
+	public static void unwatchPhoneInput(Object owner, Context context) {
+		if (inputWatchers.remove(owner) && hosts.isEmpty() && !isSpeedNeededElsewhere()) {
+			speed.stop(context.getApplicationContext());
+		}
+	}
+
+	/** Whether a touch on the mirrored phone picture may reach the phone right now. */
+	public static boolean allowsPhoneInput(Context context) {
+		Context app = context.getApplicationContext();
+		boolean covered = false;
+		for (DriveGuard guard : hosts.values()) covered |= guard.cover != null;
+		speed.start(app);
+		return PhoneInputPolicy.allows(!hosts.isEmpty(), covered, SpeedMonitor.hasPermission(app),
+				speed.isMoving() || speed.isDriving());
+	}
+
+	/** Changes whenever a picture gets covered; touches made before that are dropped. */
+	public static int coverEpoch() {
+		return coverEpoch;
+	}
+
 	@Override
 	public void run() {
 		if (hosts.get(activity) != this) return;
@@ -98,7 +134,7 @@ public final class DriveGuard implements Runnable {
 		boolean lock = MainActivityPrefs.get().getBooleanPref(SPEED_LOCK);
 		boolean warn = MainActivityPrefs.get().getBooleanPref(WARNING);
 		if (lock || warn) speed.start(app);
-		else if (!ParkedGate.isWatching()) speed.stop(app);
+		else if (!isSpeedNeededElsewhere()) speed.stop(app);
 
 		boolean fast = speed.isDriving();
 		DriveSafetyPolicy.Verdict verdict =
@@ -127,6 +163,7 @@ public final class DriveGuard implements Runnable {
 
 	private void cover(DriveSafetyPolicy.Verdict reason) {
 		uncover();
+		coverEpoch++;
 		Context ctx = activity.getContext();
 		LinearLayout panel = new LinearLayout(ctx);
 		panel.setOrientation(LinearLayout.VERTICAL);

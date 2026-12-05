@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phone smoke test on an emulator: install, first run, home, setup guide, games, a movie tile, and the
+"""Phone smoke test on an emulator: install, first run, home, setup guide, repair screen, games, a movie tile, and the
 error log offer after a forced crash; no other crash.
 
 Usage: boreal_smoke.py APK OUTPUT_DIR. Needs one booted device on adb. Not a car test.
@@ -139,11 +139,17 @@ def main():
     alive('launch')
 
     tap(setup)
-    for step in range(1, 7):
+    # The first step opens the repair screen (no wireless debugging or Shizuku here).
+    tap(wait_for('repair-button', ident='setup_action'))
+    wait_for('repair', ident='repair_report')
+    shot('03-repair')
+    alive('repair screen')
+    tap(wait_for('repair-close', ident='repair_close'))
+    for step in range(1, 8):
         wait_for(f'setup-{step}', ident='setup_step_title')
         shot(f'03-setup-{step}')
         alive(f'setup step {step}')
-        if step < 6:
+        if step < 7:
             tap(wait_for(f'setup-next-{step}', ident='setup_next'))
     tap(wait_for('setup-close', ident='setup_close'))
 

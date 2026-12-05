@@ -29,6 +29,13 @@
 - Features: steering keys + double press (`action/VoiceTriggerKeys`), ExoPlayer-first live
   streams (`FastStartPolicy`), TV hide/delete/restore (`media/lib/HiddenItems`), favourite
   categories (`ui/fragment/FavoriteCategory*`), speed lock and warning (`drive/`).
+- Android Auto repair and touch control (`privileged/`, `setup/RepairActivity`, first step of the
+  setup guide): shell rights lent by the user through wireless debugging (libadb-android from
+  JitPack, Android 11+) or Shizuku; self reinstall with installer `com.android.vending`. Only
+  `privileged/ShellCommand` (fixed allowlist) may produce commands. Touch control on the mirrored
+  picture is off until the phone consent, and `drive/PhoneInputPolicy` blocks it unless a car
+  screen is watched, uncovered and parked; never loosen this. This deliberately replaces the
+  "no installer spoofing / no touch injection" rule in `MASTER_CONTEXT.md` for Boreal.
 - Games (`games/`, `values*/games_strings.xml`): native offline games. In a car they and video are
   blocked while `drive/MotionTracker` is confident the car moves (video above 20 km/h, games above
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
@@ -55,7 +62,8 @@
 - Unverified on real hardware: installation on the owner's phone, Android Auto visibility
   (sideloaded builds may need KingInstaller, see `MASTER_CONTEXT.md`), everything in the car
   (steering keys, GPS speed, speed cover, games gate), microphone, wake word, AI chat, TV menus,
-  self-update. The emulator smoke test covers only install, home, setup guide, games, the Netflix tile
+  self-update, pairing, Shizuku, self reinstall, whether Android Auto then lists Boreal, touch control
+  and its mapping. The emulator smoke test covers only install, home, setup guide, repair screen, games, the Netflix tile
   and the error-log offer with share sheet after a forced crash, on a phone.
 - The other documents in the repo describe Mola / FermataX history; their release rules
   (`distribution/`, docs page) are for Mola releases, not Boreal test builds.
