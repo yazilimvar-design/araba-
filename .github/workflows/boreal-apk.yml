@@ -1,0 +1,107 @@
+name: Boreal APK
+
+# Builds the universal Boreal APK (arm64-v8a, armeabi-v7a, x86_64) and publishes it as a
+# prerelease. Signing: if the secret BOREAL_DEBUG_KEYSTORE_BASE64 is set (base64 of a debug
+# keystore: alias androiddebugkey, passwords "android") it is used; otherwise the Android
+# Gradle plugin creates a throwaway test key on each run, so a newer build cannot update an
+# installed one (uninstall first). Never commit a keystore: this repository is public.
+
+on:
+  push:
+    branches: [boreal]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: boreal-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/boreal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NO_GS: true
+      ANDROID_USER_HOME: ${{ github.workspace }}/.android
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+            ndk;29.0.14206865
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Restore the signing key when it is configured
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.BOREAL_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p "$ANDROID_USER_HOME"
+          if [ -n "$KEYSTORE" ]; then
+            printf '%s' "$KEYSTORE" | base64 --decode > "$ANDROID_USER_HOME/debug.keystore"
+            chmod 600 "$ANDROID_USER_HOME/debug.keystore"
+            echo "note=Signed with the stable Boreal test key." >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No BOREAL_DEBUG_KEYSTORE_BASE64 secret; using a throwaway test key."
+            echo "note=Signed with a throwaway test key: uninstall an older Boreal before installing." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build universal APK
+        run: bash gradlew verifyWebOnlyProductionGraph :fermata:packageAutoDebugUniversalApk --console=plain
+
+      - name: Verify APK
+        id: apk
+        run: |
+          set -euo pipefail
+          version=$(grep -oP '^appVersionName = "\K[^"]+' gradle/libs.versions.toml)
+          name="Boreal-$version-universal.apk"
+          mkdir -p out
+          cp fermata/build/outputs/apk_from_bundle/autoDebug/*-universal.apk "out/$name"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "out/$name" | tee out/signature.txt
+          "$tools/aapt" dump badging "out/$name" > out/badging.txt
+          grep -q "^package: name='me.app.fermataX.auto.boreal.debug'" out/badging.txt
+          grep -q "arm64-v8a" out/badging.txt
+          python3 scripts/verify_security_apk.py "out/$name" --aapt "$tools/aapt" --output out/security-apk-check.json
+          (cd out && sha256sum "$name" | tee sha256.txt)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=boreal-$version-build$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Boreal-apk-${{ github.sha }}
+          path: out/
+          if-no-files-found: error
+
+      - name: Unit tests
+        run: bash gradlew testMobileDebugUnitTest testAutoDebugUnitTest --console=plain
+
+      # The tag must not start with "v": v* tags start the original Mola publish workflow.
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.apk.outputs.tag }}
+          NAME: ${{ steps.apk.outputs.name }}
+          NOTE: ${{ steps.signing.outputs.note }}
+        run: |
+          set -euo pipefail
+          assets=("out/$NAME" out/sha256.txt out/signature.txt out/security-apk-check.json)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Boreal $TAG" \
+              --notes "Test build from branch boreal (GPL-3.0, based on Mola). $NOTE Not tested on a device or car." \
+              "${assets[@]}"
+          fi
+          echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NAME" >> "$GITHUB_STEP_SUMMARY"

@@ -48,6 +48,7 @@ public class TurkishVoiceUnderstandingTest {
 		search("Show TV izlemek istiyorum", play, null, "show tv");
 		search("biraz Show TV izleyelim", play, null, "show tv");
 		search("Mola, Kanal D koy", play, null, "kanal d");
+		search("Boreal, Kanal D koy", play, null, "kanal d");
 		search("TRT bir aç", play, null, "trt 1");
 		search("Show TV'ye geç", play, null, "show tv");
 	}

@@ -25,7 +25,7 @@ public final class TurkishVoiceUnderstanding {
 	private static final Pattern FILLERS = Pattern.compile(
 			"(?:^|\\s)(?:lütfen|rica ederim|hadi|haydi|hemen|şimdi|şuan|şu an|artık|acaba|bana|bize|" +
 					"biraz|bi|bakalım|bakayım|ya|yav|yahu|tamam|evet|bir zahmet)(?=\\s|$)");
-	private static final Pattern WAKE = Pattern.compile("^(?:hey |ok |tamam )?mola\\b\\s*");
+	private static final Pattern WAKE = Pattern.compile("^(?:hey |ok |tamam )?(?:boreal|mola)\\b\\s*");
 
 	/** Optional endings after a verb stem: "açar mısın", "açabilir misin", "açsana", "açalım"... */
 	private static final String VERB_TAIL =

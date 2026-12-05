@@ -1,0 +1,23 @@
+# Boreal (read this first)
+
+- Goal: a personal build of Mola 3.0 (Android Auto media app, Fermata fork, GPL-3.0) named
+  **Boreal**, for the owner's Renault Boreal. No features removed yet. Keep license and
+  attribution texts and Java namespaces (`me.aap.*`, `me.app.fermatax.*`).
+- Branches: work only on `boreal`. Never push or change `main`. Do not push `v*` tags (they
+  start the original Mola publish workflow). The repo is public: never commit keys or secrets.
+- Package: `me.app.fermataX.auto.boreal.debug` (`APP_ID_SFX=.boreal` in `gradle.properties`),
+  installs next to Mola.
+- Build: `.github/workflows/boreal-apk.yml` (push to `boreal`): universal APK, unit tests,
+  artifact, prerelease `boreal-<version>-build<n>`. Gradle does not run in the cloud agent
+  sandbox (Google/Maven blocked). `depends/utils` is committed; there are no submodules.
+- Signing: optional secret `BOREAL_DEBUG_KEYSTORE_BASE64`; without it every build gets a new
+  throwaway key (uninstall before installing a newer build).
+- Names: user-visible strings are in `fermata/src/{main,auto}/res/values*`. Left as "Mola" on
+  purpose: attribution lines and the dashboard tile that opens the original Mola website.
+  The voice wake word accepts "Boreal" and "Mola". Launcher icon is still Mola's "M".
+- In-app updater still reads `moris545454/araba-`; it rejects those releases (package id
+  differs), so Boreal has no self-update.
+- Unverified: installation, Android Auto visibility (sideloaded builds may need KingInstaller,
+  see `MASTER_CONTEXT.md`), behaviour in the car. Update this line after real tests.
+- The other documents in the repo describe Mola / FermataX history; their release rules
+  (`distribution/`, docs page) are for Mola releases, not Boreal test builds.

@@ -238,7 +238,7 @@ public class NavBarMediator extends PrefNavBarMediator
 			f.setContentProvider(g -> {
 				Context ctx = g.getContext();
 				ScalableTextView v = new ScalableTextView(ctx);
-				String url = "https://github.com/moris545454/araba-";
+				String url = "https://github.com/yazilimvar-design/araba-/tree/boreal";
 				String html = ctx.getString(R.string.about_html, VERSION_NAME, VERSION_CODE, url);
 				int pad = UiUtils.toIntPx(ctx, 10);
 				v.setPadding(pad, pad, pad, pad);
