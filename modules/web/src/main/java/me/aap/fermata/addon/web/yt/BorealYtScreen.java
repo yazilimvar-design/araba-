@@ -187,7 +187,7 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 	}
 
 	private void search(@Nullable String query) {
-		if ((query == null) || query.isBlank()) return;
+		if ((query == null) || query.isBlank() || (fragment.getWebView() == null)) return;
 		controller().rememberSearch(query);
 		open(BorealYtText.searchUrl(query));
 	}
@@ -229,7 +229,10 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		BorealYtQueue queue = controller().queue();
 		button(R.string.boreal_yt_add_current, () -> {
 			controller().enqueueCurrent();
-			root.postDelayed(this::refreshQueue, 600L);
+			int shown = page;
+			root.postDelayed(() -> {
+				if (shown == page) showQueue();
+			}, 600L);
 		});
 		if (queue.isEmpty()) {
 			note(R.string.boreal_yt_queue_empty);
@@ -249,10 +252,6 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 			controller().clearQueue();
 			showQueue();
 		});
-	}
-
-	private void refreshQueue() {
-		if (panel.getVisibility() == VISIBLE) showQueue();
 	}
 
 	private void showPlayback() {

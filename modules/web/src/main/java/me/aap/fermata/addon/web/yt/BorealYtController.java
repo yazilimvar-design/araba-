@@ -107,7 +107,8 @@ final class BorealYtController {
 		BorealYtQueue queue = queue();
 		BorealYtQueue.Entry next = queue.poll(finishedId);
 		if (next == null) return;
-		if (web.loadTargetUrl(next.url())) save(queue);
+		// The same path as tapping a video link, so playlist and car ownership rules apply.
+		if (web.loadExplicitUrl(next.url())) save(queue);
 		else Log.d("Queued YouTube video could not be opened");
 	}
 
