@@ -5,10 +5,12 @@ import static me.aap.utils.ui.UiUtils.ID_NULL;
 import static me.aap.utils.ui.activity.ActivityListener.FRAGMENT_CONTENT_CHANGED;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
 import android.support.v4.media.session.PlaybackStateCompat;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -46,6 +48,7 @@ import me.aap.fermata.media.service.ControlOnlyPresentation;
 import me.aap.fermata.media.service.MediaSessionCallback;
 import me.aap.fermata.media.service.PlaybackSnapshot;
 import me.aap.fermata.media.service.PlaybackTimelineSnapshot;
+import me.aap.fermata.setup.SetupGuideActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.smarttop.SmartTopAction;
 import me.aap.fermata.ui.smarttop.SmartTopBinder;
@@ -113,6 +116,8 @@ public class DashboardFragment extends MainActivityFragment
 		Context localizedCtx = activity.getLocalizedContext(ctx);
 		prefs = activity.getPrefs();
 
+		bindHeaderActions(view, activity, localizedCtx);
+
 		RecyclerView list = view.findViewById(R.id.dashboard_list);
 		this.list = list;
 		if (activity.getRuntimeHostMode().usesAutomotivePresentation()) list.setSaveEnabled(false);
@@ -149,6 +154,22 @@ public class DashboardFragment extends MainActivityFragment
 			list.post(dashboardAdapter::reload);
 		}
 		requestStableViewport(viewportState.consumeScrollTopRequest(true));
+	}
+
+	/** Voice assistant and the Android Auto guide: phone only, the car has its own rail mic. */
+	private static void bindHeaderActions(View view, MainActivityDelegate activity, Context ctx) {
+		View actions = view.findViewById(R.id.boreal_header_actions);
+		if (activity.getRuntimeHostMode().usesAutomotivePresentation()) {
+			actions.setVisibility(View.GONE);
+			return;
+		}
+		TextView voice = view.findViewById(R.id.boreal_voice);
+		TextView setup = view.findViewById(R.id.boreal_setup);
+		voice.setText(ctx.getString(R.string.boreal_voice_button));
+		setup.setText(ctx.getString(R.string.boreal_setup_button));
+		voice.setOnClickListener(v -> activity.startGlobalVoiceControl());
+		setup.setOnClickListener(v -> v.getContext().startActivity(
+				new Intent(v.getContext(), SetupGuideActivity.class)));
 	}
 
 	@Override
@@ -527,7 +548,12 @@ public class DashboardFragment extends MainActivityFragment
 				case VIEW_TYPE_RECENT_SHELF -> R.layout.dashboard_recent_shelf;
 				default -> R.layout.dashboard_item;
 			};
-			View v = LayoutInflater.from(parent.getContext()).inflate(layout, parent, false);
+			Context inflation = parent.getContext();
+			// The now playing panel is a dark cedar surface over artwork in day and night.
+			if ((viewType == VIEW_TYPE_SMART_TOP) || (viewType == VIEW_TYPE_SMART_TOP_V2)) {
+				inflation = new ContextThemeWrapper(inflation, R.style.AppTheme_Dark);
+			}
+			View v = LayoutInflater.from(inflation).inflate(layout, parent, false);
 			return new ItemHolder(v);
 		}
 
@@ -553,18 +579,7 @@ public class DashboardFragment extends MainActivityFragment
 			}
 			holder.icon.setImageResource(card.icon);
 			if (card.item != null) {
-				int color = MediaHubStyle.destinationAccent(card.item.id);
-				holder.itemView.setBackground(isFeatured(position) ? MediaHubStyle.launcher(ctx, color) :
-                        MediaHubStyle.card(ctx, color, false));
-				android.graphics.drawable.Drawable originalIcon =
-                        DashboardArtwork.icon(ctx, card.item.id,
-                                card.item.addonInfo == null ? null : AddonUiMetadata.role(card.item.addonInfo));
-                holder.icon.setImageTintList(originalIcon == null ? ColorStateList.valueOf(color) : null);
-                if (originalIcon != null) holder.icon.setImageDrawable(originalIcon);
-				int pad = originalIcon == null ? (int) (3 * ctx.getResources().getDisplayMetrics().density) : 0;
-				holder.icon.setPadding(pad, pad, pad, pad);
-				holder.icon.setBackground(originalIcon == null ? MediaHubStyle.badge(ctx, color) : null);
-				if (holder.heroArt != null) bindHeroArt(holder, card);
+				bindTileStyle(holder, card, isFeatured(position));
 			} else {
 				int tint = resolveColor(activity.getContext(),
 						com.google.android.material.R.attr.colorOnSecondary, 0xff7aa7ff);
@@ -774,27 +789,27 @@ public class DashboardFragment extends MainActivityFragment
 			return (role == AddonUiMetadata.Role.TV) || (role == AddonUiMetadata.Role.YOUTUBE);
 		}
 
-		private void bindHeroArt(ItemHolder holder, DashboardCard card) {
-            AddonUiMetadata.Role role = card.item.addonInfo == null ? null :
-                    AddonUiMetadata.role(card.item.addonInfo);
-            if (holder.heroBadge != null) holder.heroBadge.setVisibility(View.GONE);
-            View arrow = holder.itemView.findViewById(R.id.dashboard_hero_arrow);
-            if (arrow != null) {
-                int accent = MediaHubStyle.destinationAccent(card.item.id);
-                android.graphics.drawable.GradientDrawable circle =
-                        new android.graphics.drawable.GradientDrawable();
-                circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                // Frosted glass over the artwork, with a hint of the card's accent in the rim.
-                circle.setColor(androidx.core.graphics.ColorUtils.blendARGB(0x33FFFFFF,
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x33), .35F));
-                circle.setStroke(Math.max(1, (int) ctx.getResources().getDisplayMetrics().density),
-                        androidx.core.graphics.ColorUtils.blendARGB(0x66FFFFFF, accent, .4F));
-                arrow.setBackground(circle);
-                arrow.setVisibility(editMode ? View.GONE : View.VISIBLE);
-            }
-            holder.heroArt.setImageTintList(null);
-            holder.heroArt.setImageDrawable(DashboardArtwork.hero(ctx, role));
-			holder.heroArt.setVisibility(editMode ? View.GONE : View.VISIBLE);
+		private void bindTileStyle(ItemHolder holder, DashboardCard card, boolean featured) {
+			AddonUiMetadata.Role role = card.item.addonInfo == null ? null :
+					AddonUiMetadata.role(card.item.addonInfo);
+			int destination = card.item.id;
+			holder.itemView.setBackground(featured ? BorealTiles.hero(ctx) : BorealTiles.tile(ctx));
+			holder.icon.setImageResource(BorealTiles.icon(destination, role, card.icon));
+			holder.icon.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
+			holder.icon.setBackground(featured ? null :
+					BorealTiles.chipBackground(ctx, BorealTiles.chip(destination, role)));
+			int pad = featured ? 0 :
+					Math.round(12 * ctx.getResources().getDisplayMetrics().density);
+			holder.icon.setPadding(pad, pad, pad, pad);
+			holder.icon.setVisibility(View.VISIBLE);
+			holder.title.setTextColor(featured ? 0xFFFFFFFF :
+					MediaHubStyle.color(ctx, android.R.attr.textColorPrimary, 0xFFEDF5EF));
+			holder.subtitle.setTextColor(featured ? 0xFFD5EADF :
+					MediaHubStyle.color(ctx, android.R.attr.textColorSecondary, 0xFFA9C4B5));
+			if (holder.heroArt != null) {
+				holder.heroArt.setImageDrawable(BorealTiles.ridge());
+				holder.heroArt.setVisibility(editMode ? View.GONE : View.VISIBLE);
+			}
 		}
 
 		private boolean isWide(int position) {
@@ -1186,7 +1201,6 @@ public class DashboardFragment extends MainActivityFragment
 	private static final class ItemHolder extends RecyclerView.ViewHolder {
 		final ImageView icon;
 		final ImageView heroArt;
-		final TextView heroBadge;
 		final DashboardRecentShelfView shelf;
 		final TextView eyebrow;
 		final TextView title;
@@ -1211,7 +1225,6 @@ public class DashboardFragment extends MainActivityFragment
 			super(itemView);
 			icon = itemView.findViewById(R.id.dashboard_item_icon);
 			heroArt = itemView.findViewById(R.id.dashboard_hero_art);
-			heroBadge = itemView.findViewById(R.id.dashboard_hero_badge);
 			shelf = itemView instanceof DashboardRecentShelfView ? (DashboardRecentShelfView) itemView : null;
 			smartThumbnail = itemView.findViewById(R.id.dashboard_smart_thumbnail);
 			eyebrow = itemView.findViewById(R.id.dashboard_item_eyebrow);

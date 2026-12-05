@@ -57,7 +57,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
         close.setTextSize(16);
         close.setGravity(Gravity.CENTER);
         close.setFocusable(true);
-        close.setBackground(me.aap.fermata.ui.view.MediaHubStyle.card(context, 0xFF76DFC5, false));
+        close.setBackground(me.aap.fermata.ui.view.MediaHubStyle.card(context, 0xFF35956C, false));
         close.setOnClickListener(v -> exit.run());
         LayoutParams button = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(52), Gravity.TOP | Gravity.START);
         button.setMargins(dp(16), dp(16), dp(16), dp(16));

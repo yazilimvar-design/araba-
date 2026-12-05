@@ -20,6 +20,9 @@
   `values*/boreal_strings.xml` (every locale needs each key; only en and tr are translated). Left as
   "Mola" on purpose: attribution lines and the dashboard tile for the original Mola website
   (`mola_mark`). Icons: `dem_mark*`, `dem_icon_bg`, `notification` draw the Boreal "B".
+- Look: cedar green (#1F5C45) themes in `values/theme_{dark,light}.xml`, default follows the
+  system day/night setting; home tiles in `ui/fragment/BorealTiles`; phone-only setup guide in
+  `setup/SetupGuideActivity` (`setup_status` is reserved for self-repair). No Mola artwork.
 - Boreal features: steering keys + double press (`action/VoiceTriggerKeys`), ExoPlayer-first live
   streams (`FastStartPolicy`), TV hide/delete/restore (`media/lib/HiddenItems`), favourite
   categories (`ui/fragment/FavoriteCategory*`), speed lock and warning (`drive/`).
