@@ -170,6 +170,14 @@ tasks.configureEach { task ->
     }
 }
 
+// Robolectric brings its own desktop Conscrypt; the Android one has no native library on the
+// build host and would shadow it in unit tests.
+configurations.configureEach {
+    if (name.endsWith('UnitTestRuntimeClasspath')) {
+        exclude group: 'org.conscrypt', module: 'conscrypt-android'
+    }
+}
+
 dependencies {
     implementation project(':utils')
     implementation libs.androidxMedia
