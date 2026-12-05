@@ -23,7 +23,9 @@ public final class AndroidBackupStateStore implements BackupStateStore {
 	private static final String VALUE_KEYSET =
 			"__androidx_security_crypto_encrypted_prefs_value_keyset__";
 	private static final Set<String> EXCLUDED_NORMAL_STORES = Set.of(
-			"image-cache", "diagnostics", SecurePreferenceStore.REGISTRY_PREFERENCES);
+			"image-cache", "diagnostics", SecurePreferenceStore.REGISTRY_PREFERENCES,
+			// Touch control consent and wireless debugging pairing belong to this install only.
+			"boreal_control", "boreal_adb");
 	private final Context context;
 	private final SecureStoreAccess secureStores;
 
