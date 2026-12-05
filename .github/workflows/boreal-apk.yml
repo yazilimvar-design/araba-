@@ -1,8 +1,9 @@
 name: Boreal APK
 
 # Pushes to boreal and boreal-* only build and test; the APK stays a short-lived workflow
-# artifact. A prerelease is published only on manual intent: push a tag named
-# boreal-final-<anything>, or run the workflow by hand with "publish" ticked. Never use v*
+# artifact. A release is published only on manual intent: push a tag named
+# boreal-final-<anything> (full release, offered by the in-app updater), or run the workflow
+# by hand with "publish" ticked (prerelease only). Never use v*
 # tags (they start the original Mola publish workflow).
 # Signing: if the secret BOREAL_DEBUG_KEYSTORE_BASE64 is set (base64 of a debug keystore:
 # alias androiddebugkey, passwords "android") it is used; otherwise the Android Gradle
@@ -69,6 +70,10 @@ jobs:
             echo "note=Signed with a throwaway test key: uninstall an older Boreal before installing." >> "$GITHUB_OUTPUT"
           fi
 
+      # Grows with every run, so a newer build is always offered as an update.
+      - name: Set the version code
+        run: echo "ORG_GRADLE_PROJECT_BOREAL_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
       - name: Build universal APK
         run: bash gradlew verifyWebOnlyProductionGraph :fermata:packageAutoDebugUniversalApk --console=plain
 
@@ -77,7 +82,8 @@ jobs:
         run: |
           set -euo pipefail
           version=$(grep -oP '^appVersionName = "\K[^"]+' gradle/libs.versions.toml)
-          name="Boreal-$version-universal.apk"
+          # Fixed name: the in-app updater looks for it (UpdateManifest.APK_ASSET).
+          name="Boreal-universal.apk"
           mkdir -p out
           cp fermata/build/outputs/apk_from_bundle/autoDebug/*-universal.apk "out/$name"
           tools="$ANDROID_HOME/build-tools/36.0.0"
@@ -87,6 +93,24 @@ jobs:
           grep -q "arm64-v8a" out/badging.txt
           python3 scripts/verify_security_apk.py "out/$name" --aapt "$tools/aapt" --output out/security-apk-check.json
           (cd out && sha256sum "$name" | tee sha256.txt)
+          python3 - "out/$name" <<'PY'
+          import hashlib, json, re, sys
+          from pathlib import Path
+          apk = Path(sys.argv[1])
+          badging = Path('out/badging.txt').read_text()
+          package = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging)
+          metadata = {
+              'distribution': 'release',
+              'packageId': package.group(1),
+              'versionCode': int(package.group(2)),
+              'versionName': package.group(3),
+              'minSdkVersion': int(re.search(r"sdkVersion:'(\d+)'", badging).group(1)),
+              'apkAsset': apk.name,
+              'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
+              'size': apk.stat().st_size,
+          }
+          Path('out/update-boreal.json').write_text(json.dumps(metadata, indent=2) + '\n')
+          PY
           echo "name=$name" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF" == refs/tags/boreal-final-* ]]; then
             tag="$GITHUB_REF_NAME"
@@ -133,12 +157,15 @@ jobs:
           NOTE: ${{ needs.apk.outputs.note }}
         run: |
           set -euo pipefail
-          assets=("out/$NAME" out/sha256.txt out/signature.txt out/security-apk-check.json)
+          assets=("out/$NAME" out/update-boreal.json out/sha256.txt out/signature.txt out/security-apk-check.json)
+          # Only boreal-final-* tags become full releases, which the in-app updater offers.
+          kind=(--prerelease)
+          if [[ "$GITHUB_REF" == refs/tags/boreal-final-* ]]; then kind=(--latest); fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Boreal $TAG" \
-              --notes "Test build from branch boreal (GPL-3.0, based on Mola). $NOTE Not tested on a device or car." \
+            gh release create "$TAG" --target "$GITHUB_SHA" "${kind[@]}" --title "Boreal $TAG" \
+              --notes "Boreal build from $GITHUB_REF_NAME (GPL-3.0, based on Mola). $NOTE" \
               "${assets[@]}"
           fi
           echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$NAME" >> "$GITHUB_STEP_SUMMARY"

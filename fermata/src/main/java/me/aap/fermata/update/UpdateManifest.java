@@ -7,9 +7,21 @@ import org.json.JSONObject;
 /** A release is installable only when its manifest matches a public GitHub APK asset. */
 public record UpdateManifest(int versionCode, String versionName, String packageId,
                              String sha256, String apkUrl, long size) {
-    public static final String REPOSITORY = "moris545454/araba-";
-    public static final String MANIFEST_ASSET = "update-auto-debug.json";
-    public static final String APK_ASSET = "FermataX-yeni-arayuz-debug.apk";
+    public static final String REPOSITORY = "yazilimvar-design/araba-";
+    /** Only releases published from tags with this prefix are offered as updates. */
+    public static final String TAG_PREFIX = "boreal-final-";
+    public static final String MANIFEST_ASSET = "update-boreal.json";
+    public static final String APK_ASSET = "Boreal-universal.apk";
+
+    /** The first final Boreal release of GitHub's newest-first release list, or null. */
+    public static JSONObject newestFinalRelease(JSONArray releases) {
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject release = releases.optJSONObject(i);
+            if (release != null && !release.optBoolean("draft") && !release.optBoolean("prerelease")
+                    && release.optString("tag_name").startsWith(TAG_PREFIX)) return release;
+        }
+        return null;
+    }
 
     public static String assetUrl(JSONObject release, String name) throws JSONException {
         if (release.optBoolean("draft") || release.optBoolean("prerelease"))

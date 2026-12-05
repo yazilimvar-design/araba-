@@ -1,5 +1,6 @@
 ext {
-    VERSION_CODE = libs.versions.appVersionCode.get().toInteger()
+    // Boreal CI passes a growing code so the in-app updater can tell builds apart.
+    VERSION_CODE = (findProperty('BOREAL_VERSION_CODE') ?: libs.versions.appVersionCode.get()).toString().toInteger()
     VERSION_NAME = libs.versions.appVersionName.get()
     SDK_MIN_VERSION = libs.versions.sdkMin.get().toInteger()
     SDK_TARGET_VERSION = libs.versions.sdkTarget.get().toInteger()

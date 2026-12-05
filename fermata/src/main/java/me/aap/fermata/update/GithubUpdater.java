@@ -53,13 +53,14 @@ public final class GithubUpdater {
 
     /** Called off the UI thread; errors do not affect playback or the last successful check. */
     public static UpdateManifest check(Context context) throws Exception {
-        JSONObject release = json("https://api.github.com/repos/" + UpdateManifest.REPOSITORY + "/releases/latest");
-        String manifestUrl;
-        try { manifestUrl = UpdateManifest.assetUrl(release, UpdateManifest.MANIFEST_ASSET); }
-        catch (org.json.JSONException missingAsset) {
-            manifestUrl = UpdateManifest.repositoryAssetUrl(release, UpdateManifest.MANIFEST_ASSET);
+        JSONObject release = UpdateManifest.newestFinalRelease(new org.json.JSONArray(text(
+                "https://api.github.com/repos/" + UpdateManifest.REPOSITORY + "/releases?per_page=20",
+                2 * 1024 * 1024)));
+        if (release == null) {
+            prefs(context).edit().putLong("last_check", System.currentTimeMillis()).apply();
+            return null;
         }
-        JSONObject manifest = json(manifestUrl);
+        JSONObject manifest = json(UpdateManifest.assetUrl(release, UpdateManifest.MANIFEST_ASSET));
         UpdateManifest update = UpdateManifest.parse(release, manifest, context.getPackageName(), Build.VERSION.SDK_INT);
         prefs(context).edit().putLong("last_check", System.currentTimeMillis()).apply();
         return update.versionCode() > BuildConfig.VERSION_CODE ? update : null;
@@ -114,15 +115,19 @@ public final class GithubUpdater {
     }
 
     private static JSONObject json(String address) throws Exception {
+        return new JSONObject(text(address, 256 * 1024));
+    }
+
+    private static String text(String address, int limit) throws Exception {
         HttpURLConnection connection = connect(address);
         try (var stream = connection.getInputStream(); var bytes = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int count;
             while ((count = stream.read(buffer)) != -1) {
-                if (bytes.size() + count > 256 * 1024) throw new IOException("Release metadata too large");
+                if (bytes.size() + count > limit) throw new IOException("Release metadata too large");
                 bytes.write(buffer, 0, count);
             }
-            return new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
         } finally { connection.disconnect(); }
     }
 }

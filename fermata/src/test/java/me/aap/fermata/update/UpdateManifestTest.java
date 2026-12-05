@@ -71,4 +71,16 @@ public class UpdateManifestTest {
         rejected(release.put("draft", true), manifest().put("distribution", "repository-lfs"));
     }
 
+    @Test public void picksOnlyPublishedFinalBorealReleases() throws Exception {
+        org.json.JSONArray releases = new org.json.JSONArray()
+                .put(new JSONObject().put("tag_name", "v9.9"))
+                .put(new JSONObject().put("tag_name", "boreal-3.0-build9").put("prerelease", true))
+                .put(new JSONObject().put("tag_name", "boreal-final-3").put("draft", true))
+                .put(new JSONObject().put("tag_name", "boreal-final-2"))
+                .put(new JSONObject().put("tag_name", "boreal-final-1"));
+        assertEquals("boreal-final-2",
+                UpdateManifest.newestFinalRelease(releases).getString("tag_name"));
+        assertNull(UpdateManifest.newestFinalRelease(new org.json.JSONArray()));
+        assertEquals("yazilimvar-design/araba-", UpdateManifest.REPOSITORY);
+    }
 }
