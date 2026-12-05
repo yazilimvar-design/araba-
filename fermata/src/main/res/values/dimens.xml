@@ -45,5 +45,5 @@
     <dimen name="dashboard_smart_actions_start_margin">0dp</dimen>
     <dimen name="dashboard_smart_mobile_divider_gap">6dp</dimen>
     <dimen name="dashboard_smart_mobile_recent_top_padding">4dp</dimen>
-    <dimen name="dashboard_compact_height">100dp</dimen>
+    <dimen name="dashboard_compact_height">112dp</dimen>
 </resources>

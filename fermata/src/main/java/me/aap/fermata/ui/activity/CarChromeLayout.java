@@ -92,7 +92,7 @@ final class CarChromeLayout {
 		voice.setImageTintList(android.content.res.ColorStateList.valueOf(
 				me.aap.fermata.ui.view.MediaHubStyle.color(ctx, android.R.attr.textColorPrimary,
 						0xFFF3EFE7)));
-		voice.setBackground(me.aap.fermata.ui.view.MediaHubStyle.card(ctx, 0xFF76DFC5, false));
+		voice.setBackground(me.aap.fermata.ui.view.MediaHubStyle.card(ctx, 0xFF35956C, false));
 		int padding = Math.round(RAIL_ICON_PADDING_DP * ctx.getResources().getDisplayMetrics().density);
 		voice.setPadding(padding, padding, padding, padding);
 		voice.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
@@ -110,13 +110,14 @@ final class CarChromeLayout {
 		android.content.Context ctx = button.getContext();
 		float density = ctx.getResources().getDisplayMetrics().density;
 		button.setAlpha(1F);
-		android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
-				android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-				new int[]{0xFF2C3237, 0xFF1C2024});
+		android.graphics.drawable.GradientDrawable bg =
+				new android.graphics.drawable.GradientDrawable();
+		bg.setColor(me.aap.fermata.ui.view.MediaHubStyle.color(ctx,
+				com.google.android.material.R.attr.colorSecondary, 0xFF14261D));
 		bg.setCornerRadius(18 * density);
-		bg.setStroke(Math.round(density), 0x5576DFC5);
+		bg.setStroke(Math.round(2 * density), 0xFF35956C);
 		button.setBackground(new android.graphics.drawable.RippleDrawable(
-				android.content.res.ColorStateList.valueOf(0x4476DFC5), bg, null));
+				android.content.res.ColorStateList.valueOf(0x4435956C), bg, null));
 		button.setElevation(8 * density);
 		button.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
 	}

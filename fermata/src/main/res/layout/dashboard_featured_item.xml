@@ -26,15 +26,14 @@
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/dashboard_item_icon"
-        android:visibility="gone"
-        android:layout_width="@dimen/dashboard_tile_icon_size"
-        android:layout_height="@dimen/dashboard_tile_icon_size"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="16dp"
         android:contentDescription="@null"
-        android:padding="@dimen/dashboard_tile_icon_padding"
         android:scaleType="fitCenter"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tint="?attr/colorOnSecondary" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/dashboard_item_title"
@@ -43,23 +42,21 @@
         android:ellipsize="end"
         android:gravity="start"
         android:maxLines="2"
-        android:textSize="24sp"
+        android:textSize="26sp"
         android:textColor="#FFFFFFFF"
         android:fontFamily="sans-serif-medium"
         android:textStyle="bold"
         android:textAppearance="?attr/textAppearanceListItem"
-        android:shadowColor="#CC000000"
-        android:shadowDy="1"
-        android:shadowRadius="10"
 		app:layout_constraintEnd_toStartOf="@id/dashboard_text_guide"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/dashboard_item_subtitle"
         app:layout_constraintVertical_chainStyle="packed"
+        app:layout_constraintVertical_bias="1.0"
         app:layout_goneMarginBottom="0dp"
         app:layout_goneMarginEnd="0dp"
-        android:layout_marginStart="22dp"
-        android:layout_marginEnd="12dp" />
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="8dp" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/dashboard_item_subtitle"
@@ -68,17 +65,15 @@
 		android:layout_height="wrap_content"
         android:ellipsize="end"
         android:gravity="start"
-        android:maxLines="2"
-        android:textSize="@dimen/dashboard_tile_subtitle_size"
-        android:alpha="0.85"
+        android:maxLines="1"
+        android:textSize="15sp"
         android:textAppearance="?android:attr/textAppearanceSmall"
-		android:textColor="#FFC9D0DA"
+		android:textColor="#FFD5EADF"
 		android:layout_marginTop="2dp"
-        android:shadowColor="#CC000000"
-        android:shadowRadius="8"
         app:layout_constraintEnd_toStartOf="@id/dashboard_text_guide"
         app:layout_constraintStart_toStartOf="@id/dashboard_item_title"
         app:layout_constraintTop_toBottomOf="@id/dashboard_item_title"
+        android:layout_marginBottom="14dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_goneMarginEnd="0dp" />
 
@@ -87,24 +82,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.5" />
-
-    <TextView
-        android:id="@+id/dashboard_hero_badge"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="3dp"
-        android:paddingBottom="3dp"
-        android:text="@string/playback_live"
-        android:textColor="#FFFFFFFF"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:background="@drawable/media_hub_live_badge"
-        android:layout_marginStart="10dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/dashboard_item_icon" />
+        app:layout_constraintGuide_percent="0.86" />
 
     <LinearLayout
         android:id="@+id/dashboard_item_actions"
@@ -187,19 +165,4 @@
             app:tint="?attr/colorOnSecondary" />
     </LinearLayout>
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@+id/dashboard_hero_arrow"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="14dp"
-        android:padding="11dp"
-        android:background="@drawable/dashboard_hero_arrow_bg"
-        android:visibility="visible"
-        android:contentDescription="@null"
-        android:importantForAccessibility="no"
-        app:srcCompat="@drawable/chevron_right"
-        app:tint="#FFFFFFFF"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

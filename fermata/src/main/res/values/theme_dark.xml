@@ -1,43 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Boreal night palette, built around cedar green (#1F5C45). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="AppTheme.Dark">
-
-        <item name="android:colorBackground">#151719</item>
-
-        <!-- Status bar-->
-        <item name="colorPrimaryDark">#1C1F22</item>
-
-        <!-- Tool/Nav bars -->
-        <item name="colorPrimary">#1C1F22</item>
-        <item name="colorOnPrimary">#B5B0A8</item>
-        <item name="android:textColorPrimary">#F2EEE8</item>
-
-        <!-- List/Media items -->
-        <item name="colorSecondary">#24282C</item>
-        <item name="colorOnSecondary">#F0B45A</item>
-        <item name="android:textColorSecondary">#B5B0A8</item>
-        <item name="boxStrokeColor">#3A4046</item>
-
-        <!-- Active media item -->
+        <item name="android:colorBackground">#0B1712</item>
+        <item name="colorPrimaryDark">#0B1712</item>
+        <item name="colorPrimary">#0B1712</item>
+        <item name="colorOnPrimary">#EDF5EF</item>
+        <item name="android:textColorPrimary">#EDF5EF</item>
+        <item name="android:editTextColor">#EDF5EF</item>
+        <item name="colorSecondary">#14261D</item>
+        <item name="colorOnSecondary">#7FD3A9</item>
+        <item name="android:textColorSecondary">#A9C4B5</item>
+        <item name="boxStrokeColor">#2F4F3F</item>
         <item name="alpha">1</item>
-        <item name="colorSecondaryVariant">#3B3426</item>
-        <item name="android:textColorTertiary">#F2EEE8</item>
-
-        <!-- Popup menu -->
-        <item name="colorSurface">#1C1F22</item>
-        <item name="colorOnSurface">#B5B0A8</item>
-        <item name="colorPrimarySurface">#2C3136</item>
-        <item name="colorOnPrimarySurface">#F0B45A</item>
-
-        <item name="colorAccent">#F0B45A</item>
-        <item name="rippleColor">#40F0B45A</item>
-
-        <item name="android:textColorHint">#8E8A84</item>
-
-        <item name="colorControlNormal">#B5B0A8</item>
-        <item name="colorControlActivated">#F0B45A</item>
-
+        <item name="colorSecondaryVariant">#1F4535</item>
+        <item name="android:textColorTertiary">#EDF5EF</item>
+        <item name="colorSurface">#14261D</item>
+        <item name="colorOnSurface">#EDF5EF</item>
+        <item name="colorPrimarySurface">#1F4535</item>
+        <item name="colorOnPrimarySurface">#7FD3A9</item>
+        <item name="colorAccent">#7FD3A9</item>
+        <item name="rippleColor">#407FD3A9</item>
+        <item name="android:textColorHint">#87A294</item>
+        <item name="colorControlNormal">#A9C4B5</item>
+        <item name="colorControlActivated">#7FD3A9</item>
     </style>
 
 </resources>

@@ -904,6 +904,7 @@
                 android:resource="@xml/diagnostics_file_paths" />
         </provider>
         <activity android:name="me.aap.fermata.update.UpdateActivity" android:exported="false" />
+        <activity android:name="me.aap.fermata.setup.SetupGuideActivity" android:exported="false" />
         <service android:name="me.aap.fermata.update.UpdateCheckJob" android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <provider android:name="me.aap.fermata.provider.UpdateFileProvider"

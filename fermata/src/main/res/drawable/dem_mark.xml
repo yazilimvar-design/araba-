@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Boreal mark: a gold "B" whose lower bowl is a teal play button. Safe-zone sized (66dp). -->
+<!-- Boreal mark: a gold "B" whose lower bowl is a pale cedar play button. Safe-zone sized (66dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -27,7 +27,7 @@
             </aapt:attr>
         </path>
         <path
-            android:fillColor="#FF76DFC5"
+            android:fillColor="#FFB4EBCF"
             android:pathData="M47,58 C47,56.8 48.3,56.1 49.4,56.7 L62.6,63.3 C63.7,63.9 63.7,65.5 62.6,66.1 L49.4,72.7 C48.3,73.3 47,72.6 47,71.4 Z" />
     </group>
 </vector>

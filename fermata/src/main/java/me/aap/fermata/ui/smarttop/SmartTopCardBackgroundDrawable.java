@@ -95,8 +95,8 @@ final class SmartTopCardBackgroundDrawable extends Drawable {
 
 	private void drawBase(Canvas canvas, Rect bounds, SmartTopBackground.Kind renderedKind) {
 		int start = (renderedKind == SmartTopBackground.Kind.EMPTY) ?
-				Color.rgb(18, 25, 35) : Color.rgb(20, 31, 45);
-		int end = Color.rgb(8, 11, 17);
+				Color.rgb(19, 46, 35) : Color.rgb(27, 74, 56);
+		int end = Color.rgb(9, 26, 19);
 		paint.setShader(new LinearGradient(bounds.left, bounds.top, bounds.right, bounds.bottom,
 				start, end, Shader.TileMode.CLAMP));
 		canvas.drawRect(target, paint);
@@ -104,7 +104,7 @@ final class SmartTopCardBackgroundDrawable extends Drawable {
 
 		if (renderedKind == SmartTopBackground.Kind.SOURCE_FALLBACK) {
 			paint.setShader(new LinearGradient(bounds.left, bounds.bottom, bounds.right, bounds.top,
-					0x2A7AA7FF, 0x007AA7FF, Shader.TileMode.CLAMP));
+					0x2A7FD3A9, 0x007FD3A9, Shader.TileMode.CLAMP));
 			canvas.drawRect(target, paint);
 			paint.setShader(null);
 		}
@@ -159,7 +159,7 @@ final class SmartTopCardBackgroundDrawable extends Drawable {
 		float bottom = bounds.bottom - bounds.height() * 0.12F;
 		float maxHeight = bounds.height() * 0.62F;
 		paint.setShader(new LinearGradient(bounds.left, bounds.top, bounds.left + areaWidth,
-				bounds.bottom, 0x927AA7FF, 0x1F6AE6C8, Shader.TileMode.CLAMP));
+				bounds.bottom, 0x927FD3A9, 0x1FF0C06A, Shader.TileMode.CLAMP));
 		for (int i = 0; i < SPECTRUM.length; i++) {
 			float left = bounds.left + gap + i * gap * 2F;
 			float top = bottom - maxHeight * SPECTRUM[i];
@@ -171,7 +171,7 @@ final class SmartTopCardBackgroundDrawable extends Drawable {
 
 	private void drawEmptyPattern(Canvas canvas, Rect bounds) {
 		float step = Math.max(24F, bounds.height() * 0.24F);
-		paint.setColor(0x127AA7FF);
+		paint.setColor(0x127FD3A9);
 		paint.setStrokeWidth(Math.max(1F, borderWidthPx * 0.75F));
 		for (float x = bounds.left - bounds.height(); x < bounds.right; x += step) {
 			canvas.drawLine(x, bounds.bottom, x + bounds.height(), bounds.top, paint);

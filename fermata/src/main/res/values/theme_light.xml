@@ -1,48 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Boreal day palette, built around cedar green (#1F5C45). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="AppTheme.Light">
-
-        <item name="android:colorBackground">#FFFFFF</item>
-
-        <!-- Status bar-->
-        <item name="colorPrimaryDark">#445D8F</item>
-
-        <!-- Tool/Nav bars -->
-        <item name="colorPrimary">?colorPrimaryDark</item>
-        <item name="colorOnPrimary">#40C4FF</item>
-        <item name="android:textColorPrimary">?colorOnPrimary</item>
-
-        <!-- List/Media items -->
-        <item name="colorSecondary">?android:colorBackground</item>
-        <item name="colorOnSecondary">?colorOnPrimary</item>
-        <item name="android:textColorSecondary">#030E26</item>
-        <item name="boxStrokeColor">#445D8F</item>
-
-        <!-- Active media item -->
+        <item name="android:colorBackground">#EFF4EF</item>
+        <item name="colorPrimaryDark">#EFF4EF</item>
+        <item name="colorPrimary">#EFF4EF</item>
+        <item name="colorOnPrimary">#1F5C45</item>
+        <item name="android:textColorPrimary">#10231A</item>
+        <item name="android:editTextColor">#10231A</item>
+        <item name="colorSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#1F5C45</item>
+        <item name="android:textColorSecondary">#40594B</item>
+        <item name="boxStrokeColor">#B9CCC0</item>
         <item name="alpha">1</item>
-        <item name="colorSecondaryVariant">#A11477</item>
-        <item name="android:textColorTertiary">#FFFFFF</item>
-
-        <!-- Popup menu -->
-        <item name="colorSurface">?colorPrimary</item>
-        <item name="colorOnSurface">?colorOnPrimary</item>
-        <item name="colorPrimarySurface">?colorOnPrimary</item>
-        <item name="colorOnPrimarySurface">?colorOnPrimary</item>
+        <item name="colorSecondaryVariant">#D5E8DC</item>
+        <item name="android:textColorTertiary">#10231A</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#10231A</item>
+        <item name="colorPrimarySurface">#D5E8DC</item>
+        <item name="colorOnPrimarySurface">#1F5C45</item>
+        <item name="colorAccent">#1F5C45</item>
+        <item name="rippleColor">#331F5C45</item>
+        <item name="android:textColorHint">#5C7367</item>
+        <item name="colorControlNormal">#40594B</item>
+        <item name="colorControlActivated">#1F5C45</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:isLightTheme" tools:targetApi="q">true</item>
         <item name="popupMenuStyle">@style/AppTheme.Light.PopupMenuStyle</item>
-
-        <item name="colorAccent">?colorSecondaryVariant</item>
-        <item name="rippleColor">?colorAccent</item>
-
-        <item name="android:textColorHint">#858A94</item>
-
-        <item name="colorControlNormal">#262A33</item>
-        <item name="colorControlActivated">?colorOnPrimary</item>
-
     </style>
 
     <style name="AppTheme.Light.PopupMenuStyle" parent="Theme.Utils.Base.PopupMenuStyle">
-        <item name="android:textColor">?colorOnPrimary</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
 </resources>

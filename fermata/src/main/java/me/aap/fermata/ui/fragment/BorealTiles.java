@@ -1,0 +1,169 @@
+package me.aap.fermata.ui.fragment;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import me.aap.fermata.R;
+import me.aap.fermata.ui.view.MediaHubStyle;
+
+/**
+ * The Boreal home screen look: cedar green hero tiles with an original spruce ridge, quiet
+ * tiles with a colour coded icon chip, and one gold focus ring for rotary control.
+ */
+final class BorealTiles {
+	static final int CEDAR = 0xFF1F5C45;
+	static final int CEDAR_LIGHT = 0xFF2A7155;
+	static final int CEDAR_DEEP = 0xFF143D2E;
+	static final int GOLD = 0xFFF0C06A;
+
+	private BorealTiles() {
+	}
+
+	/** Icon chip colour; white glyphs keep at least 4.5:1 contrast on every value. */
+	static int chip(int destination, @Nullable AddonUiMetadata.Role role) {
+		if (role == AddonUiMetadata.Role.RADIO) return 0xFF8E4585;
+		if (role == AddonUiMetadata.Role.WEB) return 0xFF2C6AA8;
+		if ((destination == R.id.dashboard_custom_web_action) ||
+				(destination == R.id.dashboard_dem_tv_action) ||
+				(destination == R.id.dashboard_windasist_action)) return 0xFF1D6B73;
+		if (destination == R.id.folders_fragment) return 0xFF855F0E;
+		if (destination == R.id.favorites_fragment) return 0xFFA8482C;
+		if ((destination == R.id.settings_fragment) ||
+				(destination == R.id.dashboard_equalizer_action)) return 0xFF4C625A;
+		return CEDAR;
+	}
+
+	/** One icon family for the home screen; unknown destinations keep their own icon. */
+	static int icon(int destination, @Nullable AddonUiMetadata.Role role, int fallback) {
+		if (role == AddonUiMetadata.Role.TV) return R.drawable.boreal_ic_tv;
+		if (role == AddonUiMetadata.Role.YOUTUBE) return R.drawable.boreal_ic_youtube;
+		if (role == AddonUiMetadata.Role.RADIO) return R.drawable.boreal_ic_radio;
+		if (role == AddonUiMetadata.Role.WEB) return R.drawable.boreal_ic_web;
+		if (destination == R.id.dashboard_custom_web_action) return R.drawable.boreal_ic_web;
+		if (destination == R.id.dashboard_mirror_action) return R.drawable.boreal_ic_mirror;
+		if (destination == R.id.folders_fragment) return R.drawable.boreal_ic_folder;
+		if (destination == R.id.favorites_fragment) return R.drawable.boreal_ic_star;
+		if (destination == R.id.settings_fragment) return R.drawable.boreal_ic_settings;
+		if (destination == R.id.dashboard_equalizer_action) return R.drawable.boreal_ic_equalizer;
+		if (destination == R.id.dashboard_add_web_shortcut_action) return R.drawable.boreal_ic_add;
+		return fallback;
+	}
+
+	static Drawable hero(Context context) {
+		return states(context, new int[]{CEDAR_LIGHT, CEDAR_DEEP}, 0);
+	}
+
+	static Drawable tile(Context context) {
+		int surface = MediaHubStyle.color(context,
+				com.google.android.material.R.attr.colorSecondary, 0xFF14261D);
+		int accent = MediaHubStyle.color(context, android.R.attr.colorAccent, CEDAR);
+		return states(context, new int[]{surface, surface}, (accent & 0x00FFFFFF) | 0x40000000);
+	}
+
+	static Drawable chipBackground(Context context, int color) {
+		GradientDrawable shape = new GradientDrawable();
+		shape.setColor(color);
+		shape.setCornerRadius(dp(context, 14));
+		return shape;
+	}
+
+	private static Drawable states(Context context, int[] fill, int stroke) {
+		StateListDrawable states = new StateListDrawable();
+		states.addState(new int[]{android.R.attr.state_focused}, surface(context, fill, GOLD, 4));
+		states.addState(new int[]{android.R.attr.state_selected}, surface(context, fill, GOLD, 4));
+		states.addState(new int[0], surface(context, fill, stroke, stroke == 0 ? 0 : 1));
+		GradientDrawable mask = new GradientDrawable();
+		mask.setColor(0xFFFFFFFF);
+		mask.setCornerRadius(dp(context, 20));
+		return new RippleDrawable(ColorStateList.valueOf(0x44F0C06A), states, mask);
+	}
+
+	private static Drawable surface(Context context, int[] fill, int stroke, int width) {
+		GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, fill);
+		shape.setCornerRadius(dp(context, 20));
+		if (width > 0) shape.setStroke(Math.round(dp(context, width)), stroke);
+		return shape;
+	}
+
+	private static float dp(Context context, int value) {
+		return value * context.getResources().getDisplayMetrics().density;
+	}
+
+	static Drawable ridge() {
+		return new Ridge();
+	}
+
+	/** A spruce treeline along the lower right of a hero tile, fading out under the title. */
+	private static final class Ridge extends Drawable {
+		// x and height of each tree, as fractions of the tile width and height.
+		private static final float[][] FAR = {{.50F, .22F}, {.60F, .34F}, {.69F, .27F},
+				{.77F, .44F}, {.87F, .36F}, {.95F, .50F}};
+		private static final float[][] NEAR = {{.64F, .18F}, {.73F, .27F}, {.83F, .21F},
+				{.91F, .32F}, {1.0F, .25F}};
+		private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		private final Path path = new Path();
+
+		@Override
+		public void draw(@NonNull Canvas canvas) {
+			Rect b = getBounds();
+			int save = canvas.save();
+			path.rewind();
+			float r = Math.min(b.width(), b.height()) * .12F;
+			path.addRoundRect(b.left, b.top, b.right, b.bottom, r, r, Path.Direction.CW);
+			canvas.clipPath(path);
+			trees(canvas, b, FAR, 0x17BFEBD5);
+			trees(canvas, b, NEAR, 0x66081F16);
+			canvas.restoreToCount(save);
+		}
+
+		private void trees(Canvas canvas, Rect b, float[][] trees, int color) {
+			paint.setColor(color);
+			path.rewind();
+			for (float[] t : trees) {
+				float x = b.left + t[0] * b.width();
+				float h = t[1] * b.height() * 1.35F;
+				float half = h * .30F;
+				float top = b.bottom - h;
+				// Three stacked boughs, each wider and lower than the one above.
+				for (int i = 0; i < 3; i++) {
+					float apex = top + h * .22F * i;
+					float base = top + h * (.46F + .27F * i);
+					float w = half * (.55F + .225F * i);
+					path.moveTo(x, apex);
+					path.lineTo(x + w, base);
+					path.lineTo(x - w, base);
+					path.close();
+				}
+			}
+			canvas.drawPath(path, paint);
+		}
+
+		@Override
+		public void setAlpha(int alpha) {
+			paint.setAlpha(alpha);
+		}
+
+		@Override
+		public void setColorFilter(@Nullable ColorFilter filter) {
+			paint.setColorFilter(filter);
+		}
+
+		@Override
+		public int getOpacity() {
+			return PixelFormat.TRANSLUCENT;
+		}
+	}
+}
