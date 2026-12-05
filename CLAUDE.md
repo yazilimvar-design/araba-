@@ -33,6 +33,12 @@
   blocked while `drive/MotionTracker` is confident the car moves (video above 20 km/h, games above
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
   standstill; missing location permission locks).
+- YouTube screen (`modules/web/.../yt/BorealYt*`): button rail (home, search with voice/recent/
+  topics, large video list from watch links, play-next queue, playback: autoplay, speed, quality,
+  captions) around the mobile site; same entries in the full screen video menu. Autoplay off and
+  the queue work by pausing just before the end. Page CSS is cosmetic only; no extraction library.
+  Third renderer crash in 2 minutes reopens YouTube home (`BorealCrashLoopGuard`). Strings:
+  `modules/web/src/main/res/values*/boreal_youtube_strings.xml`. Unverified against live YouTube.
 - Movies and series (`ui/fragment/StreamingServices`): official services
   only, by name, no logos; phone opens the installed official app, car screen and fallback use the
   browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.
