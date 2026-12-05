@@ -5,7 +5,8 @@ import java.util.Set;
 /** Registry for non-user-authored identifiers allowed in exported diagnostic envelopes. */
 final class DiagnosticSchema {
 	private static final Set<String> CATEGORIES = Set.of(
-			"aa_startup", "addon", "application", "audiobook_source", "content",
+			"aa_startup", "addon", "application", "assistant", "audiobook_source",
+			"automotive_shutdown", "car", "content", "drive",
 			"database", "diagnostics", "engine", "engine_exoplayer", "engine_vlc", "legacy_log",
 			"hardware_input", "lifecycle", "navigation", "network", "performance", "playback",
 			"podcast_source", "process", "radio_source", "service", "service_connection",
@@ -13,7 +14,8 @@ final class DiagnosticSchema {
 			"web_custom_view", "web_fullscreen", "web_page", "web_playback");
 
 	private static final Set<String> EVENTS = Set.of(
-			"aa_activity_destroyed", "aa_startup_started", "activity_created",
+			"aa_activity_destroyed", "aa_startup_started", "activity_created", "assistant_failed",
+			"car_connected", "shutdown_completed", "shutdown_started", "speed_lock_changed",
 			"activity_destroyed", "activity_paused", "activity_resumed",
 			"application_initialized", "application_initializing",
 			"addon_activity_create", "addon_activity_destroy", "addon_activity_pause",

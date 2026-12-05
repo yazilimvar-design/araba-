@@ -6,6 +6,7 @@ import static me.aap.utils.ui.UiUtils.showAlert;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 
 import androidx.core.content.FileProvider;
@@ -15,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.File;
 import java.util.Collections;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
@@ -28,11 +30,46 @@ import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.utils.app.App;
 import me.aap.utils.ui.UiUtils;
 
-final class SettingsDiagnosticsManager {
+public final class SettingsDiagnosticsManager {
+	private static final String CRASH_PREFS = "boreal_diagnostics";
+	private static final String CRASH_OFFERED = "crash_offered";
+
 	private SettingsDiagnosticsManager() {
 	}
 
+	/** Creates the report and opens the share sheet. Phone only. */
+	static void shareLog(MainActivityDelegate activity, BooleanSupplier uiActive) {
+		createReport(activity, uiActive, report -> share(activity, report, uiActive));
+	}
+
+	/** Once per crash, asks on the phone whether the error log should be shared. */
+	public static void offerAfterCrash(MainActivityDelegate activity) {
+		if (activity.isCarActivity()) return;
+		long crash = FermataApplication.get().getDiagnostics().latestCrashMillis();
+		Context context = activity.getContext();
+		SharedPreferences prefs = context.getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE);
+		if (!shouldOffer(crash, prefs.getLong(CRASH_OFFERED, 0L))) return;
+		BooleanSupplier active = () -> true;
+		if (!canUseUi(activity, active)) return;
+		prefs.edit().putLong(CRASH_OFFERED, crash).apply();
+		new MaterialAlertDialogBuilder(context)
+				.setTitle(R.string.crash_offer_title)
+				.setMessage(R.string.crash_offer_message)
+				.setNegativeButton(android.R.string.cancel, null)
+				.setPositiveButton(R.string.share_error_log, (dialog, which) -> shareLog(activity, active))
+				.show();
+	}
+
+	static boolean shouldOffer(long latestCrash, long lastOffered) {
+		return (latestCrash > 0L) && (latestCrash != lastOffered);
+	}
+
 	static void exportReport(MainActivityDelegate activity, BooleanSupplier uiActive) {
+		createReport(activity, uiActive, report -> showExportActions(activity, report, uiActive));
+	}
+
+	private static void createReport(MainActivityDelegate activity, BooleanSupplier uiActive,
+			Consumer<File> ready) {
 		if (activity.isCarActivityNotMirror()) {
 			UiUtils.showInfo(activity.getContext(), R.string.diagnostics_phone_only);
 			return;
@@ -48,7 +85,7 @@ final class SettingsDiagnosticsManager {
 										error.getClass().getSimpleName()));
 						return;
 					}
-					if (canUseUi(activity, uiActive)) showExportActions(activity, report, uiActive);
+					if (canUseUi(activity, uiActive)) ready.accept(report);
 				});
 	}
 

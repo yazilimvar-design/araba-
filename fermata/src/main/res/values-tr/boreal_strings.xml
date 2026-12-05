@@ -95,4 +95,8 @@
     <string name="trip_distance">Tek yön mesafe (km)</string>
     <string name="trip_toll">Tek yön geçiş ücreti (yoksa 0)</string>
     <string name="trip_invalid">Geçerli bir sayı girin.</string>
+    <string name="share_error_log">Hata kayıtlarını paylaş</string>
+    <string name="share_error_log_sub">Çökmeler, hatalar, uygulama ve cihaz sürümü (ZIP). Anahtar, adres, numara veya konum içermez.</string>
+    <string name="crash_offer_title">Boreal beklenmedik şekilde kapandı</string>
+    <string name="crash_offer_message">Hata kayıtlarını paylaşmak ister misiniz? Nereye gönderileceğini siz seçersiniz.</string>
 </resources>

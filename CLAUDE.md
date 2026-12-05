@@ -49,6 +49,9 @@
   typed input, car phrases (`CarCommand`), optional Gemini text/live chat with the user's own key.
   The grammar ignores a leading "Kankam", "Boreal" or "Mola". Strings are Turkish only
   (`values/assistant.xml`). It shows no picture of its own; what it opens is under the speed lock.
+- Error log: "Hata kayıtlarını paylaş" (settings, and once after a crash) shares the existing
+  diagnostics ZIP. Never record free text, positions or URLs; new categories/events must be listed
+  in `diagnostics/DiagnosticSchema`, attribute keys in `DiagnosticSanitizer`.
 - Unverified on real hardware: installation on the owner's phone, Android Auto visibility
   (sideloaded builds may need KingInstaller, see `MASTER_CONTEXT.md`), everything in the car
   (steering keys, GPS speed, speed cover, games gate), microphone, wake word, AI chat, TV menus,

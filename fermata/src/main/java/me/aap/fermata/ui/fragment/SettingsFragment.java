@@ -384,6 +384,14 @@ public class SettingsFragment extends MainActivityFragment
 		DashboardPrefsBuilder.add(a, set, this::refreshPrefs);
 		addAddons(set);
 
+		long logGeneration = viewGeneration;
+		set.addButton(o -> {
+			o.title = R.string.share_error_log;
+			o.subtitle = R.string.share_error_log_sub;
+			o.onClick = () -> SettingsDiagnosticsManager.shareLog(a, () -> viewActive &&
+					(logGeneration == viewGeneration) && (activityDelegate == a) && isAdded());
+		});
+
 		diagnosticsPreferences = new DiagnosticsPreferences(a.getContext());
 		diagnosticsPreferences.disableIfExpired(System.currentTimeMillis());
 		PreferenceSet diagnostics = set.subSet(o -> {

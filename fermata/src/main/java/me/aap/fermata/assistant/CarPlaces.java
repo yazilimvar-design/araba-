@@ -64,7 +64,7 @@ public final class CarPlaces {
 
 	/** The saved place a phrase asks to drive to, such as "spor salonuna git". */
 	@Nullable
-	static String match(String phrase, Iterable<String> names) {
+	public static String match(String phrase, Iterable<String> names) {
 		String t = CarCommand.clean(phrase).replaceFirst("^beni ", "");
 		for (String name : names) {
 			if (Pattern.matches(Pattern.quote(name) + GO, t)) return name;

@@ -32,6 +32,7 @@ final class AutoSessionShutdown {
 		if (startedGeneration == generation) return true;
 		startedGeneration = generation;
 		Log.i("Android Auto projection generation started: ", generation);
+		recordDiagnostic("car", "car_connected", generation, List.of());
 		me.aap.fermata.auto.WelcomeGreeting.onCarConnected(me.aap.fermata.FermataApplication.get());
 		me.aap.fermata.auto.CarAutoResume.onCarConnected();
 		try {
@@ -47,7 +48,7 @@ final class AutoSessionShutdown {
 		long generation = AutomotiveRuntimeGate.beginShutdown();
 		if (generation < 0L) return;
 		Log.i("Android Auto disconnected; shutting down FermataX generation ", generation);
-		recordDiagnostic("shutdown_started", generation, List.of());
+		recordDiagnostic("automotive_shutdown", "shutdown_started", generation, List.of());
 
 		Context app = context.getApplicationContext();
 		List<String> addonFailures = new ArrayList<>();
@@ -73,7 +74,7 @@ final class AutoSessionShutdown {
 		}
 
 		if (!addonFailures.isEmpty()) failures = merge(failures, addonFailures);
-		recordDiagnostic("shutdown_completed", generation, failures);
+		recordDiagnostic("automotive_shutdown", "shutdown_completed", generation, failures);
 		if (failures.isEmpty()) Log.i("Automotive shutdown completed: ", generation);
 		else Log.w("Automotive shutdown completed with failures: ", failures);
 	}
@@ -100,12 +101,12 @@ final class AutoSessionShutdown {
 		return List.copyOf(merged);
 	}
 
-	private static void recordDiagnostic(String name, long generation, List<String> failures) {
+	private static void recordDiagnostic(String category, String name, long generation, List<String> failures) {
 		try {
 			DiagnosticPriority priority = failures.isEmpty() ?
 					DiagnosticPriority.STATE : DiagnosticPriority.ERROR;
 			FermataApplication.get().getDiagnostics().record(
-					DiagnosticEvent.builder("automotive_shutdown", name)
+					DiagnosticEvent.builder(category, name)
 							.scope(DiagnosticScope.ESSENTIAL).priority(priority)
 							.put("generation", generation)
 							.put("failure_count", failures.size())

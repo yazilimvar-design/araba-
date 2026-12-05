@@ -15,6 +15,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import me.aap.fermata.diagnostics.DiagnosticPriority;
+import me.aap.fermata.diagnostics.android.AndroidDiagnosticsRuntime;
 import me.aap.utils.log.Log;
 
 /** Motion of the car from GPS. Positions are used for nothing else and are never stored. */
@@ -69,22 +74,40 @@ final class SpeedMonitor implements LocationListener {
 	public void onLocationChanged(@NonNull Location location) {
 		boolean speedError = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) &&
 				location.hasSpeedAccuracy();
+		boolean wasDriving = motion.video.isMoving();
+		boolean wasMoving = motion.games.isMoving();
 		boolean accurate = motion.fix(location.getElapsedRealtimeNanos() / 1_000_000L,
 				location.hasAccuracy() ? location.getAccuracy() : Float.NaN,
 				location.hasSpeed() ? location.getSpeed() : Float.NaN,
 				speedError ? location.getSpeedAccuracyMetersPerSecond() : Float.NaN,
 				(last == null) ? Float.NaN : last.distanceTo(location));
 		if (accurate) last = location;
+		// Only the state is logged, never the position or the speed.
+		if (wasDriving != motion.video.isMoving()) record("video", motion.video.isMoving());
+		if (wasMoving != motion.games.isMoving()) record("games", motion.games.isMoving());
 	}
 
 	@Override
 	public void onProviderDisabled(@NonNull String provider) {
 		motion.signalLost();
 		last = null;
+		record("gps", "disabled");
 	}
 
 	@Override
 	public void onProviderEnabled(@NonNull String provider) {
+	}
+
+	private static void record(String type, boolean moving) {
+		record(type, moving ? "locked" : "open");
+	}
+
+	private static void record(String type, String state) {
+		Map<String, Object> attributes = new HashMap<>(2);
+		attributes.put("type", type);
+		attributes.put("state", state);
+		AndroidDiagnosticsRuntime.get().recordEssential("drive", "speed_lock_changed",
+				DiagnosticPriority.STATE, null, attributes);
 	}
 
 	/** Still called by Android releases before API 30. */

@@ -95,4 +95,8 @@
     <string name="trip_distance">Distance one way (km)</string>
     <string name="trip_toll">Tolls one way (0 if none)</string>
     <string name="trip_invalid">Enter a valid number.</string>
+    <string name="share_error_log">Share error logs</string>
+    <string name="share_error_log_sub">ZIP with crashes, errors, app and device version. No keys, addresses, numbers or positions.</string>
+    <string name="crash_offer_title">Boreal closed unexpectedly</string>
+    <string name="crash_offer_message">Do you want to share the error logs? You choose where they are sent.</string>
 </resources>

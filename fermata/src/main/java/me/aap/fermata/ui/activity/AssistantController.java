@@ -515,6 +515,7 @@ final class AssistantController {
 				answer = chat.ask(key, model, system, question, search);
 			} catch (Exception ex) {
 				Log.e("AI request failed: ", ex.getClass().getSimpleName());
+				recordFailure("chat", ex);
 				answer = (ex instanceof GeminiText.AiException) ? ex.getMessage() :
 						"Yapay zekâ cevap veremedi.";
 				failed = true;
@@ -635,6 +636,7 @@ final class AssistantController {
 			});
 		} catch (Exception ex) {
 			Log.e("Failed to start the live session: ", ex.getClass().getSimpleName());
+			recordFailure("live", ex);
 			stopLive();
 			UiUtils.showInfo(activity.getContext(), "Canlı sohbet başlatılamadı.");
 			resume.run();
@@ -746,5 +748,15 @@ final class AssistantController {
 
 	private void toast(String text) {
 		Toast.makeText(activity.getContext(), text, Toast.LENGTH_LONG).show();
+	}
+
+	/** Only the kind of failure is logged, never what was said or answered. */
+	private static void recordFailure(String type, Throwable failure) {
+		java.util.Map<String, Object> attributes = new java.util.HashMap<>(2);
+		attributes.put("type", type);
+		attributes.put("failure", failure.getClass().getSimpleName());
+		me.aap.fermata.diagnostics.android.AndroidDiagnosticsRuntime.get().recordEssential(
+				"assistant", "assistant_failed", me.aap.fermata.diagnostics.DiagnosticPriority.ERROR,
+				null, attributes);
 	}
 }

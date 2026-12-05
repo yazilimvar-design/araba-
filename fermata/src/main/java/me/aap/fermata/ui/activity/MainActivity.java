@@ -118,6 +118,11 @@ public class MainActivity extends SplitCompatActivityBase
 	protected void onResume() {
 		super.onResume();
 		activeInstance = this;
+		getActivityDelegate().onSuccess(d -> {
+			if (!FermataApplication.get().isMirroringMode()) {
+				me.aap.fermata.ui.fragment.SettingsDiagnosticsManager.offerAfterCrash(d);
+			}
+		});
         if (!isCarActivity() && !FermataApplication.get().isMirroringMode())
             me.aap.fermata.update.GithubUpdater.requestNoticePermission(this);
 	}

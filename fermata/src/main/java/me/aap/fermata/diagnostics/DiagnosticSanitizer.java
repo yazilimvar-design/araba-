@@ -46,6 +46,19 @@ public final class DiagnosticSanitizer {
 	private static final Pattern UNIX_PATH_PATTERN = Pattern.compile(
 			"(?i)(?<![a-z0-9:])/(?:data|storage|sdcard|mnt|home|users|private|var|tmp|" +
 					"cache)(?:/[^\\s\\\"'<>]*)?");
+	private static final Pattern PRIVATE_SCHEME_PATTERN = Pattern.compile(
+			"(?i)\\b(?:geo|tel|sms|smsto|mailto|google\\.navigation):[^\\s\\\"'<>]+");
+	private static final Pattern BARE_QUERY_PATTERN = Pattern.compile(
+			"(?i)\\b(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:/[^\\s?\\\"'<>]*)?\\?[^\\s\\\"'<>]*=[^\\s\\\"'<>]*");
+	private static final Pattern API_KEY_PATTERN = Pattern.compile(
+			"\\b(?:AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{16,}|gh[pousr]_[0-9A-Za-z]{20,})");
+	private static final Pattern EMAIL_PATTERN = Pattern.compile(
+			"(?i)\\b[a-z0-9._%+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}\\b");
+	private static final Pattern COORDINATE_PATTERN = Pattern.compile(
+			"(?<![\\w.])-?\\d{1,3}\\.\\d{4,}\\s*[,;/ ]\\s*-?\\d{1,3}\\.\\d{4,}(?!\\w)|" +
+					"(?i:\\b(?:lat|lon|lng|latitude|longitude)\\s*[:=]\\s*-?\\d+(?:\\.\\d+)?)");
+	private static final Pattern PHONE_PATTERN = Pattern.compile(
+			"(?<![\\w.:+-])\\+?\\(?\\d(?:[ ()-]{0,2}\\d){9,14}(?!\\w)");
 	private static final Pattern URI_SECRET_PATH_PATTERN = Pattern.compile(
 			"(?i)/(?:token|password|passwd|secret|credential|api[_-]?key)(?:/[^/?#]*)?");
 	private static final Pattern OPAQUE_SECRET_PATTERN = Pattern.compile(
@@ -116,10 +129,16 @@ public final class DiagnosticSanitizer {
 		}
 		uriMatcher.appendTail(protectedText);
 
-		String result = AUTH_HEADER_PATTERN.matcher(protectedText).replaceAll("authorization=" + REDACTED);
+		String result = PRIVATE_SCHEME_PATTERN.matcher(protectedText).replaceAll(REDACTED);
+		result = BARE_QUERY_PATTERN.matcher(result).replaceAll(REDACTED);
+		result = AUTH_HEADER_PATTERN.matcher(result).replaceAll("authorization=" + REDACTED);
 		result = COOKIE_PATTERN.matcher(result).replaceAll("cookie=" + REDACTED);
 		result = SECRET_ASSIGNMENT_PATTERN.matcher(result).replaceAll(REDACTED);
 		result = BEARER_PATTERN.matcher(result).replaceAll(REDACTED);
+		result = API_KEY_PATTERN.matcher(result).replaceAll(REDACTED);
+		result = EMAIL_PATTERN.matcher(result).replaceAll(REDACTED);
+		result = COORDINATE_PATTERN.matcher(result).replaceAll(REDACTED);
+		result = PHONE_PATTERN.matcher(result).replaceAll(REDACTED);
 		result = WINDOWS_PATH_PATTERN.matcher(result).replaceAll("[path]");
 		result = UNIX_PATH_PATTERN.matcher(result).replaceAll("[path]");
 
@@ -351,7 +370,10 @@ public final class DiagnosticSanitizer {
 				compact.contains("rssurl") || compact.contains("xtreamurl") ||
 				compact.contains("voicetranscript") || compact.contains("transcript") ||
 				compact.contains("recognizedtext") || compact.contains("voicetext") ||
-				normalized.equals("utterance");
+				normalized.equals("utterance") || normalized.contains("address") ||
+				normalized.contains("phone_number") || compact.contains("phonenumber") ||
+				normalized.contains("latitude") || normalized.contains("longitude") ||
+				normalized.equals("note") || normalized.equals("notes");
 	}
 
 	private String truncate(String value) {

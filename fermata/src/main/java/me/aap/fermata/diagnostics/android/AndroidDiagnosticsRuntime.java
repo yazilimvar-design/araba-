@@ -202,6 +202,16 @@ public final class AndroidDiagnosticsRuntime {
 		return recorder;
 	}
 
+	/** When the newest stored crash report was written, or 0 if there is none. */
+	public long latestCrashMillis() {
+		if (crashDirectory == null) return 0L;
+		File[] files = crashDirectory.listFiles((dir, name) ->
+				name.startsWith("crash-") && name.endsWith(".json"));
+		long latest = 0L;
+		if (files != null) for (File file : files) latest = Math.max(latest, file.lastModified());
+		return latest;
+	}
+
 	public boolean record(DiagnosticEvent event) {
 		return (recorder != null) && !stopped.get() && recorder.record(event);
 	}

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Phone smoke test on an emulator: install, first run, home, setup guide, games, a movie tile; no crash.
+"""Phone smoke test on an emulator: install, first run, home, setup guide, games, a movie tile, and the
+error log offer after a forced crash; no other crash.
 
 Usage: boreal_smoke.py APK OUTPUT_DIR. Needs one booted device on adb. Not a car test.
 """
@@ -170,6 +171,21 @@ def main():
     wait_for('relaunch', ident='boreal_setup', scroll=True)
     shot('07-relaunch')
     alive('relaunch')
+
+    # A forced crash must be stored and offered for sharing at the next start.
+    adb('shell', 'am', 'crash', PKG)
+    time.sleep(5)
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('logcat', '-b', 'all', '-c', check=False)
+    launch()
+    wait_for('crash-offer', text=labels('boreal_strings.xml', 'crash_offer_title'))
+    shot('08-crash-offer')
+    tap(wait_for('crash-share', ident='button1'))
+    time.sleep(8)
+    shot('09-share-sheet')
+    alive('sharing the error log')
+    assert any(n.get('package') in ('android', 'com.android.intentresolver') for n in nodes()), \
+        'share sheet not shown'
     print('Smoke test passed')
 
 
