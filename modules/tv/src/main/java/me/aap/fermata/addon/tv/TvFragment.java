@@ -222,7 +222,10 @@ public class TvFragment extends MediaLibFragment {
 
 	@Override
 	public void contributeToContextMenu(OverlayMenu.Builder b, MediaItemMenuHandler h) {
-		if (!(h.getItem() instanceof TvSourceItem)) return;
+		if (!(h.getItem() instanceof TvSourceItem)) {
+			TvChannelMenu.add(this, b, h.getItem());
+			return;
+		}
 		b.addItem(me.aap.fermata.R.id.refresh, me.aap.fermata.R.drawable.refresh,
 						me.aap.fermata.R.string.refresh).setData(h.getItem())
 				.setHandler(this::contextMenuItemSelected);
@@ -398,6 +401,7 @@ public class TvFragment extends MediaLibFragment {
 		super.contributeToNavBarMenu(builder);
 		if (isRootItem()) return;
 		TvAdapter a = getAdapter();
+		TvChannelMenu.addToList(this, builder, a.getParent());
 
 		if (a.getListView().isSelectionActive() && a.hasSelectable() && a.hasSelected()) {
 			OverlayMenu.Builder b = builder.withSelectionHandler(this::navBarMenuItemSelected);
@@ -471,6 +475,12 @@ public class TvFragment extends MediaLibFragment {
 			UiUtils.showAlert(getContext(),
 					getString(R.string.err_failed_to_add_tv_source, (msg != null) ? msg : ex.toString()));
 		});
+	}
+
+	/** Re-reads the current list after the user hid, deleted or restored something. */
+	void filtersChanged() {
+		getRootItem().invalidateSearch();
+		getAdapter().reload();
 	}
 
 	private boolean isRootItem() {

@@ -1,9 +1,9 @@
 package me.aap.fermata.addon.tv;
 
-import me.aap.fermata.media.lib.MediaLib;
+import me.aap.fermata.media.lib.UserFilterable;
 
 /**
  * @author Andrey Pavlenko
  */
-public interface TvItem extends MediaLib.Item {
+public interface TvItem extends UserFilterable {
 }

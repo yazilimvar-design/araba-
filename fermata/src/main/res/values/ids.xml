@@ -163,4 +163,17 @@
 
     <item name="dashboard_windasist_action" type="id" />
     <item name="dashboard_dem_tv_action" type="id" />
+    <item name="tv_watch" type="id" />
+    <item name="tv_delete_channel" type="id" />
+    <item name="tv_hide_category" type="id" />
+    <item name="tv_restore_channels" type="id" />
+    <item name="tv_hide_categories" type="id" />
+    <item name="tv_category_entry" type="id" />
+    <item name="tv_show_all_categories" type="id" />
+    <item name="fav_cat_menu" type="id" />
+    <item name="fav_cat_entry" type="id" />
+    <item name="fav_cat_create" type="id" />
+    <item name="fav_cat_all" type="id" />
+    <item name="fav_cat_rename" type="id" />
+    <item name="fav_cat_delete" type="id" />
 </resources>

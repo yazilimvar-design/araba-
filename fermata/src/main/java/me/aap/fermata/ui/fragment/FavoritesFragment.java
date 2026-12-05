@@ -2,6 +2,7 @@ package me.aap.fermata.ui.fragment;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import me.aap.fermata.R;
 import me.aap.fermata.media.lib.MediaLib.BrowsableItem;
@@ -44,6 +45,7 @@ public class FavoritesFragment extends MediaLibFragment {
 	public void contributeToNavBarMenu(OverlayMenu.Builder builder) {
 		super.contributeToNavBarMenu(builder);
 		FavoritesAdapter a = getAdapter();
+		FavoriteCategoryMenu.addListEntry(getContext(), builder, () -> getAdapter().reload());
 
 		if (a.getListView().isSelectionActive() && a.hasSelectable() && a.hasSelected()) {
 			OverlayMenu.Builder b = builder.withSelectionHandler(this::navBarMenuItemSelected);
@@ -88,13 +90,42 @@ public class FavoritesFragment extends MediaLibFragment {
 		}
 
 		@Override
+		protected void setChildren(List<? extends Item> children) {
+			super.setChildren(inSelectedCategory(children));
+		}
+
+		private List<? extends Item> inSelectedCategory(List<? extends Item> children) {
+			if (getContext() == null) return children;
+			FavoriteCategoryStore store = new FavoriteCategoryStore(getContext());
+			String selected = store.selected();
+			if (selected == null) return children;
+			Set<String> ids = store.items(selected);
+			List<Item> result = new ArrayList<>();
+			for (Item i : children) {
+				if ((i instanceof PlayableItem p) && ids.contains(p.getOrigId())) result.add(i);
+			}
+			return result;
+		}
+
+		/** Positions of a filtered list differ from positions in Favourites. */
+		private boolean isFiltered() {
+			return (getContext() != null) &&
+					(new FavoriteCategoryStore(getContext()).selected() != null);
+		}
+
+		@Override
 		protected void onItemDismiss(int position) {
-			getFavorites().removeItem(position);
+			if (isFiltered()) {
+				getFavorites().removeItem((PlayableItem) getList().get(position).getItem());
+			} else {
+				getFavorites().removeItem(position);
+			}
 			super.onItemDismiss(position);
 		}
 
 		@Override
 		protected boolean onItemMove(int fromPosition, int toPosition) {
+			if (isFiltered()) return false;
 			getFavorites().moveItem(fromPosition, toPosition);
 			return super.onItemMove(fromPosition, toPosition);
 		}

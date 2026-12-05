@@ -153,6 +153,8 @@ public class MediaItemMenuHandler implements OverlayMenu.SelectionHandler {
 				b.addItem(R.id.favorites_add, R.drawable.favorite, R.string.favorites_add);
 			}
 
+			me.aap.fermata.ui.fragment.FavoriteCategoryMenu.addItemEntry(getContext(), b, pi);
+
 			if ((pi.getParent() instanceof Playlist)) {
 				b.addItem(R.id.playlist_remove_item, R.drawable.playlist_remove,
 						R.string.playlist_remove_item);

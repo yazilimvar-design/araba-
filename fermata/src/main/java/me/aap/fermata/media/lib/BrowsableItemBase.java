@@ -92,7 +92,8 @@ public abstract class BrowsableItemBase extends ItemBase implements BrowsableIte
 
 		if (c == null) c = listChildren();
 
-		c.then(list -> {
+		c.then(all -> {
+			List<Item> list = HiddenItems.visible(this, all);
 			if (list.isEmpty()) return completedEmptyList();
 
 			load.setProgress(list, 1, 2);
@@ -229,6 +230,16 @@ public abstract class BrowsableItemBase extends ItemBase implements BrowsableIte
 			CHILDREN.compareAndSet(this, list, null);
 			return super.updateTitles();
 		});
+	}
+
+	/** Drops this child snapshot and those of the folders below it, so filters apply again. */
+	final void invalidateChildrenTree() {
+		FutureSupplier<List<Item>> c = CHILDREN.getAndSet(this, null);
+		List<Item> list = ((c != null) && c.isDone() && !c.isFailed()) ? c.peek() : null;
+		if (list == null) return;
+		for (Item i : list) {
+			if (i instanceof BrowsableItemBase base) base.invalidateChildrenTree();
+		}
 	}
 
 	/** Drops a resolved child snapshot without starting I/O or recursively refreshing descendants. */
