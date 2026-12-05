@@ -1,18 +1,27 @@
 name: Boreal APK
 
-# Builds the universal Boreal APK (arm64-v8a, armeabi-v7a, x86_64) and publishes it as a
-# prerelease. Signing: if the secret BOREAL_DEBUG_KEYSTORE_BASE64 is set (base64 of a debug
-# keystore: alias androiddebugkey, passwords "android") it is used; otherwise the Android
-# Gradle plugin creates a throwaway test key on each run, so a newer build cannot update an
+# Pushes to boreal and boreal-* only build and test; the APK stays a short-lived workflow
+# artifact. A prerelease is published only on manual intent: push a tag named
+# boreal-final-<anything>, or run the workflow by hand with "publish" ticked. Never use v*
+# tags (they start the original Mola publish workflow).
+# Signing: if the secret BOREAL_DEBUG_KEYSTORE_BASE64 is set (base64 of a debug keystore:
+# alias androiddebugkey, passwords "android") it is used; otherwise the Android Gradle
+# plugin creates a throwaway test key on each run, so a newer build cannot update an
 # installed one (uninstall first). Never commit a keystore: this repository is public.
 
 on:
   push:
-    branches: [boreal]
+    branches: [boreal, 'boreal-*']
+    tags: ['boreal-final-*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the build as a prerelease
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: boreal-apk-${{ github.ref }}
@@ -20,9 +29,13 @@ concurrency:
 
 jobs:
   apk:
-    if: github.ref == 'refs/heads/boreal'
+    if: startsWith(github.ref, 'refs/heads/boreal') || startsWith(github.ref, 'refs/tags/boreal-final-')
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      name: ${{ steps.apk.outputs.name }}
+      tag: ${{ steps.apk.outputs.tag }}
+      note: ${{ steps.signing.outputs.note }}
     env:
       NO_GS: true
       ANDROID_USER_HOME: ${{ github.workspace }}/.android
@@ -75,7 +88,12 @@ jobs:
           python3 scripts/verify_security_apk.py "out/$name" --aapt "$tools/aapt" --output out/security-apk-check.json
           (cd out && sha256sum "$name" | tee sha256.txt)
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "tag=boreal-$version-build$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/boreal-final-* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="boreal-$version-build$GITHUB_RUN_NUMBER"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -83,6 +101,7 @@ jobs:
           name: Boreal-apk-${{ github.sha }}
           path: out/
           if-no-files-found: error
+          retention-days: 3
 
       - name: Unit tests
         # One retry: DiagnosticRecorderTest is timing sensitive (failed once on the auto
@@ -91,13 +110,27 @@ jobs:
           tests() { bash gradlew testMobileDebugUnitTest testAutoDebugUnitTest --console=plain; }
           tests || { echo "::warning::Unit tests failed once; retrying."; tests; }
 
+  # Only this job can write to the repository, and it runs only after build and tests pass.
+  publish:
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/boreal-final-') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Boreal-apk-${{ github.sha }}
+          path: out
       # The tag must not start with "v": v* tags start the original Mola publish workflow.
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.apk.outputs.tag }}
-          NAME: ${{ steps.apk.outputs.name }}
-          NOTE: ${{ steps.signing.outputs.note }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.apk.outputs.tag }}
+          NAME: ${{ needs.apk.outputs.name }}
+          NOTE: ${{ needs.apk.outputs.note }}
         run: |
           set -euo pipefail
           assets=("out/$NAME" out/sha256.txt out/signature.txt out/security-apk-check.json)
