@@ -23,6 +23,7 @@ import me.aap.utils.log.Log;
 /** One input authority per MediaSessionCallback. */
 public final class HardwareInputRouter {
 	private static final int DBL_CLICK_INTERVAL = 500;
+	private static final int VOICE_DBL_CLICK_INTERVAL = 700;
 	private static final int LONG_CLICK_INTERVAL = 1000;
 	private final MediaSessionCallback callback;
 	private final HardwareInputDeduplicator deduplicator = new HardwareInputDeduplicator();
@@ -120,12 +121,14 @@ public final class HardwareInputRouter {
 			return delegate(input, event, defaultHandler, "text_input_focused");
 		}
 
-		Action doubleAction = key.getDblClickAction();
+		boolean voiceDouble = voiceTrigger.usesDoublePress(activity, input);
+		Action doubleAction = voiceDouble ? Action.ACTIVATE_VOICE_CTRL : key.getDblClickAction();
 		if (doubleAction == null) return delegate(input, event, defaultHandler, "invalid_double_action");
 		int action = event.getAction();
 		if (action == ACTION_MULTIPLE) {
 			Log.i(key, " key double click");
-			performAction(doubleAction, activity, input, key, uptimeMillis());
+			if (voiceDouble) performVoice(activity, input, key);
+			else performAction(doubleAction, activity, input, key, uptimeMillis());
 			return true;
 		}
 		if (action != ACTION_DOWN) return delegate(input, event, defaultHandler,
@@ -135,7 +138,7 @@ public final class HardwareInputRouter {
 		if (clickAction == null) return delegate(input, event, defaultHandler, "invalid_click_action");
 		Action longAction = key.getLongClickAction();
 		if (longAction == null) return delegate(input, event, defaultHandler, "invalid_long_action");
-		if (key.isCompatibilityOptIn() && (clickAction == Action.NONE) &&
+		if (!voiceDouble && key.isCompatibilityOptIn() && (clickAction == Action.NONE) &&
 				(doubleAction == Action.NONE) && (longAction == Action.NONE)) {
 			return delegate(input, event, defaultHandler, "compatibility_key_disabled");
 		}
@@ -149,7 +152,8 @@ public final class HardwareInputRouter {
 			return true;
 		}
 
-		worker = new Worker(activity, key, clickAction, doubleAction, longAction, input);
+		worker = new Worker(activity, key, clickAction, doubleAction, longAction, input,
+				voiceDouble);
 		return true;
 	}
 
@@ -169,6 +173,14 @@ public final class HardwareInputRouter {
 		action.getHandler().handle(callback, activity, timestamp);
 		diagnostic("input_executed", input, key, action, null);
 		HardwareInputTestSession.observe(input, "executed:" + action.name());
+	}
+
+	private void performVoice(@Nullable MainActivityDelegate activity, HardwareInputEvent input,
+			Key key) {
+		worker = null;
+		voiceTrigger.startVoice(activity);
+		diagnostic("input_executed", input, key, Action.ACTIVATE_VOICE_CTRL, "double_press_voice");
+		HardwareInputTestSession.observe(input, "voice_trigger");
 	}
 
 	private void diagnostic(String name, HardwareInputEvent input, @Nullable Key key,
@@ -214,9 +226,14 @@ public final class HardwareInputRouter {
 		private final long time;
 		private long longClickTime;
 		private boolean up;
+		private final boolean voiceDouble;
+		private final int doubleInterval;
 
 		Worker(@Nullable MainActivityDelegate activity, Key key, Action clickAction,
-				Action doubleAction, Action longAction, HardwareInputEvent initialInput) {
+				Action doubleAction, Action longAction, HardwareInputEvent initialInput,
+				boolean voiceDouble) {
+			this.voiceDouble = voiceDouble;
+			doubleInterval = voiceDouble ? VOICE_DBL_CLICK_INTERVAL : DBL_CLICK_INTERVAL;
 			this.activity = activity;
 			this.key = key;
 			this.clickAction = clickAction;
@@ -224,7 +241,7 @@ public final class HardwareInputRouter {
 			this.longAction = longAction;
 			this.initialInput = initialInput;
 			time = longClickTime = uptimeMillis();
-			schedule(DBL_CLICK_INTERVAL);
+			schedule(doubleInterval);
 		}
 
 		@Override
@@ -264,10 +281,10 @@ public final class HardwareInputRouter {
 				}
 				case ACTION_UP -> {
 					long holdTime = uptimeMillis() - time;
-					if (holdTime <= DBL_CLICK_INTERVAL) {
+					if (holdTime <= doubleInterval) {
 						if (up) {
 							Log.i(key, " key double click");
-							handle(doubleAction);
+							doubleClick();
 						} else if (doubleAction == clickAction) {
 							Log.i(key, " key click");
 							handle(clickAction);
@@ -287,13 +304,18 @@ public final class HardwareInputRouter {
 				}
 				case ACTION_MULTIPLE -> {
 					Log.i(key, " key double click");
-					handle(doubleAction);
+					doubleClick();
 					return true;
 				}
 				default -> {
 					return false;
 				}
 			}
+		}
+
+		private void doubleClick() {
+			if (voiceDouble) performVoice(activity, initialInput, key);
+			else handle(doubleAction);
 		}
 
 		private void handle(Action action) {

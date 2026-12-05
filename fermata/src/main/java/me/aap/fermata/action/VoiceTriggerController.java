@@ -30,7 +30,7 @@ import me.aap.utils.async.FutureSupplier;
 import me.aap.utils.async.Promise;
 import me.aap.utils.function.Cancellable;
 
-/** Foreground-only, single-press voice trigger and one-shot Settings capture session. */
+/** Foreground-only voice trigger (single or double press) and one-shot Settings capture session. */
 final class VoiceTriggerController {
 	static final long CAPTURE_TIMEOUT_MS = 10_000L;
 	private final Set<MainActivityDelegate> resumedHosts = new LinkedHashSet<>();
@@ -62,6 +62,32 @@ final class VoiceTriggerController {
 	synchronized void clearBinding() {
 		MainActivityPrefs.get().applyIntPref(MainActivityPrefs.VOICE_TRIGGER_KEY_CODE,
 				KEYCODE_UNKNOWN);
+		for (int i = 0; i < VoiceTriggerKeys.count(); i++) {
+			MainActivityPrefs.get().applyBooleanPref(
+					VoiceTriggerKeys.pref(VoiceTriggerKeys.code(i)), false);
+		}
+	}
+
+	/** True if a double press of this key should open voice while a single press stays normal. */
+	synchronized boolean usesDoublePress(@Nullable MainActivityDelegate activity,
+			HardwareInputEvent input) {
+		MainActivityPrefs prefs = MainActivityPrefs.get();
+		return (capture == null) && prefs.getBooleanPref(VoiceTriggerKeys.DOUBLE_PRESS) &&
+				prefs.getVoiceControlEnabledPref() && isTriggerKey(input.keyCode()) &&
+				(foregroundHost(activity) != null);
+	}
+
+	synchronized void startVoice(@Nullable MainActivityDelegate activity) {
+		MainActivityDelegate host = foregroundHost(activity);
+		if (host == null) return;
+		host.post(() -> {
+			if (isUsable(host)) host.startGlobalVoiceControl();
+		});
+	}
+
+	private boolean isTriggerKey(int keyCode) {
+		return VoiceTriggerKeys.isTrigger(keyCode, getBinding(), code ->
+				MainActivityPrefs.get().getBooleanPref(VoiceTriggerKeys.pref(code)));
 	}
 
 	synchronized int getBinding() {
@@ -77,7 +103,8 @@ final class VoiceTriggerController {
 
 		Capture current = capture;
 		MainActivityDelegate host = foregroundHost(activity);
-		Decision decision = decide(current != null, getBinding(), input.keyCode(), input.action(),
+		int binding = isTriggerKey(input.keyCode()) ? input.keyCode() : KEYCODE_UNKNOWN;
+		Decision decision = decide(current != null, binding, input.keyCode(), input.action(),
 				input.repeatCount(), MainActivityPrefs.get().getVoiceControlEnabledPref(), host != null);
 		if (decision == Decision.CAPTURE) {
 			claimGesture(input);
@@ -89,6 +116,8 @@ final class VoiceTriggerController {
 			return true;
 		}
 		if (decision != Decision.TRIGGER) return false;
+		// Double press is recognised by the router's gesture worker.
+		if (MainActivityPrefs.get().getBooleanPref(VoiceTriggerKeys.DOUBLE_PRESS)) return false;
 		assert host != null;
 		claimGesture(input);
 		host.post(() -> {

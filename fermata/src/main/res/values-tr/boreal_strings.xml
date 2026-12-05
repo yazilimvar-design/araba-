@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boreal additions. Only English and Turkish are translated. -->
+<resources>
+    <string name="voice_trigger_double">Çift basınca asistanı aç</string>
+    <string name="voice_trigger_double_sub">Tek basınca tuş kendi işini yapar. Kapatırsan tek basış asistanı açar.</string>
+    <string name="voice_trigger_keys">Asistan tuşları</string>
+    <string name="voice_trigger_key_next">Sonraki şarkı tuşu</string>
+    <string name="voice_trigger_key_previous">Önceki şarkı tuşu</string>
+    <string name="voice_trigger_key_play">Oynat/duraklat tuşu</string>
+    <string name="voice_trigger_key_stop">Durdur tuşu</string>
+    <string name="voice_trigger_key_forward">İleri sarma tuşu</string>
+    <string name="voice_trigger_key_rewind">Geri sarma tuşu</string>
+    <string name="voice_trigger_key_headset">Kulaklık tuşu</string>
+    <string name="voice_trigger_key_search">Arama tuşu</string>
+    <string name="voice_trigger_key_channel_up">Kanal yukarı tuşu</string>
+    <string name="voice_trigger_key_channel_down">Kanal aşağı tuşu</string>
+    <string name="stream_fast_engine">Radyo ve TV hızlı açılsın</string>
+    <string name="stream_fast_engine_sub">Canlı yayınlar ExoPlayer ile açılır; açamazsa VLC devreye girer</string>
+    <string name="tv_watch">İzle</string>
+    <string name="tv_delete_channel">Kanalı sil</string>
+    <string name="tv_channel_deleted">Kanal silindi. Listenin menüsünden geri getirebilirsiniz.</string>
+    <string name="tv_restore_channels">Silinen kanalları geri getir (%1$d)</string>
+    <string name="tv_channels_restored">Silinen kanallar geri getirildi.</string>
+    <string name="tv_hide_category">Kategoriyi gizle</string>
+    <string name="tv_category_hidden">Kategori gizlendi. Listenin menüsünden geri getirebilirsiniz.</string>
+    <string name="tv_hide_categories">Kategorileri gizle / göster</string>
+    <string name="tv_show_all_categories">Tüm kategorileri göster</string>
+    <string name="fav_cat_menu">Favori kategorileri</string>
+    <string name="fav_cat_create">Yeni kategori</string>
+    <string name="fav_cat_all">Tüm favoriler</string>
+    <string name="fav_cat_rename">Kategoriyi yeniden adlandır</string>
+    <string name="fav_cat_delete">Kategoriyi sil</string>
+    <string name="fav_cat_added_msg">%1$s kategorisine eklendi</string>
+    <string name="fav_cat_removed_msg">%1$s kategorisinden çıkarıldı</string>
+    <string name="drive_settings">Sürüş güvenliği</string>
+    <string name="drive_speed_lock_title">Hızda görüntüyü kapat</string>
+    <string name="drive_speed_lock_sub">Araçta 20 km/s üzerinde video, YouTube, web ve telefon ekranı kapanır; ses çalmaya devam eder</string>
+    <string name="drive_warning_title">Sürüş uyarısı</string>
+    <string name="drive_warning_sub">Video, web veya telefon ekranı açılınca ve 20 km/s üzerinde kısa bir uyarı göster</string>
+    <string name="drive_warning_text">Sürüş sırasında izlemeyin. Gözünüz yolda olsun.</string>
+    <string name="drive_warning_speed">Araç 20 km/s üzerinde. Gözünüz yolda olsun.</string>
+    <string name="drive_blocked_fast">20 km/s üzerinde görüntü kapalı. Ses çalmaya devam ediyor.</string>
+    <string name="drive_blocked_permission">Konum izni olmadığı için görüntü kapalı. Telefonda Boreal için tam konuma izin verin.</string>
+    <string name="drive_blocked_no_speed">Hız bilinene kadar görüntü kapalı (GPS bekleniyor).</string>
+    <string name="drive_location_allow">Konuma izin ver</string>
+    <string name="drive_location_title">Sürüş güvenliği için konum</string>
+    <string name="drive_location_text">Boreal tam konumu yalnızca aracın hızını bilmek için kullanır. Kaydedilmez, hiçbir yere gönderilmez.</string>
+    <string name="drive_go_home">Ana ekran</string>
+</resources>

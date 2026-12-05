@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boreal additions. Only English and Turkish are translated. -->
+<resources>
+    <string name="voice_trigger_double">Double press opens the assistant</string>
+    <string name="voice_trigger_double_sub">A single press keeps the key\'s own job. Turn off to open the assistant with a single press.</string>
+    <string name="voice_trigger_keys">Voice assistant keys</string>
+    <string name="voice_trigger_key_next">Next track key</string>
+    <string name="voice_trigger_key_previous">Previous track key</string>
+    <string name="voice_trigger_key_play">Play/pause key</string>
+    <string name="voice_trigger_key_stop">Stop key</string>
+    <string name="voice_trigger_key_forward">Fast forward key</string>
+    <string name="voice_trigger_key_rewind">Rewind key</string>
+    <string name="voice_trigger_key_headset">Headset key</string>
+    <string name="voice_trigger_key_search">Search key</string>
+    <string name="voice_trigger_key_channel_up">Channel up key</string>
+    <string name="voice_trigger_key_channel_down">Channel down key</string>
+    <string name="stream_fast_engine">Start radio and TV faster</string>
+    <string name="stream_fast_engine_sub">Live streams open with ExoPlayer; VLC takes over if that fails</string>
+    <string name="tv_watch">Watch</string>
+    <string name="tv_delete_channel">Delete channel</string>
+    <string name="tv_channel_deleted">Channel deleted. Restore it from the list menu.</string>
+    <string name="tv_restore_channels">Restore deleted channels (%1$d)</string>
+    <string name="tv_channels_restored">Deleted channels restored.</string>
+    <string name="tv_hide_category">Hide category</string>
+    <string name="tv_category_hidden">Category hidden. Restore it from the list menu.</string>
+    <string name="tv_hide_categories">Hide / show categories</string>
+    <string name="tv_show_all_categories">Show all categories</string>
+    <string name="fav_cat_menu">Favourite categories</string>
+    <string name="fav_cat_create">New category</string>
+    <string name="fav_cat_all">All favourites</string>
+    <string name="fav_cat_rename">Rename category</string>
+    <string name="fav_cat_delete">Delete category</string>
+    <string name="fav_cat_added_msg">Added to %1$s</string>
+    <string name="fav_cat_removed_msg">Removed from %1$s</string>
+    <string name="drive_settings">Driving safety</string>
+    <string name="drive_speed_lock_title">Hide video while driving</string>
+    <string name="drive_speed_lock_sub">In the car, video, YouTube, web and the phone screen are blanked above 20 km/h; audio keeps playing</string>
+    <string name="drive_warning_title">Driving warning</string>
+    <string name="drive_warning_sub">Show a short warning when video, web or the phone screen opens and above 20 km/h</string>
+    <string name="drive_warning_text">Do not watch while driving. Keep your eyes on the road.</string>
+    <string name="drive_warning_speed">The car is above 20 km/h. Keep your eyes on the road.</string>
+    <string name="drive_blocked_fast">Picture is off above 20 km/h. Audio keeps playing.</string>
+    <string name="drive_blocked_permission">Picture is off because location permission is missing. Allow precise location in Boreal on the phone.</string>
+    <string name="drive_blocked_no_speed">Picture is off until the speed is known (waiting for GPS).</string>
+    <string name="drive_location_allow">Allow location</string>
+    <string name="drive_location_title">Location for driving safety</string>
+    <string name="drive_location_text">Boreal uses precise location only to know the speed of the car. It is not stored or sent anywhere.</string>
+    <string name="drive_go_home">Home</string>
+</resources>
