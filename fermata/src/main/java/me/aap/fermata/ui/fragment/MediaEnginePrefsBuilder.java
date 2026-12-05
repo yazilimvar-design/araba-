@@ -53,6 +53,14 @@ final class MediaEnginePrefsBuilder {
 			o.pref = MediaLibPrefs.VLC_ENABLED;
 			o.title = R.string.enable_vlcplayer;
 		});
+		engines.addBooleanPref(o -> {
+			o.store = mediaPrefs;
+			o.removeDefault = false;
+			o.pref = MediaLibPrefs.STREAM_FAST_ENGINE;
+			o.title = R.string.stream_fast_engine;
+			o.subtitle = R.string.stream_fast_engine_sub;
+			o.visibility = exoCondition;
+		});
 		engines.addListPref(o -> {
 			o.store = mediaPrefs;
 			o.removeDefault = false;

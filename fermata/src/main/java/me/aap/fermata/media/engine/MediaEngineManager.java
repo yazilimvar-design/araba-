@@ -27,6 +27,7 @@ import me.aap.fermata.diagnostics.DiagnosticPriority;
 import me.aap.fermata.diagnostics.DiagnosticScope;
 import me.aap.fermata.media.engine.MediaEngine.Listener;
 import me.aap.fermata.media.lib.MediaLib;
+import me.aap.fermata.media.pref.MediaPrefs;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
 import me.aap.fermata.media.net.PlaybackRequestProfile.EngineCapability;
 import me.aap.fermata.media.net.RemotePlaybackItem;
@@ -138,7 +139,7 @@ public class MediaEngineManager implements PreferenceStore.Listener {
 			// partially available AVI/MKV files than ExoPlayer's progressive extractors.
 			id = MEDIA_ENG_VLC;
 		} else {
-			id = i.isVideo() ? pref.getVideoEnginePref() : pref.getAudioEnginePref();
+			id = withFastStart(i, i.isVideo() ? pref.getVideoEnginePref() : pref.getAudioEnginePref());
 		}
 
 		MediaEngineProvider provider = getSupportingProvider(getProvider(id), i);
@@ -206,7 +207,7 @@ public class MediaEngineManager implements PreferenceStore.Listener {
 			// partially available AVI/MKV files than ExoPlayer's progressive extractors.
 			id = MEDIA_ENG_VLC;
 		} else {
-			id = i.isVideo() ? pref.getVideoEnginePref() : pref.getAudioEnginePref();
+			id = withFastStart(i, i.isVideo() ? pref.getVideoEnginePref() : pref.getAudioEnginePref());
 		}
 
 		MediaEngineProvider provider = getSupportingProvider(getProvider(id), i);
@@ -431,6 +432,22 @@ public class MediaEngineManager implements PreferenceStore.Listener {
 		} catch (Throwable ignored) {
 			// Diagnostics must never affect engine selection or creation.
 		}
+	}
+
+	private int withFastStart(PlayableItem i, int preferred) {
+		boolean enabled = lib.getPrefs().getBooleanPref(MediaLibPrefs.STREAM_FAST_ENGINE);
+		if (!enabled || !i.isStream()) return preferred;
+		return FastStartPolicy.choose(preferred, true, true, hasOwnEngine(i),
+				(exoPlayer != null) && exoPlayer.supportsPlayback(i));
+	}
+
+	/** An engine picked for this channel, or for a folder above it, always wins. */
+	private static boolean hasOwnEngine(PlayableItem item) {
+		var pref = item.isVideo() ? MediaPrefs.VIDEO_ENGINE : MediaPrefs.AUDIO_ENGINE;
+		for (MediaLib.Item i = item; (i != null) && (i.getParent() != null); i = i.getParent()) {
+			if (i.getPrefs().hasPref(pref, false)) return true;
+		}
+		return false;
 	}
 
 	private static boolean isStream(PlayableItem i) {
