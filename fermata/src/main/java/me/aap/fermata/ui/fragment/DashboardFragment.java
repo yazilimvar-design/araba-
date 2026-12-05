@@ -462,6 +462,7 @@ public class DashboardFragment extends MainActivityFragment
 		private static final int VIEW_TYPE_SMART_TOP_V2 = 2;
 		private static final int VIEW_TYPE_FEATURED = 3;
 		private static final int VIEW_TYPE_RECENT_SHELF = 4;
+		private static final int VIEW_TYPE_MOVIES = 5;
 		private static final Object PAYLOAD_SMART_TOP_TIMELINE = new Object();
 		private final Context ctx;
 		private final MainActivityDelegate activity;
@@ -546,6 +547,7 @@ public class DashboardFragment extends MainActivityFragment
 				case VIEW_TYPE_SMART_TOP_V2 -> R.layout.dashboard_smart_top_v2_item;
 				case VIEW_TYPE_FEATURED -> R.layout.dashboard_featured_item;
 				case VIEW_TYPE_RECENT_SHELF -> R.layout.dashboard_recent_shelf;
+				case VIEW_TYPE_MOVIES -> R.layout.dashboard_movies;
 				default -> R.layout.dashboard_item;
 			};
 			Context inflation = parent.getContext();
@@ -560,6 +562,10 @@ public class DashboardFragment extends MainActivityFragment
 		@Override
 		public void onBindViewHolder(@NonNull ItemHolder holder, int position) {
 			DashboardCard card = cards.get(position);
+			if (card.targetId == R.id.dashboard_movies_shelf) {
+				((DashboardMoviesView) holder.itemView).bind(activity, editMode);
+				return;
+			}
 			if (card.recentShelf) {
 				holder.shelf.bind(activity, card.targetId == R.id.favorites_fragment);
 				return;
@@ -770,6 +776,7 @@ public class DashboardFragment extends MainActivityFragment
 		public int getItemViewType(int position) {
 			DashboardCard card = cards.get(position);
 			if (card.smartTopState != null) return VIEW_TYPE_SMART_TOP_V2;
+			if (card.targetId == R.id.dashboard_movies_shelf) return VIEW_TYPE_MOVIES;
 			if (card.recentShelf) return VIEW_TYPE_RECENT_SHELF;
 			if (isFeatured(position)) return VIEW_TYPE_FEATURED;
 			return card.fixed && card.wide ? VIEW_TYPE_SMART_TOP : VIEW_TYPE_CARD;

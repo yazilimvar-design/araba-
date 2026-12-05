@@ -54,6 +54,7 @@ final class DashboardModelBuilder {
 		}
 		if (settings != null) cards.add(DashboardCard.item(settings));
 		if (equalizer != null) cards.add(DashboardCard.item(equalizer));
+		cards.add(DashboardCard.moviesShelf(ctx));
 		cards.add(DashboardCard.favoritesShelf(ctx));
 		cards.add(DashboardCard.recentShelf(ctx));
 		if (visibleSmartTop != null) cards.add(visibleSmartTop);

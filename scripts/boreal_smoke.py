@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phone smoke test on an emulator: install, first run, home, setup guide, games; no crash.
+"""Phone smoke test on an emulator: install, first run, home, setup guide, games, a movie tile; no crash.
 
 Usage: boreal_smoke.py APK OUTPUT_DIR. Needs one booted device on adb. Not a car test.
 """
@@ -150,10 +150,18 @@ def main():
         time.sleep(2)
         wait_for(f'back-from-{key}', text=labels('games_strings.xml', names[0]))
 
+    # Back home from the games menu, then open an official service (no app here: browser).
+    adb('shell', 'am', 'force-stop', PKG)
+    launch()
+    tap(wait_for('movies-tile', text={'Netflix'}, scroll=True))
+    time.sleep(15)
+    shot('06-netflix')
+    alive('movies tile')
+
     adb('shell', 'am', 'force-stop', PKG)
     launch()
     wait_for('relaunch', ident='boreal_setup', scroll=True)
-    shot('06-relaunch')
+    shot('07-relaunch')
     alive('relaunch')
     print('Smoke test passed')
 

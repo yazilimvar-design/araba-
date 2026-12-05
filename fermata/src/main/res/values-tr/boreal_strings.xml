@@ -71,4 +71,5 @@
     <string name="setup_car_title">Arabaya bağlanın</string>
     <string name="setup_car_body">Araç park halindeyken telefonun bağlantısını kesip yeniden bağlayın.\n\nAraç ekranında Boreal’i açın.\n\nGörünmüyorsa telefonu yeniden başlatın. Yine yoksa videodan Shizuku’yu kurup 3. adımı Shizuku açıkken tekrarlayın.</string>
     <string name="setup_shizuku_button">Shizuku videosunu izle</string>
+    <string name="movies_group">Film ve Dizi</string>
 </resources>

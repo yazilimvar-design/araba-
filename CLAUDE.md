@@ -33,6 +33,10 @@
   blocked while `drive/MotionTracker` is confident the car moves (video above 20 km/h, games above
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
   standstill; missing location permission locks).
+- Movies and series (`ui/fragment/StreamingServices`, `DashboardMoviesView`): official services
+  only, by name, no logos; phone opens the installed official app, car screen and fallback use the
+  browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.
+  Browser: `WebSchemePolicy` ignores "open in app" links. Playback in WebView/car is unverified.
 - Assistant (`assistant/`, `ui/activity/AssistantController`): offline wake word "Kankam" (Vosk;
   model fetched on first use, checksums in `assets/assistant/`, checked by CI), spoken replies,
   typed input, car phrases (`CarCommand`), optional Gemini text/live chat with the user's own key.
@@ -41,6 +45,6 @@
 - Unverified on real hardware: installation on the owner's phone, Android Auto visibility
   (sideloaded builds may need KingInstaller, see `MASTER_CONTEXT.md`), everything in the car
   (steering keys, GPS speed, speed cover, games gate), microphone, wake word, AI chat, TV menus,
-  self-update. The emulator smoke test covers only install, home, setup guide and games on a phone.
+  self-update. The emulator smoke test covers only install, home, setup guide, games and one movie tile on a phone.
 - The other documents in the repo describe Mola / FermataX history; their release rules
   (`distribution/`, docs page) are for Mola releases, not Boreal test builds.

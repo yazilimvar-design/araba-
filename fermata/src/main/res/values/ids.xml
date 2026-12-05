@@ -164,6 +164,7 @@
 
     <item name="dashboard_windasist_action" type="id" />
     <item name="dashboard_dem_tv_action" type="id" />
+    <item name="dashboard_movies_shelf" type="id" />
     <item name="tv_watch" type="id" />
     <item name="tv_delete_channel" type="id" />
     <item name="tv_hide_category" type="id" />

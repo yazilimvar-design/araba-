@@ -9,6 +9,7 @@ import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.webkit.CookieManager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -259,6 +260,8 @@ public class WebBrowserFragment extends MainActivityFragment
 	public void onPause() {
 		detachUrlObserver();
 		super.onPause();
+		// Keep sign ins even if the process is stopped before the next page load.
+		CookieManager.getInstance().flush();
 		FermataWebView v = getWebView();
 		if ((v == null) || !v.usesAutomotivePresentation()) return;
 		FermataChromeClient chrome = v.getWebChromeClient();

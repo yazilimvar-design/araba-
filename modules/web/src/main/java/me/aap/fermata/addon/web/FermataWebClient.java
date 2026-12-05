@@ -603,6 +603,13 @@ public class FermataWebClient extends WebViewClientCompat {
 			cancelUrlNavigation();
 			return false;
 		}
+		String target = request.getUrl().toString();
+		if (!WebSchemePolicy.isWebUrl(target)) {
+			String fallback = WebSchemePolicy.fallbackUrl(target);
+			// Only after a tap, so a page cannot bounce between its link and the fallback.
+			if ((fallback != null) && request.hasGesture()) view.loadUrl(fallback);
+			return true;
+		}
 		if (isYoutubeUri(request.getUrl())) {
 			cancelUrlNavigation();
 			try {
