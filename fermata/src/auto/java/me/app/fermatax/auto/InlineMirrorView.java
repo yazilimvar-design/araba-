@@ -38,6 +38,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     InlineMirrorView(Context context, Runnable exit) {
         super(context);
         this.exit = exit;
+        me.aap.fermata.drive.DriveGuard.phoneImageShown(exit);
         setBackgroundColor(Color.BLACK);
         setFocusableInTouchMode(true);
         screen = new SurfaceView(context);
@@ -134,6 +135,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     void close() {
         if (closed) return;
         closed = true;
+        me.aap.fermata.drive.DriveGuard.phoneImageHidden(exit);
         screen.getHolder().removeCallback(this);
         if (pending != null && !pending.isDone()) pending.cancel();
         try { releaseCapture(); }

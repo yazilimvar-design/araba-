@@ -479,6 +479,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	public void onActivityResume() {
 		hostResumed = true;
 		getMediaSessionCallback().getHardwareInputRouter().onHostResumed(this);
+		me.aap.fermata.drive.DriveGuard.onHostResumed(this);
 		super.onActivityResume();
 		AsyncOperationController.DiagnosticsObserver.activity(
 				AsyncOperationController.DiagnosticsObserver.ActivityEvent.RESUMED,
@@ -498,6 +499,7 @@ public class MainActivityDelegate extends ActivityDelegate
 	public void onActivityPause() {
 		hostResumed = false;
 		getMediaSessionCallback().getHardwareInputRouter().onHostPaused(this);
+		me.aap.fermata.drive.DriveGuard.onHostPaused(this);
 		voiceInteraction.onHostPaused();
 		super.onActivityPause();
 		AsyncOperationController.DiagnosticsObserver.activity(

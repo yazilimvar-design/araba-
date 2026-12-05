@@ -28,6 +28,9 @@ public final class PhoneLauncherActivity extends Activity {
 		target.setAction(Intent.ACTION_MAIN);
 		target.addFlags(FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP);
 		startActivity(target);
+		if (me.aap.fermata.drive.DrivePermissionActivity.shouldAskAtStart(this)) {
+			startActivity(new Intent(this, me.aap.fermata.drive.DrivePermissionActivity.class));
+		}
 		finish();
 	}
 }

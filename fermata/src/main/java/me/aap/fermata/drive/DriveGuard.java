@@ -1,0 +1,248 @@
+package me.aap.fermata.drive;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.constraintlayout.widget.ConstraintLayout;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+import me.aap.fermata.R;
+import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.ui.activity.MainActivityPrefs;
+import me.aap.fermata.ui.view.BodyLayout;
+import me.aap.utils.function.BooleanSupplier;
+import me.aap.utils.pref.PreferenceStore.Pref;
+
+/**
+ * Watches each car screen: covers video, YouTube, web and the phone image while the car is faster
+ * than the limit or its speed is unknown, and shows the driving warning. Audio keeps playing.
+ * All methods run on the main thread.
+ */
+public final class DriveGuard implements Runnable {
+	public static final Pref<BooleanSupplier> SPEED_LOCK = Pref.b("DRIVE_SPEED_LOCK", true);
+	public static final Pref<BooleanSupplier> WARNING = Pref.b("DRIVE_WARNING", true);
+	private static final long TICK_MILLIS = 500L;
+	private static final long BANNER_MILLIS = 5_000L;
+	private static final Map<MainActivityDelegate, DriveGuard> hosts = new HashMap<>();
+	/** Close actions of the phone screen images currently attached to a car screen. */
+	private static final Set<Runnable> phoneImages = new LinkedHashSet<>();
+	private static final SpeedMonitor speed = new SpeedMonitor();
+
+	private final MainActivityDelegate activity;
+	private final Handler handler = new Handler(Looper.getMainLooper());
+	private final DriveWarningPolicy warnings = new DriveWarningPolicy();
+	private DriveSafetyPolicy.Verdict verdict = DriveSafetyPolicy.Verdict.ALLOW;
+	private boolean fast;
+	@Nullable private View cover;
+	@Nullable private DriveSafetyPolicy.Verdict coverVerdict;
+	@Nullable private View banner;
+	private final Runnable hideBanner = () -> {
+		remove(banner);
+		banner = null;
+	};
+
+	private DriveGuard(MainActivityDelegate activity) {
+		this.activity = activity;
+	}
+
+	public static void onHostResumed(MainActivityDelegate activity) {
+		if (!activity.isCarActivity() || hosts.containsKey(activity)) return;
+		DriveGuard guard = new DriveGuard(activity);
+		hosts.put(activity, guard);
+		guard.handler.post(guard);
+	}
+
+	public static void onHostPaused(MainActivityDelegate activity) {
+		DriveGuard guard = hosts.remove(activity);
+		if (guard == null) return;
+		guard.handler.removeCallbacks(guard);
+		guard.handler.removeCallbacks(guard.hideBanner);
+		guard.hideBanner.run();
+		guard.uncover();
+		if (hosts.isEmpty()) speed.stop(activity.getContext().getApplicationContext());
+	}
+
+	public static void phoneImageShown(Runnable close) {
+		phoneImages.add(close);
+	}
+
+	public static void phoneImageHidden(Runnable close) {
+		phoneImages.remove(close);
+	}
+
+	@Override
+	public void run() {
+		if (hosts.get(activity) != this) return;
+		handler.postDelayed(this, TICK_MILLIS);
+		Context app = activity.getContext().getApplicationContext();
+		boolean lock = MainActivityPrefs.get().getBooleanPref(SPEED_LOCK);
+		boolean warn = MainActivityPrefs.get().getBooleanPref(WARNING);
+		if (lock || warn) speed.start(app);
+		else speed.stop(app);
+
+		float kmh = speed.kmh();
+		long age = speed.fixAgeMillis();
+		verdict = DriveSafetyPolicy.evaluate(lock, SpeedMonitor.hasPermission(app), kmh, age, verdict);
+		fast = DriveSafetyPolicy.isKnown(kmh, age) && DriveSafetyPolicy.isFast(kmh, fast);
+		boolean picture = isPictureOnScreen();
+		boolean blocked = picture && (verdict != DriveSafetyPolicy.Verdict.ALLOW);
+
+		if (!blocked) uncover();
+		else if ((cover == null) || (coverVerdict != verdict)) cover(verdict);
+
+		switch (warnings.update(warn, picture && !blocked, fast)) {
+			case OPENED -> showBanner(R.string.drive_warning_text);
+			case SPEEDING -> showBanner(R.string.drive_warning_speed);
+			default -> {
+			}
+		}
+	}
+
+	private boolean isPictureOnScreen() {
+		if (!phoneImages.isEmpty()) return true;
+		int fragment = activity.getActiveFragmentId();
+		if ((fragment == R.id.youtube_fragment) || (fragment == R.id.web_browser_fragment)) return true;
+		BodyLayout body = activity.getBody();
+		return (body != null) && (body.isVideoMode() || body.isBothMode());
+	}
+
+	private void cover(DriveSafetyPolicy.Verdict reason) {
+		uncover();
+		Context ctx = activity.getContext();
+		LinearLayout panel = new LinearLayout(ctx);
+		panel.setOrientation(LinearLayout.VERTICAL);
+		panel.setGravity(Gravity.CENTER);
+		panel.setBackgroundColor(Color.BLACK);
+		panel.setClickable(true);
+		panel.setFocusable(true);
+		panel.addView(text(ctx, switch (reason) {
+			case NO_PERMISSION -> R.string.drive_blocked_permission;
+			case NO_SPEED -> R.string.drive_blocked_no_speed;
+			default -> R.string.drive_blocked_fast;
+		}));
+
+		LinearLayout controls = new LinearLayout(ctx);
+		controls.setGravity(Gravity.CENTER);
+		var playback = activity.getMediaSessionCallback();
+		controls.addView(icon(ctx, R.drawable.prev, playback::onSkipToPrevious));
+		controls.addView(icon(ctx, R.drawable.play_pause, () -> {
+			if (playback.isPlaying()) playback.onPause();
+			else playback.onPlay();
+		}));
+		controls.addView(icon(ctx, R.drawable.next, playback::onSkipToNext));
+		panel.addView(controls);
+
+		if (reason == DriveSafetyPolicy.Verdict.NO_PERMISSION) {
+			panel.addView(button(ctx, R.string.drive_location_allow,
+					() -> DrivePermissionActivity.open(ctx)));
+		}
+		panel.addView(button(ctx, R.string.drive_go_home, this::goHome));
+
+		if (attach(panel, false)) {
+			cover = panel;
+			coverVerdict = reason;
+			panel.requestFocus();
+		}
+	}
+
+	private void goHome() {
+		for (Runnable close : new ArrayList<>(phoneImages)) close.run();
+		activity.setVideoMode(false, null);
+		BodyLayout body = activity.getBody();
+		if (body != null) body.setMode(BodyLayout.Mode.FRAME);
+		activity.showFragment(R.id.dashboard_fragment);
+	}
+
+	private void uncover() {
+		remove(cover);
+		cover = null;
+		coverVerdict = null;
+	}
+
+	private void showBanner(@StringRes int message) {
+		handler.removeCallbacks(hideBanner);
+		hideBanner.run();
+		TextView view = text(activity.getContext(), message);
+		view.setBackgroundColor(0xE6B3261E);
+		if (!attach(view, true)) return;
+		banner = view;
+		handler.postDelayed(hideBanner, BANNER_MILLIS);
+	}
+
+	private boolean attach(View view, boolean topStrip) {
+		View found = activity.findViewById(R.id.main_activity);
+		if (!(found instanceof ViewGroup root)) return false;
+		int height = topStrip ? ViewGroup.LayoutParams.WRAP_CONTENT : 0;
+
+		if (root instanceof ConstraintLayout) {
+			ConstraintLayout.LayoutParams p = new ConstraintLayout.LayoutParams(0, height);
+			p.leftToLeft = p.rightToRight = p.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
+			if (!topStrip) p.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID;
+			root.addView(view, p);
+		} else {
+			root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+					topStrip ? height : ViewGroup.LayoutParams.MATCH_PARENT));
+		}
+
+		// Above the phone screen image, which is raised by 100dp.
+		view.setTranslationZ(dp(view.getContext(), topStrip ? 220 : 200));
+		return true;
+	}
+
+	private static void remove(@Nullable View view) {
+		if ((view != null) && (view.getParent() instanceof ViewGroup parent)) parent.removeView(view);
+	}
+
+	private static TextView text(Context ctx, @StringRes int message) {
+		TextView view = new TextView(ctx);
+		view.setText(message);
+		view.setTextColor(Color.WHITE);
+		view.setTextSize(20);
+		view.setGravity(Gravity.CENTER);
+		int pad = dp(ctx, 16);
+		view.setPadding(pad, pad, pad, pad);
+		return view;
+	}
+
+	private static View button(Context ctx, @StringRes int label, Runnable action) {
+		TextView view = text(ctx, label);
+		view.setTextColor(0xFF76DFC5);
+		view.setFocusable(true);
+		view.setOnClickListener(v -> action.run());
+		return view;
+	}
+
+	private static View icon(Context ctx, @DrawableRes int drawable, Runnable action) {
+		ImageView view = new ImageView(ctx);
+		view.setImageResource(drawable);
+		view.setColorFilter(Color.WHITE);
+		view.setFocusable(true);
+		view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+		int pad = dp(ctx, 12);
+		view.setPadding(pad, pad, pad, pad);
+		view.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 80), dp(ctx, 80)));
+		view.setOnClickListener(v -> action.run());
+		return view;
+	}
+
+	private static int dp(Context ctx, int value) {
+		return Math.round(value * ctx.getResources().getDisplayMetrics().density);
+	}
+}

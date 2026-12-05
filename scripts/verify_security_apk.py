@@ -21,9 +21,10 @@ manifest = subprocess.check_output([args.aapt, 'dump', 'xmltree', str(args.apk),
 forbidden = ['SYSTEM_ALERT_WINDOW', 'MANAGE_EXTERNAL_STORAGE', 'WRITE_SETTINGS',
              'DISABLE_KEYGUARD', 'USE_FULL_SCREEN_INTENT', 'READ_SMS', 'RECEIVE_SMS',
              'READ_CONTACTS', 'READ_CALL_LOG', 'READ_PHONE_STATE', 'QUERY_ALL_PACKAGES',
-             'CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION',
+             'CAMERA', 'ACCESS_BACKGROUND_LOCATION',
              'WRITE_EXTERNAL_STORAGE', 'RECEIVE_BOOT_COMPLETED']
 # Allowed on purpose (runtime permissions the user grants): RECORD_AUDIO for voice commands,
+# ACCESS_FINE/COARSE_LOCATION for the in-car speed lock,
 # READ_MEDIA_VIDEO/AUDIO and READ_EXTERNAL_STORAGE (max SDK 32) for the Media card.
 for name in forbidden:
     assert "name='android.permission." + name + "'" not in permissions, name
