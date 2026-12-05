@@ -486,6 +486,7 @@ public class MainActivityDelegate extends ActivityDelegate
 				diagnosticsActivityId);
 		checkMirroringMode(true);
 		AddonManager.get().onActivityResume(this);
+		voiceInteraction.onHostResumed();
 		onHostForegrounded();
 	}
 
@@ -1088,6 +1089,18 @@ public class MainActivityDelegate extends ActivityDelegate
 	/** Searches a voice target (e.g. "radio") for a command another section did not find. */
 	public boolean routeVoiceCommand(String target, VoiceCommand cmd) {
 		return voiceInteraction.routeToAddon(target, cmd);
+	}
+
+	public void promptAssistantText() {
+		voiceInteraction.promptAssistantText();
+	}
+
+	public void submitAssistantText(String text) {
+		voiceInteraction.submitAssistantText(text);
+	}
+
+	public void startLiveAssistant() {
+		voiceInteraction.startLiveAssistant();
 	}
 
 	public void startGlobalVoiceControl() {

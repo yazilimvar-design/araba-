@@ -162,7 +162,9 @@ final class VoiceRecognitionSession implements RecognitionListener,
 			layout.addView(image);
 			layout.addView(text);
 
-			if (textInput) {
+			// Global voice control also offers typing the command instead of saying it.
+			boolean typing = adaptiveAllowed && !selectionMode;
+			if (textInput || typing) {
 				int minKeyboardSize = toIntPx(activity.getContext(), 48);
 				int keyboardSize = Math.max(minKeyboardSize, size / 4);
 				int margin = toIntPx(activity.getContext(), 1);
@@ -174,10 +176,14 @@ final class VoiceRecognitionSession implements RecognitionListener,
 				keyboard.setLayoutParams(layoutParams);
 				keyboard.setImageResource(R.drawable.keyboard);
 				keyboard.setImageTintList(ColorStateList.valueOf(imageColor));
-				layout.setOnClickListener(view -> {
+				(textInput ? layout : keyboard).setOnClickListener(view -> {
 					controller.cancel(generation);
 					promise.completeExceptionally(new OperationCanceledException());
 					activity.hideActiveMenu();
+					if (typing) {
+						destroy();
+						activity.promptAssistantText();
+					}
 				});
 				layout.addView(keyboard);
 			}

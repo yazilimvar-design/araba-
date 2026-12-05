@@ -70,6 +70,16 @@ jobs:
             echo "note=Signed with a throwaway test key: uninstall an older Boreal before installing." >> "$GITHUB_OUTPUT"
           fi
 
+      # The wake word model is downloaded by the app on first use; this proves that the
+      # official archive still matches the checksums the app insists on.
+      - name: Check the wake word model checksums
+        run: |
+          set -euo pipefail
+          model=vosk-model-small-tr-0.3
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$model.zip" "https://alphacephei.com/vosk/models/$model.zip"
+          unzip -q "$RUNNER_TEMP/$model.zip" -d "$RUNNER_TEMP/vosk"
+          (cd "$RUNNER_TEMP/vosk/$model" && sha256sum -c "$GITHUB_WORKSPACE/fermata/src/main/assets/assistant/vosk-tr.sha256")
+
       # Grows with every run, so a newer build is always offered as an update.
       - name: Set the version code
         run: echo "ORG_GRADLE_PROJECT_BOREAL_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
@@ -149,6 +159,8 @@ jobs:
           path: out
       # The tag must not start with "v": v* tags start the original Mola publish workflow.
       - name: Publish prerelease
+        # Feature branches only build and test; releases come from boreal.
+        if: github.ref == 'refs/heads/boreal'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

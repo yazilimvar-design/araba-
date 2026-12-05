@@ -78,12 +78,19 @@ javaxInject = "1"
 junit4 = "4.13.2"
 junit5 = "6.1.0"
 robolectric = "4.16.1"
+# Assistant: offline wake word (Vosk + JNA) and the Gemini Live websocket
+vosk = "0.3.47"
+jna = "5.13.0"
+okhttp = "4.12.0"
 androidxTestJunit = "1.3.0"
 androidxTestEspresso = "3.7.0"
 
 
 [libraries]
 # AndroidX
+vosk                              = { group = "com.alphacephei",                   name = "vosk-android",                  version.ref = "vosk" }
+jna                               = { group = "net.java.dev.jna",                  name = "jna",                           version.ref = "jna" }
+okhttp                            = { group = "com.squareup.okhttp3",              name = "okhttp",                        version.ref = "okhttp" }
 androidxAnnotation                = { group = "androidx.annotation",               name = "annotation",                    version.ref = "androidxAnnotation" }
 androidxAppcompat                 = { group = "androidx.appcompat",                 name = "appcompat",                     version.ref = "androidxAppcompat" }
 androidxConstraintlayout          = { group = "androidx.constraintlayout",          name = "constraintlayout",              version.ref = "androidxConstraintlayout" }

@@ -26,6 +26,16 @@
 - Updater: reads `yazilimvar-design/araba-` releases tagged `boreal-final-*`
   (`Boreal-universal.apk` + `update-boreal.json`); CI sets versionCode = 1000 + run number.
   Updating over an installed build needs the stable signing secret.
+- Names: user-visible strings are in `fermata/src/{main,auto}/res/values*`. Left as "Mola" on
+  purpose: attribution lines and the dashboard tile that opens the original Mola website.
+  The command grammar ignores a leading "Kankam", "Boreal" or "Mola". Launcher icon is still Mola's "M".
+- Assistant (`me/aap/fermata/assistant`, `ui/activity/AssistantController`): offline wake word
+  "Kankam" (Vosk; model fetched on first use, checksums in `assets/assistant/`), spoken
+  replies, typed input, car phrases (`CarCommand`: maps/dialer/clock hand-off, weather by city,
+  parking, notes, briefing), optional Gemini text/live chat with the user's own key. Its strings are
+  Turkish only (`values/assistant.xml`). Unverified on a device.
+- In-app updater still reads `moris545454/araba-`; it rejects those releases (package id
+  differs), so Boreal has no self-update.
 - Unverified: installation, Android Auto visibility (sideloaded builds may need KingInstaller,
   see `MASTER_CONTEXT.md`), everything in the car: steering-key delivery by the head unit, GPS speed
   while only the car screen is active, the speed cover, new TV menus, self-update. Update this line

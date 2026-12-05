@@ -43,12 +43,47 @@ final class VoiceInteractionCoordinator {
 	private final VoiceInteractionTransaction transaction = new VoiceInteractionTransaction();
 	private VoiceRecognitionSession speechListener;
 	private VoiceCommandHandler commandHandler;
+	private final AssistantController assistant;
 	private long nextTransactionId;
 	private me.aap.utils.function.Cancellable transactionTimeout =
 			me.aap.utils.function.Cancellable.CANCELED;
 
 	VoiceInteractionCoordinator(MainActivityDelegate activity) {
 		this.activity = activity;
+		assistant = new AssistantController(activity, this::listenAgain, this::runLiveCommand);
+	}
+
+	private boolean runLiveCommand(String text) {
+		return assistant.runSilently(text) || getCommandHandler().handle(text);
+	}
+
+	void onHostResumed() {
+		assistant.onHostResumed();
+	}
+
+	void promptAssistantText() {
+		assistant.promptTextInput(this::submitAssistantText);
+	}
+
+	/** Runs typed text like a spoken command. */
+	boolean submitAssistantText(String text) {
+		assistant.reset();
+		transaction.cancel();
+		transactionTimeout.cancel();
+		voiceSession.clear();
+		List<String> results = assistant.prepare(List.of(text));
+		if (assistant.intercept(results, true)) return true;
+		if (results.isEmpty()) return false;
+		VoiceIntent intent = VoiceIntentParser.parse(results.get(0),
+				Locale.forLanguageTag(activity.getPrefs().getVoiceControlLang(activity)));
+		VoiceCommandOutcome outcome = getCommandHandler().handleWithOutcome(results, 0L);
+		assistant.onOutcome(results, intent, outcome, true);
+		return outcome.isHandled();
+	}
+
+	void startLiveAssistant() {
+		assistant.reset();
+		assistant.startLive();
 	}
 
 	void startContextualAssistant() {
@@ -62,6 +97,11 @@ final class VoiceInteractionCoordinator {
 	}
 
 	void startGlobalVoiceControl() {
+		assistant.reset();
+		listenAgain();
+	}
+
+	private void listenAgain() {
 		if (!transaction.isClarifying()) beginTransaction();
 		voiceSearch(null, true, transaction.getGeneration());
 	}
@@ -192,10 +232,13 @@ final class VoiceInteractionCoordinator {
 	}
 
 	void clearSession(VoiceRecognitionSession session) {
-		if (speechListener == session) speechListener = null;
+		if (speechListener != session) return;
+		speechListener = null;
+		assistant.onRecognitionEnded();
 	}
 
 	void onHostPaused() {
+		assistant.onHostPaused();
 		if (speechListener != null) speechListener.destroy();
 		transaction.cancel();
 		transactionTimeout.cancel();
@@ -203,6 +246,7 @@ final class VoiceInteractionCoordinator {
 	}
 
 	void close() {
+		assistant.onHostPaused();
 		if (speechListener != null) speechListener.destroy();
 		voiceSession.clear();
 		transaction.cancel();
@@ -276,8 +320,19 @@ final class VoiceInteractionCoordinator {
 		if (textInput) voiceSession.beginTextInput();
 		else if (voiceSession.getMode() != VoiceSession.Mode.SELECTION) voiceSession.beginCommand();
 		boolean adaptiveAllowed = !textInput && (voiceSession.getMode() == VoiceSession.Mode.COMMAND);
-		startSpeechRecognizer(null, textInput, adaptiveAllowed).onSuccess(results -> {
-			if ((results == null) || results.isEmpty()) return;
+		startSpeechRecognizer(null, textInput, adaptiveAllowed).onSuccess(heard -> {
+			if ((heard == null) || heard.isEmpty()) return;
+			// While a list choice is pending, the words belong to that choice.
+			boolean converse = global && !transaction.isClarifying();
+			List<String> results = converse ? assistant.prepare(heard) : heard;
+			if (converse && assistant.intercept(results, false)) {
+				if (transaction.isCurrent(requestId)) {
+					transaction.cancel();
+					transactionTimeout.cancel();
+				}
+				return;
+			}
+			if (results.isEmpty()) return;
 			if (focus instanceof EditText && !global) {
 				((EditText) focus).setText(results.get(0));
 				focus.requestFocus();
@@ -300,6 +355,7 @@ final class VoiceInteractionCoordinator {
 					}
 					if (!transaction.isActive()) transactionTimeout.cancel();
 				}
+				if (converse) assistant.onOutcome(results, intent, outcome, false);
 			}
 		}).onCompletion((result, fail) -> {
 			if (textInput) voiceSession.beginCommand();
@@ -318,6 +374,7 @@ final class VoiceInteractionCoordinator {
 		}).then(ignored -> SpeechRecognitionSupport.requireRecognitionService(activity.getContext()))
 				.then(ignored -> {
 					if (speechListener != null) speechListener.destroy();
+					assistant.onRecognitionStarting();
 					Promise<List<String>> promise = new Promise<>();
 					String language = (locale == null) ?
 							activity.getPrefs().getVoiceControlLang(activity) : locale;

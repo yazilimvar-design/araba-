@@ -192,5 +192,9 @@ dependencies {
     implementation libs.firebaseEncoders
     implementation libs.javaxInject
     autoImplementation libs.androidxCarApp
+    // Assistant. Artifact-only for the AARs: Vosk's JNA must be the Android build.
+    implementation(variantOf(libs.vosk) { artifactType('aar') })
+    implementation(variantOf(libs.jna) { artifactType('aar') })
+    implementation libs.okhttp
 	testImplementation libs.robolectric
 }

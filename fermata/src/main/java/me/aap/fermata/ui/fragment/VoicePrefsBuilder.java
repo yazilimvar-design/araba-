@@ -30,6 +30,7 @@ final class VoicePrefsBuilder {
 		});
 		addVehicleTrigger(activity, voice);
 		VoiceTriggerKeyPrefs.add(voice);
+		AssistantPrefsBuilder.add(activity, voice);
 		if (activity.isCarActivityNotMirror()) return;
 
 		voice.addBooleanPref(o -> {
