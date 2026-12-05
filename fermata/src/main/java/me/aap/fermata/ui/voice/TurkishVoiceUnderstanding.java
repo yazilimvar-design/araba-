@@ -81,7 +81,6 @@ public final class TurkishVoiceUnderstanding {
 		section("radio", "radyo(?:yu|ya|da)?", "radyolar(?:ı|a)?", "radio");
 		section("youtube", "youtube(?:'?u|'?a|'?da)?", "you tube", "yutup", "yutub", "yt");
 		section("web", "web", "tarayıcı(?:yı|ya)?", "internet(?:i|e)?", "internet tarayıcısı(?:nı)?");
-		section("podcast", "podcast(?:'?i|'?e|'?ler|'?leri)?", "podkast(?:ı|a)?");
 		section("folders", "medya(?:yı|ya)?", "dosyalar(?:ı|a)?", "videolar(?:ım)?(?:ı)?",
 				"müzikler(?:im)?(?:i)?", "telefondaki (?:video|müzik)(?:lar|ler)?(?:ı|i)?");
 		section("favorites", "favoriler(?:im)?(?:i|e)?");
@@ -94,15 +93,15 @@ public final class TurkishVoiceUnderstanding {
 
 	/** Addon sections the existing grammar can open itself. */
 	private static final Map<String, String> ADDON_SECTIONS = Map.of(
-			"tv", "tv", "radio", "radio", "youtube", "youtube", "web", "web", "podcast", "podcast");
+			"tv", "tv", "radio", "radio", "youtube", "youtube", "web", "web");
 
 	/** "Tarkan YouTube'da", "YouTube'da Tarkan", "internette hava durumu". */
 	private static final Pattern LOCATED = Pattern.compile(
-			"^(?:(.+?)\\s+)?(youtube|you tube|yutup|televizyon|tv|radyo|internet|google|podcast)" +
+			"^(?:(.+?)\\s+)?(youtube|you tube|yutup|televizyon|tv|radyo|internet|google)" +
 					"'?(?:d[ae]|t[ae]|n[ıi]n|[ıi]n)(?:\\s+(.+))?$");
 	/** "TV TRT 1", "radyo Kral FM", "YouTube Tarkan": the section named first, then the name. */
 	private static final Pattern PREFIXED = Pattern.compile(
-			"^(tv|televizyon|tivi|radyo|radio|youtube|you tube|yutup|podcast|web|internet)\\s+(.+)$");
+			"^(tv|televizyon|tivi|radyo|radio|youtube|you tube|yutup|web|internet)\\s+(.+)$");
 	private static final Pattern CHANNEL = Pattern.compile("^(.+?)\\s+kanal(?:ı|ını|ına|ında)?$");
 	private static final Pattern STATION = Pattern.compile("^(.+?)\\s+radyo(?:su|sunu|suna|sunda)$");
 	private static final Pattern FM = Pattern.compile("^(.+\\s(?:fm|radyo|radio))$");
@@ -291,7 +290,6 @@ public final class TurkishVoiceUnderstanding {
 					case "youtube", "you tube", "yutup" -> "youtube";
 					case "televizyon", "tv" -> "tv";
 					case "radyo" -> "radio";
-					case "podcast" -> "podcast";
 					default -> "web";
 				};
 				query = qualifiedName(query);
@@ -303,7 +301,6 @@ public final class TurkishVoiceUnderstanding {
 			String addon = switch (m.group(1)) {
 				case "tv", "televizyon", "tivi" -> "tv";
 				case "radyo", "radio" -> "radio";
-				case "podcast" -> "podcast";
 				case "web", "internet" -> "web";
 				default -> "youtube";
 			};

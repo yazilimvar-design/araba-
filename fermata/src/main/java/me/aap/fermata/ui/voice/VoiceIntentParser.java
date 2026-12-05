@@ -20,7 +20,6 @@ public final class VoiceIntentParser {
 				"xtream", "xtreme", "iptv", "televizyon");
 		alias("radio", "radio", "đài", "dai", "radyo");
 		alias("stremio", "stremio");
-		alias("podcast", "podcast", "podcasts");
 		alias("audiobook", "audiobook", "audiobooks", "sách nói", "sach noi", "sesli kitap");
 		alias("web", "web", "browser", "trình duyệt", "trinh duyet", "tarayıcı", "tarayici");
 		alias("chatgpt", "chatgpt", "chat gpt", "gpt", "assistant", "trợ lý", "tro ly");

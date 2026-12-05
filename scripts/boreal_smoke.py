@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Phone smoke test on an emulator: install, first run, home, setup guide, games; no crash.
+
+Usage: boreal_smoke.py APK OUTPUT_DIR. Needs one booted device on adb. Not a car test.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PKG = 'me.app.fermataX.auto.boreal.debug'
+RES = Path(__file__).resolve().parent.parent / 'fermata/src/main/res'
+apk, out = sys.argv[1], Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*args, check=True, binary=False):
+    p = subprocess.run(['adb', *args], capture_output=True, timeout=300)
+    if check and p.returncode != 0:
+        raise SystemExit(f'adb {" ".join(args)} failed: {p.stderr.decode(errors="replace")}')
+    return p.stdout if binary else p.stdout.decode(errors='replace')
+
+
+def labels(file, key):
+    """The English and Turkish text of a string resource."""
+    found = set()
+    for folder in ('values', 'values-tr'):
+        for node in ET.parse(RES / folder / file).getroot().iter('string'):
+            if node.get('name') == key:
+                found.add(''.join(node.itertext()).replace('\\', ''))
+    assert found, key
+    return found
+
+
+def nodes():
+    for _ in range(5):
+        adb('shell', 'rm', '-f', '/sdcard/ui.xml', check=False)
+        adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False)
+        text = adb('shell', 'cat', '/sdcard/ui.xml', check=False)
+        if text.startswith('<?xml'):
+            return list(ET.fromstring(text.encode()).iter('node'))
+        time.sleep(2)
+    return []
+
+
+def find(tree, ident=None, text=None):
+    for n in tree:
+        if ident and n.get('resource-id', '').split('/')[-1] == ident:
+            return n
+        if text and n.get('text') in text:
+            return n
+    return None
+
+
+def tap(node):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
+    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(2)
+
+
+def shot(name):
+    (out / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p', binary=True))
+
+
+def alive(step):
+    log = adb('logcat', '-d', '-b', 'crash', check=False)
+    assert PKG not in log, f'crash after {step}:\n{log[-6000:]}'
+    main = adb('logcat', '-d', check=False)
+    assert f'ANR in {PKG}' not in main, f'ANR after {step}'
+    assert adb('shell', 'pidof', PKG, check=False).strip(), f'process gone after {step}'
+
+
+def dismiss(tree):
+    """First-run and system dialogs that may cover the app."""
+    wait = find(tree, ident='aerr_wait')
+    if wait is not None:
+        tap(wait)
+        return True
+    for ident in ('permission_deny_button', 'permission_deny_and_dont_ask_again_button',
+                  'initial_setup_continue'):
+        node = find(tree, ident=ident)
+        if node is not None:
+            tap(node)
+            return True
+    # The location explanation shown once at start (a framework dialog): cancel it.
+    if find(tree, text=labels('boreal_strings.xml', 'drive_location_title')) is not None:
+        tap(find(tree, ident='button2'))
+        return True
+    return False
+
+
+def wait_for(step, ident=None, text=None, scroll=False, tries=30):
+    for i in range(tries):
+        tree = nodes()
+        if dismiss(tree):
+            continue
+        node = find(tree, ident, text)
+        if node is not None:
+            return node
+        if scroll and i > 2:
+            # Down the list first, then back up.
+            ys = ('1700', '800') if (i // 6) % 2 == 0 else ('800', '1700')
+            adb('shell', 'input', 'swipe', '500', ys[0], '500', ys[1], '400')
+        time.sleep(2)
+    shot('failure-' + step)
+    seen = [n.get('text') or n.get('resource-id') for n in nodes()]
+    raise SystemExit(f'{step}: {ident or text} not found; on screen: {[s for s in seen if s]}')
+
+
+def launch():
+    adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(8)
+
+
+def main():
+    adb('install', '-r', apk)
+    adb('logcat', '-b', 'all', '-c', check=False)
+    adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--user', '0', '--locales', 'tr-TR',
+        check=False)
+    launch()
+    shot('01-first-run')
+    setup = wait_for('home', ident='boreal_setup')
+    time.sleep(3)
+    shot('02-home')
+    alive('launch')
+
+    tap(setup)
+    for step in range(1, 7):
+        wait_for(f'setup-{step}', ident='setup_step_title')
+        shot(f'03-setup-{step}')
+        alive(f'setup step {step}')
+        if step < 6:
+            tap(wait_for(f'setup-next-{step}', ident='setup_next'))
+    tap(wait_for('setup-close', ident='setup_close'))
+
+    wait_for('home-again', ident='boreal_setup')
+    tap(wait_for('games-tile', text=labels('games_strings.xml', 'games_title'), scroll=True))
+    names = ('games_merge', 'games_memory', 'games_xox', 'games_snake')
+    wait_for('games-menu', text=labels('games_strings.xml', names[0]))
+    shot('04-games')
+    alive('games menu')
+    for key in names:
+        tap(wait_for(key, text=labels('games_strings.xml', key), scroll=True))
+        time.sleep(2)
+        shot(f'05-{key}')
+        alive(key)
+        adb('shell', 'input', 'keyevent', 'BACK')
+        time.sleep(2)
+        wait_for(f'back-from-{key}', text=labels('games_strings.xml', names[0]))
+
+    adb('shell', 'am', 'force-stop', PKG)
+    launch()
+    wait_for('relaunch', ident='boreal_setup', scroll=True)
+    shot('06-relaunch')
+    alive('relaunch')
+    print('Smoke test passed')
+
+
+try:
+    main()
+finally:
+    (out / 'logcat.txt').write_text(adb('logcat', '-d', check=False))

@@ -25,7 +25,8 @@ forbidden = ['SYSTEM_ALERT_WINDOW', 'MANAGE_EXTERNAL_STORAGE', 'WRITE_SETTINGS',
              'WRITE_EXTERNAL_STORAGE', 'RECEIVE_BOOT_COMPLETED']
 # Allowed on purpose (runtime permissions the user grants): RECORD_AUDIO for voice commands,
 # ACCESS_FINE/COARSE_LOCATION for the in-car speed lock,
-# READ_MEDIA_VIDEO/AUDIO and READ_EXTERNAL_STORAGE (max SDK 32) for the Media card.
+# READ_MEDIA_VIDEO/AUDIO and READ_EXTERNAL_STORAGE (max SDK 32) for the Media card,
+# com.android.alarm SET_ALARM (install time) for assistant timers and alarms.
 for name in forbidden:
     assert "name='android.permission." + name + "'" not in permissions, name
 assert 'application-debuggable' not in badging, 'APK is debuggable'
