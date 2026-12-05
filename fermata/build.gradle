@@ -197,7 +197,10 @@ dependencies {
     implementation(variantOf(libs.jna) { artifactType('aar') })
     implementation libs.okhttp
     // Android Auto repair and touch control (privileged/).
-    implementation libs.libadb
+    // The app already ships BouncyCastle (utils, jdk18on); a second flavour would duplicate it.
+    implementation(libs.libadb) {
+        exclude group: 'org.bouncycastle', module: 'bcprov-jdk15to18'
+    }
     implementation libs.conscrypt
     implementation libs.shizukuApi
     implementation libs.shizukuProvider
