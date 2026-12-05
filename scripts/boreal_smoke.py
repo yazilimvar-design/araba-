@@ -110,6 +110,10 @@ def wait_for(step, ident=None, text=None, scroll=False, tries=30):
         time.sleep(2)
     shot('failure-' + step)
     seen = [n.get('text') or n.get('resource-id') for n in nodes()]
+    # Artifacts are not always reachable, so the relevant log lines go to the job log too.
+    log = adb('logcat', '-d', check=False).splitlines()
+    keys = (PKG, 'ANR in', 'AndroidRuntime', 'ActivityTaskManager', 'FermataX', 'Boreal')
+    print('\n'.join([line for line in log if any(k in line for k in keys)][-150:]))
     raise SystemExit(f'{step}: {ident or text} not found; on screen: {[s for s in seen if s]}')
 
 
