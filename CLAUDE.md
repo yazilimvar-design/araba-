@@ -55,6 +55,7 @@
 - Unverified on real hardware: installation on the owner's phone, Android Auto visibility
   (sideloaded builds may need KingInstaller, see `MASTER_CONTEXT.md`), everything in the car
   (steering keys, GPS speed, speed cover, games gate), microphone, wake word, AI chat, TV menus,
-  self-update. The emulator smoke test covers only install, home, setup guide, games and one movie tile on a phone.
+  self-update. The emulator smoke test covers only install, home, setup guide, games, the Netflix tile
+  and the error-log offer with share sheet after a forced crash, on a phone.
 - The other documents in the repo describe Mola / FermataX history; their release rules
   (`distribution/`, docs page) are for Mola releases, not Boreal test builds.
