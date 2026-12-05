@@ -307,6 +307,11 @@ public abstract class MediaLibFragment extends MainActivityFragment implements M
 		}
 	}
 
+	/** Plays an item of this list; add-on modules cannot reach the body view themselves. */
+	public void watch(PlayableItem item) {
+		getMainActivity().getBody().playItem(item);
+	}
+
 	public void contributeToContextMenu(OverlayMenu.Builder builder, MediaItemMenuHandler handler) {
 	}
 

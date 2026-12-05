@@ -23,7 +23,7 @@ final class TvChannelMenu {
 
 		if (item instanceof PlayableItem channel) {
 			b.addItem(R.id.tv_watch, R.drawable.play, R.string.tv_watch).setHandler(i -> {
-				f.getMainActivity().getBody().playItem(channel);
+				f.watch(channel);
 				return true;
 			});
 			b.addItem(R.id.tv_delete_channel, R.drawable.delete, R.string.tv_delete_channel)
