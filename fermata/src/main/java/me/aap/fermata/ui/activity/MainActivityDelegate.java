@@ -1101,6 +1101,14 @@ public class MainActivityDelegate extends ActivityDelegate
 		voiceInteraction.submitAssistantText(text);
 	}
 
+	public void startQuiz() {
+		voiceInteraction.startQuiz();
+	}
+
+	public void tellTale() {
+		voiceInteraction.tellTale();
+	}
+
 	public void startLiveAssistant() {
 		voiceInteraction.startLiveAssistant();
 	}

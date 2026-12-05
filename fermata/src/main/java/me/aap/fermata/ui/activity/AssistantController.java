@@ -21,6 +21,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
@@ -36,6 +37,10 @@ import me.aap.fermata.assistant.CarBriefing;
 import me.aap.fermata.assistant.CarCommand;
 import me.aap.fermata.assistant.CarIntents;
 import me.aap.fermata.assistant.CarMemory;
+import me.aap.fermata.assistant.CarPlaces;
+import me.aap.fermata.assistant.Quiz;
+import me.aap.fermata.assistant.Tales;
+import me.aap.fermata.assistant.TripCost;
 import me.aap.fermata.assistant.ConversationPolicy;
 import me.aap.fermata.assistant.GeminiLive;
 import me.aap.fermata.assistant.GeminiText;
@@ -74,6 +79,9 @@ final class AssistantController {
 	private boolean unknownNameReported;
 	private int followUps;
 	private int request;
+	@Nullable private Quiz quiz;
+	/** Child mode asked what to play; the next words answer that. */
+	private long childUntil;
 	/** The question the next utterance answers: a note's text or the weather city. */
 	private CarCommand.Type pending;
 	private long pendingUntil;
@@ -163,6 +171,20 @@ final class AssistantController {
 			return true;
 		}
 		String first = results.get(0);
+		if ((quiz != null) && quiz.isActive(System.currentTimeMillis())) {
+			say(quiz.answer(results, System.currentTimeMillis()), typed);
+			return true;
+		}
+		if (System.currentTimeMillis() < childUntil) {
+			childUntil = 0;
+			String choice = WakeWord.normalize(first);
+			if (choice.startsWith("masal")) {
+				tellTale();
+				return true;
+			}
+			if (choice.startsWith("ninni")) return childPlay("ninni çal", typed);
+			if (choice.contains("radyo")) return childPlay("radyo çocuk", typed);
+		}
 		if (ConversationPolicy.isEndOfConversation(first)) {
 			followUps = 0;
 			chat.reset();
@@ -189,6 +211,11 @@ final class AssistantController {
 			return true;
 		}
 		for (String r : results) {
+			String place = CarPlaces.match(r, CarPlaces.all().keySet());
+			if (place != null) {
+				goTo(CarPlaces.all().get(place), place, typed);
+				return true;
+			}
 			CarCommand c = CarCommand.parse(r);
 			if ((c != null) && run(c, typed)) return true;
 		}
@@ -230,12 +257,63 @@ final class AssistantController {
 		}
 	}
 
+	void startQuiz(boolean typed) {
+		if (!isActive()) {
+			UiUtils.showInfo(activity.getContext(), "Sesli yarışma için ayarlardan asistan " +
+					"cevaplarını açın ve ses dilini Türkçe yapın.");
+			return;
+		}
+		pauseMedia();
+		quiz = new Quiz(new Random(), System.currentTimeMillis());
+		say("Yarışma başlıyor. Bitirmek için bitir de. " + quiz.question(), typed);
+	}
+
+	/** Speaks and, after a question, listens again however long the quiz has run. */
+	private void say(String text, boolean typed) {
+		followUps = 0;
+		if (typed) UiUtils.showInfo(activity.getContext(), text);
+		reply(text, false, 1);
+	}
+
+	/** Audio first: any picture stops, then a tale, own lullaby files or children's radio. */
+	void startChildMode(boolean typed) {
+		pauseMedia();
+		childUntil = System.currentTimeMillis() + 60_000L;
+		say("Çocuk modu. Masal, ninni, yoksa çocuk radyosu mu?", typed);
+	}
+
+	void tellTale() {
+		pauseMedia();
+		followUps = 0;
+		reply(Tales.any(new Random()), false, 0);
+	}
+
+	private boolean childPlay(String phrase, boolean typed) {
+		if (!command.test(phrase)) reply("Bunu bulamadım.", typed, 0);
+		return true;
+	}
+
+	private void pauseMedia() {
+		if (activity.getMediaSessionCallback().isPlaying()) activity.getMediaSessionCallback().onPause();
+	}
+
 	private static boolean navigateSaved(String address) {
 		return !address.isEmpty() && CarIntents.navigate(address);
 	}
 
 	private boolean run(CarCommand c, boolean typed) {
 		switch (c.type) {
+			case SAVE_PLACE -> {
+				CarPlaces.save(c.text, c.phone);
+				reply(c.text + " adresini kaydettim.", typed, 0);
+			}
+			case TRIP_COST -> {
+				String answer = TripCost.estimate(c.value, TripCost.number(c.text));
+				reply((answer != null) ? answer : "Önce ana ekrandaki Yol masrafı düğmesinden " +
+						"yakıt tüketimini ve yakıt fiyatını kaydet.", typed, 0);
+			}
+			case CHILD_MODE -> startChildMode(typed);
+			case QUIZ -> startQuiz(typed);
 			case CAR_CONTROL -> reply("Kusura bakma, klima, cam, kapı gibi araç donanımlarını " +
 					"kontrol edemiyorum.", typed, 0);
 			case NAVIGATE -> launch(c.text.isEmpty() ? "Haritayı açıyorum." :

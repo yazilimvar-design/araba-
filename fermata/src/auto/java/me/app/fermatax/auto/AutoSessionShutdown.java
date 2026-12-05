@@ -33,6 +33,7 @@ final class AutoSessionShutdown {
 		startedGeneration = generation;
 		Log.i("Android Auto projection generation started: ", generation);
 		me.aap.fermata.auto.WelcomeGreeting.onCarConnected(me.aap.fermata.FermataApplication.get());
+		me.aap.fermata.auto.CarAutoResume.onCarConnected();
 		try {
 			List<String> failures = AddonManager.get().onAutomotiveSessionStarted();
 			if (!failures.isEmpty()) Log.w("Automotive addon restart failures: ", failures);

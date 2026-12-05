@@ -81,6 +81,16 @@ final class VoiceInteractionCoordinator {
 		return outcome.isHandled();
 	}
 
+	void startQuiz() {
+		assistant.reset();
+		assistant.startQuiz(false);
+	}
+
+	void tellTale() {
+		assistant.reset();
+		assistant.tellTale();
+	}
+
 	void startLiveAssistant() {
 		assistant.reset();
 		assistant.startLive();

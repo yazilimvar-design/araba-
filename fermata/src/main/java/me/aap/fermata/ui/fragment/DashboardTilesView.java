@@ -8,52 +8,59 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
+import java.util.List;
+
 import me.aap.fermata.R;
-import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.view.MediaHubStyle;
 
-/** The "Movies and series" group of the home screen: one text tile per official service. */
+/** A titled group of small text tiles on the home screen. */
 @Keep
-public final class DashboardMoviesView extends LinearLayout {
+public final class DashboardTilesView extends LinearLayout {
 
-	public DashboardMoviesView(Context context, @Nullable AttributeSet attrs) {
+	public DashboardTilesView(Context context, @Nullable AttributeSet attrs) {
 		super(context, attrs);
 		setOrientation(VERTICAL);
 	}
 
-	void bind(MainActivityDelegate activity, boolean editMode) {
+	void bind(CharSequence heading, List<Tile> tiles, boolean editMode) {
 		removeAllViews();
 		Context ctx = getContext();
 		int text = MediaHubStyle.color(ctx, android.R.attr.textColorPrimary, 0xFFEDF5EF);
-		TextView title = label(ctx.getString(R.string.movies_group), text, 18);
+		TextView title = label(heading, text, 18);
 		title.setPadding(0, dp(4), 0, dp(4));
 		addView(title);
 
 		int columns = ctx.getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
 		LinearLayout row = null;
-		for (int i = 0; i < StreamingServices.ALL.size(); i++) {
-			StreamingServices.Service service = StreamingServices.ALL.get(i);
+		for (int i = 0; i < tiles.size(); i++) {
+			Tile t = tiles.get(i);
 			if (i % columns == 0) {
 				row = new LinearLayout(ctx);
+				row.setWeightSum(columns);
 				addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 			}
-			TextView tile = label(service.name, text, 16);
+			TextView tile = label(t.label, text, 16);
 			tile.setBackground(BorealTiles.tile(ctx));
 			tile.setGravity(Gravity.CENTER_VERTICAL);
 			tile.setPadding(dp(14), dp(10), dp(10), dp(10));
 			tile.setMinHeight(dp(64));
 			tile.setCompoundDrawablesRelativeWithIntrinsicBounds(
-					ContextCompat.getDrawable(ctx, R.drawable.boreal_ic_tv), null, null, null);
+					ContextCompat.getDrawable(ctx, t.icon), null, null, null);
 			tile.setCompoundDrawablePadding(dp(10));
 			tile.setCompoundDrawableTintList(ColorStateList.valueOf(text));
 			tile.setFocusable(true);
 			tile.setClickable(true);
 			tile.setOnClickListener(v -> {
-				if (!editMode) StreamingServices.open(activity, service);
+				if (!editMode) t.click.run();
+			});
+			if (t.longClick != null) tile.setOnLongClickListener(v -> {
+				if (!editMode) t.longClick.run();
+				return true;
 			});
 			LayoutParams p = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1F);
 			p.setMargins(0, dp(4), (i % columns == columns - 1) ? 0 : dp(8), dp(4));
@@ -72,5 +79,19 @@ public final class DashboardMoviesView extends LinearLayout {
 
 	private int dp(int value) {
 		return Math.round(value * getResources().getDisplayMetrics().density);
+	}
+
+	static final class Tile {
+		final CharSequence label;
+		@DrawableRes final int icon;
+		final Runnable click;
+		@Nullable final Runnable longClick;
+
+		Tile(CharSequence label, @DrawableRes int icon, Runnable click, @Nullable Runnable longClick) {
+			this.label = label;
+			this.icon = icon;
+			this.click = click;
+			this.longClick = longClick;
+		}
 	}
 }

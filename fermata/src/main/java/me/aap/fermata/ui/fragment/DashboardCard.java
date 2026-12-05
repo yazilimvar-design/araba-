@@ -72,11 +72,15 @@ final class DashboardCard {
 				null, null, true);
 	}
 
-	/** The official movie and series services; a fixed full width group, like the shelves. */
-	static DashboardCard moviesShelf(Context ctx) {
-		return new DashboardCard(null, null, R.id.dashboard_movies_shelf, R.drawable.timer,
-				ctx.getString(R.string.movies_group), "", true, true, false,
-				null, null, true);
+	/** A fixed full width group of small tiles, see {@link HomeGroups}. */
+	static DashboardCard group(Context ctx, int id, int title) {
+		return new DashboardCard(null, null, id, R.drawable.timer, ctx.getString(title), "",
+				true, true, false, null, null, true);
+	}
+
+	static boolean isGroup(int id) {
+		return (id == R.id.dashboard_movies_shelf) || (id == R.id.dashboard_places_shelf) ||
+				(id == R.id.dashboard_tools_shelf);
 	}
 
 	static DashboardCard item(DashboardItems.Item item) {

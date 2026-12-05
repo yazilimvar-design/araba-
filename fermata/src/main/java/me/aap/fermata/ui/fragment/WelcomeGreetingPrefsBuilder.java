@@ -12,6 +12,12 @@ final class WelcomeGreetingPrefsBuilder {
 
 	static void add(PreferenceSet parent) {
 		PreferenceStore store = FermataApplication.get().getPreferenceStore();
+		parent.addBooleanPref(o -> {
+			o.store = store;
+			o.pref = me.aap.fermata.auto.CarAutoResume.ENABLED;
+			o.title = R.string.car_resume_title;
+			o.subtitle = R.string.car_resume_sub;
+		});
 		PreferenceSet set = parent.subSet(o -> o.title = R.string.greeting_settings);
 		set.addBooleanPref(o -> {
 			o.store = store;

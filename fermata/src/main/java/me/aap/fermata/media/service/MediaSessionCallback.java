@@ -857,6 +857,20 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		playerTask = play();
 	}
 
+	/** Continues the last played item when it is audio and nothing is loaded. */
+	void resumeLastAudio() {
+		if (terminal) return;
+		int state = getPlaybackState().getState();
+		if ((state != STATE_NONE) && (state != PlaybackStateCompat.STATE_STOPPED)) return;
+		playerTask.cancel();
+		playerTask = lib.getLastPlayedItem().then(this::prepareItem).then(i -> {
+			if ((i != null) && !isPlaying() &&
+					me.aap.fermata.auto.CarAutoResume.mayResume(i.isVideo(), i.isExternal()))
+				playPreparedItem(i, lib.getLastPlayedPosition(i));
+			return completedVoid();
+		});
+	}
+
 	@SuppressLint("SwitchIntDef")
 	public FutureSupplier<Void> play() {
 		if (terminal) return completedVoid();

@@ -33,13 +33,17 @@
   blocked while `drive/MotionTracker` is confident the car moves (video above 20 km/h, games above
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
   standstill; missing location permission locks).
-- Movies and series (`ui/fragment/StreamingServices`, `DashboardMoviesView`): official services
+- Movies and series (`ui/fragment/StreamingServices`): official services
   only, by name, no logos; phone opens the installed official app, car screen and fallback use the
   browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.
   Browser: `WebSchemePolicy` ignores "open in app" links. Playback in WebView/car is unverified.
 - Continue watching: local files use Fermata's own saved positions (written on pause/stop);
   web and YouTube videos use `WebResumeTracker`/`WebResumePolicy` (not live, not under 2 min);
   movie tiles reopen the last page; YouTube no longer returns to Home from a video page.
+- Home groups (`ui/fragment/HomeGroups`): movies, places (`assistant/CarPlaces`, handed to the
+  maps app), family and trip (child mode with offline tales / own media / radio search, voice
+  quiz `assistant/Quiz`, `assistant/TripCost` from user entered values only).
+- Optional audio resume on car connection: `auto/CarAutoResume` (off by default).
 - Assistant (`assistant/`, `ui/activity/AssistantController`): offline wake word "Kankam" (Vosk;
   model fetched on first use, checksums in `assets/assistant/`, checked by CI), spoken replies,
   typed input, car phrases (`CarCommand`), optional Gemini text/live chat with the user's own key.

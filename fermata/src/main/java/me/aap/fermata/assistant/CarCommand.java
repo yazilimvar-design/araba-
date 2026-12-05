@@ -14,7 +14,8 @@ public final class CarCommand {
 	public enum Type {
 		NAVIGATE, NAVIGATE_HOME, NAVIGATE_WORK, NEARBY, SET_HOME, SET_WORK, WEATHER, SET_CITY,
 		DIAL_NUMBER, DIAL_NAME, OPEN_DIALER, SAVE_CONTACT, PARK_SAVE, PARK_ASK, PARK_CLEAR,
-		NOTE_ADD, NOTE_READ, NOTE_CLEAR, TIMER, ALARM, BRIEFING, TIME, DATE, CAR_CONTROL
+		NOTE_ADD, NOTE_READ, NOTE_CLEAR, TIMER, ALARM, BRIEFING, TIME, DATE, CAR_CONTROL,
+		SAVE_PLACE, TRIP_COST, CHILD_MODE, QUIZ
 	}
 
 	private static final Locale TR = Locale.forLanguageTag("tr");
@@ -64,6 +65,16 @@ public final class CarCommand {
 			Pattern.compile("^(?:beni )?(?:işe|işime|iş yerine|işyerine)" + GO + "$");
 	private static final Pattern SET_PLACE = Pattern.compile(
 			"^(ev|iş) adresim(?:i)? (.+?)(?: olarak)? (?:kaydet|ayarla)$");
+	private static final Pattern SAVE_PLACE = Pattern.compile(
+			"^(.{2,30}?) adres(?:im|imi|i|ini) (.+?)(?: olarak)? (?:kaydet|ekle|ayarla)$");
+	private static final Pattern TRIP = Pattern.compile(
+			"^([0-9]{1,4}) ?(?:km|kilometre(?:lik)?)(?: (?:yol(?:un)?|yakıt))* " +
+					"(?:masrafı|maliyeti|parası)(?:nı)?(?: (?:ne kadar|hesapla|söyle|nedir|kaç))?" +
+					"(?: (?:otoyol|köprü|geçiş)(?: ücreti)? ([0-9]{1,5})(?: (?:lira|tl))?)?$");
+	private static final Pattern CHILD =
+			Pattern.compile("^çocuk modu(?:nu)?(?: (?:aç|başlat))?$");
+	private static final Pattern QUIZ = Pattern.compile(
+			"^(?:sesli )?(?:bilgi )?yarışma(?:sı|sını|yı)?(?: (?:başlat|aç|yap|yapalım|oynayalım))?$");
 	private static final Pattern SET_CITY = Pattern.compile(
 			"^(?:şehrim(?:i)?|hava durumu şehr(?:i|imi)) (.+?)(?: olarak)?(?: (?:kaydet|ayarla|yap))?$");
 	private static final Pattern MAPS =
@@ -163,6 +174,15 @@ public final class CarCommand {
 		if ((m = SET_PLACE.matcher(t)).matches()) {
 			return of("ev".equals(m.group(1)) ? Type.SET_HOME : Type.SET_WORK, m.group(2));
 		}
+		if ((m = SAVE_PLACE.matcher(t)).matches()) {
+			return new CarCommand(Type.SAVE_PLACE, m.group(1), m.group(2), 0, false);
+		}
+		if ((m = TRIP.matcher(t)).matches()) {
+			return new CarCommand(Type.TRIP_COST, (m.group(2) == null) ? "0" : m.group(2), "",
+					Integer.parseInt(m.group(1)), false);
+		}
+		if (CHILD.matcher(t).matches()) return of(Type.CHILD_MODE);
+		if (QUIZ.matcher(t).matches()) return of(Type.QUIZ);
 		if ((m = SET_CITY.matcher(t)).matches()) return of(Type.SET_CITY, m.group(1));
 		if (HOME.matcher(t).matches()) return of(Type.NAVIGATE_HOME);
 		if (WORK.matcher(t).matches()) return of(Type.NAVIGATE_WORK);

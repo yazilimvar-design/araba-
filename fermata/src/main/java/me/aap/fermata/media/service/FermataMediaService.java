@@ -214,6 +214,14 @@ public class FermataMediaService extends MediaBrowserServiceCompat {
 		super.onDestroy();
 	}
 
+	/** Continues the last audio on the running service; false while there is none yet. */
+	public static boolean resumeActiveAudio() {
+		FermataMediaService service = activeInstance;
+		if ((service == null) || (service.callback == null)) return false;
+		service.callback.resumeLastAudio();
+		return true;
+	}
+
 	/** Stops the in-process playback service at an explicit automotive session boundary. */
 	public static boolean shutdownActiveInstance() {
 		FermataMediaService service = activeInstance;

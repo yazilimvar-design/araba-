@@ -72,4 +72,27 @@
     <string name="setup_car_body">Araç park halindeyken telefonun bağlantısını kesip yeniden bağlayın.\n\nAraç ekranında Boreal’i açın.\n\nGörünmüyorsa telefonu yeniden başlatın. Yine yoksa videodan Shizuku’yu kurup 3. adımı Shizuku açıkken tekrarlayın.</string>
     <string name="setup_shizuku_button">Shizuku videosunu izle</string>
     <string name="movies_group">Film ve Dizi</string>
+    <string name="car_resume_title">Araca bağlanınca sesi sürdür</string>
+    <string name="car_resume_sub">Son radyoyu veya müziği devam ettirir; video başlatmaz</string>
+    <string name="places_group">Yerlerim</string>
+    <string name="place_home">Ev</string>
+    <string name="place_work">İş</string>
+    <string name="place_gym">Spor salonu</string>
+    <string name="places_add">Yer ekle</string>
+    <string name="places_name">Yerin adı</string>
+    <string name="places_address">Adres (boş bırakılırsa silinir)</string>
+    <string name="places_phone_only">Bunu telefondan ayarlayın.</string>
+    <string name="places_on_phone">Telefonda açılıyor.</string>
+    <string name="tools_group">Aile ve yol</string>
+    <string name="child_mode">Çocuk modu</string>
+    <string name="child_tale">Masal oku (internetsiz)</string>
+    <string name="child_lullaby">Medyamdan ninni çal</string>
+    <string name="child_radio">Çocuk radyosu ara</string>
+    <string name="quiz_title">Sesli yarışma</string>
+    <string name="trip_cost">Yol masrafı</string>
+    <string name="trip_consumption">Yakıt tüketimi (L/100 km)</string>
+    <string name="trip_price">Yakıtın litre fiyatı</string>
+    <string name="trip_distance">Tek yön mesafe (km)</string>
+    <string name="trip_toll">Tek yön geçiş ücreti (yoksa 0)</string>
+    <string name="trip_invalid">Geçerli bir sayı girin.</string>
 </resources>

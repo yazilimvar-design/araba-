@@ -1,4 +1,4 @@
-<me.aap.fermata.ui.fragment.DashboardMoviesView xmlns:android="http://schemas.android.com/apk/res/android"
+<me.aap.fermata.ui.fragment.DashboardTilesView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
