@@ -92,7 +92,10 @@ def dismiss(tree):
 
 
 def wait_for(step, ident=None, text=None, scroll=False, tries=30):
-    for i in range(tries):
+    deadline = time.time() + tries * 8
+    i = 0
+    while time.time() < deadline:
+        i += 1
         tree = nodes()
         if dismiss(tree):
             continue
@@ -115,6 +118,10 @@ def launch():
 
 
 def main():
+    # A cold CI emulator shows "not responding" dialogs for its own launcher; hide them.
+    # Crashes and ANRs of Boreal are still read from the log.
+    adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
+    time.sleep(30)
     adb('install', '-r', apk)
     adb('logcat', '-b', 'all', '-c', check=False)
     adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--user', '0', '--locales', 'tr-TR',
