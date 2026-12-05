@@ -31,9 +31,9 @@ import me.aap.utils.function.BooleanSupplier;
 import me.aap.utils.pref.PreferenceStore.Pref;
 
 /**
- * Watches each car screen: covers video, YouTube, web and the phone image while the car is faster
- * than the limit or its speed is unknown, and shows the driving warning. Audio keeps playing.
- * All methods run on the main thread.
+ * Watches each car screen: covers video, YouTube, web and the phone image while the car is driving
+ * faster than the limit or location permission is missing, and shows the driving warning. Audio
+ * keeps playing. All methods run on the main thread.
  */
 public final class DriveGuard implements Runnable {
 	public static final Pref<BooleanSupplier> SPEED_LOCK = Pref.b("DRIVE_SPEED_LOCK", true);
@@ -48,8 +48,6 @@ public final class DriveGuard implements Runnable {
 	private final MainActivityDelegate activity;
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final DriveWarningPolicy warnings = new DriveWarningPolicy();
-	private DriveSafetyPolicy.Verdict verdict = DriveSafetyPolicy.Verdict.ALLOW;
-	private boolean fast;
 	@Nullable private View cover;
 	@Nullable private DriveSafetyPolicy.Verdict coverVerdict;
 	@Nullable private View banner;
@@ -102,10 +100,9 @@ public final class DriveGuard implements Runnable {
 		if (lock || warn) speed.start(app);
 		else if (!ParkedGate.isWatching()) speed.stop(app);
 
-		float kmh = speed.kmh();
-		long age = speed.fixAgeMillis();
-		verdict = DriveSafetyPolicy.evaluate(lock, SpeedMonitor.hasPermission(app), kmh, age, verdict);
-		fast = DriveSafetyPolicy.isKnown(kmh, age) && DriveSafetyPolicy.isFast(kmh, fast);
+		boolean fast = speed.isDriving();
+		DriveSafetyPolicy.Verdict verdict =
+				DriveSafetyPolicy.evaluate(lock, SpeedMonitor.hasPermission(app), fast);
 		boolean picture = isPictureOnScreen();
 		boolean blocked = picture && (verdict != DriveSafetyPolicy.Verdict.ALLOW);
 
@@ -139,7 +136,6 @@ public final class DriveGuard implements Runnable {
 		panel.setFocusable(true);
 		panel.addView(text(ctx, switch (reason) {
 			case NO_PERMISSION -> R.string.drive_blocked_permission;
-			case NO_SPEED -> R.string.drive_blocked_no_speed;
 			default -> R.string.drive_blocked_fast;
 		}));
 

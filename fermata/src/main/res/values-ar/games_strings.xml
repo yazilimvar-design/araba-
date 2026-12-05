@@ -17,7 +17,6 @@
     <string name="games_xox_winner">%1$s wins! Touch the board to continue</string>
     <string name="games_xox_draw">Draw. Touch the board to continue</string>
     <string name="games_snake_start">Press an arrow or swipe to start</string>
-    <string name="games_blocked_moving">The car is moving. Games open only while parked.</string>
-    <string name="games_blocked_no_speed">Waiting for GPS speed. Games open only when the car is known to be parked.</string>
+    <string name="games_blocked_moving">The car is moving. Games return 15 seconds after stopping.</string>
     <string name="games_blocked_permission">Games in the car need the location permission to know that you are parked.</string>
 </resources>

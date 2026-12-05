@@ -39,9 +39,8 @@
     <string name="drive_warning_sub">Show a short warning when video, web or the phone screen opens and above 20 km/h</string>
     <string name="drive_warning_text">Do not watch while driving. Keep your eyes on the road.</string>
     <string name="drive_warning_speed">The car is above 20 km/h. Keep your eyes on the road.</string>
-    <string name="drive_blocked_fast">Picture is off above 20 km/h. Audio keeps playing.</string>
+    <string name="drive_blocked_fast">Picture is off above 20 km/h and returns 15 seconds after stopping. Audio keeps playing.</string>
     <string name="drive_blocked_permission">Picture is off because location permission is missing. Allow precise location in Boreal on the phone.</string>
-    <string name="drive_blocked_no_speed">Picture is off until the speed is known (waiting for GPS).</string>
     <string name="drive_location_allow">Allow location</string>
     <string name="drive_location_title">Location for driving safety</string>
     <string name="drive_location_text">Boreal uses precise location only to know the speed of the car. It is not stored or sent anywhere.</string>

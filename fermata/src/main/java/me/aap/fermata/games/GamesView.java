@@ -21,8 +21,8 @@ import me.aap.fermata.drive.DrivePermissionActivity;
 import me.aap.fermata.drive.ParkedGate;
 
 /**
- * The games menu and the open game. In a car everything is covered unless the car is known to be
- * parked. All timing is tied to this view being visible, so nothing runs in the background.
+ * The games menu and the open game. In a car everything is covered while the car is moving or
+ * location permission is missing. All timing is tied to this view being visible, so nothing runs in the background.
  */
 @SuppressLint("ViewConstructor")
 final class GamesView extends FrameLayout {
@@ -37,7 +37,8 @@ final class GamesView extends FrameLayout {
 	@Nullable private GameScreen current;
 	@Nullable private TextView status;
 	@Nullable private View board;
-	private ParkedGate.Status gate = ParkedGate.Status.NO_SPEED;
+	/** Null while hidden. */
+	@Nullable private ParkedGate.Status gate;
 	private boolean ticking;
 	private final Runnable gateCheck = new Runnable() {
 		@Override
@@ -110,10 +111,10 @@ final class GamesView extends FrameLayout {
 		if ((getWindowVisibility() != VISIBLE) || !isShown()) {
 			stop();
 			ParkedGate.release(this);
-			gate = ParkedGate.Status.NO_SPEED;
+			gate = null;
 			return;
 		}
-		gate = ParkedGate.check(this, carScreen, gate);
+		gate = ParkedGate.check(this, carScreen);
 		if (gate == ParkedGate.Status.PARKED) {
 			cover.setVisibility(GONE);
 			content.setVisibility(VISIBLE);
@@ -121,11 +122,8 @@ final class GamesView extends FrameLayout {
 			return;
 		}
 		stop();
-		blockedText.setText(switch (gate) {
-			case NO_PERMISSION -> R.string.games_blocked_permission;
-			case MOVING -> R.string.games_blocked_moving;
-			default -> R.string.games_blocked_no_speed;
-		});
+		blockedText.setText(gate == ParkedGate.Status.NO_PERMISSION ?
+				R.string.games_blocked_permission : R.string.games_blocked_moving);
 		permissionButton.setVisibility(gate == ParkedGate.Status.NO_PERMISSION ? VISIBLE : GONE);
 		content.setVisibility(INVISIBLE);
 		cover.setVisibility(VISIBLE);

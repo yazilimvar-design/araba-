@@ -17,7 +17,6 @@
     <string name="games_xox_winner">%1$s kazandı! Devam için tahtaya dokun</string>
     <string name="games_xox_draw">Berabere. Devam için tahtaya dokun</string>
     <string name="games_snake_start">Başlamak için ok tuşuna bas veya kaydır</string>
-    <string name="games_blocked_moving">Araç hareket halinde. Oyunlar yalnızca park halinde açılır.</string>
-    <string name="games_blocked_no_speed">GPS hızı bekleniyor. Oyunlar yalnızca aracın park halinde olduğu bilinince açılır.</string>
+    <string name="games_blocked_moving">Araç hareket halinde. Oyunlar durduktan 15 saniye sonra açılır.</string>
     <string name="games_blocked_permission">Araçta oyunlar için, park halinde olduğunuzu anlamak üzere konum izni gerekir.</string>
 </resources>

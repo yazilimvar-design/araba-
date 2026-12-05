@@ -13,7 +13,7 @@ import me.aap.fermata.auto.AutomotiveConnectionState;
  * A phone that is not connected to a car is never restricted. Main thread only.
  */
 public final class ParkedGate {
-	public enum Status { PARKED, NO_PERMISSION, NO_SPEED, MOVING }
+	public enum Status { PARKED, NO_PERMISSION, MOVING }
 
 	private static final Set<View> watchers = new HashSet<>();
 
@@ -21,7 +21,7 @@ public final class ParkedGate {
 	}
 
 	/** Call repeatedly while the content is visible, and {@link #release} when it is not. */
-	public static Status check(View watcher, boolean carScreen, Status previous) {
+	public static Status check(View watcher, boolean carScreen) {
 		Context app = watcher.getContext().getApplicationContext();
 		boolean inCar = carScreen || DriveGuard.isCarScreenActive() ||
 				AutomotiveConnectionState.get().isProjectionConnected();
@@ -31,8 +31,7 @@ public final class ParkedGate {
 		}
 		watchers.add(watcher);
 		DriveGuard.speed.start(app);
-		return ParkedPolicy.evaluate(true, SpeedMonitor.hasPermission(app), DriveGuard.speed.kmh(),
-				DriveGuard.speed.fixAgeMillis(), previous);
+		return ParkedPolicy.evaluate(true, SpeedMonitor.hasPermission(app), DriveGuard.speed.isMoving());
 	}
 
 	public static void release(View watcher) {

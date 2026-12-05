@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -16,11 +17,13 @@ import androidx.core.content.ContextCompat;
 
 import me.aap.utils.log.Log;
 
-/** Current speed from GPS. Positions are used for nothing else and are never stored. */
+/** Motion of the car from GPS. Positions are used for nothing else and are never stored. */
 final class SpeedMonitor implements LocationListener {
+	/** Outlives stop and start, so leaving the screen in a tunnel does not unlock. */
+	private final MotionTracker motion = new MotionTracker();
 	private boolean running;
+	/** The previous accurate fix. */
 	@Nullable private Location last;
-	private float kmh = Float.NaN;
 
 	static boolean hasPermission(Context ctx) {
 		return ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -35,6 +38,7 @@ final class SpeedMonitor implements LocationListener {
 			lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this,
 					Looper.getMainLooper());
 			running = true;
+			motion.started(SystemClock.elapsedRealtime());
 			DriveLocationService.start(ctx);
 		} catch (SecurityException | IllegalArgumentException ex) {
 			Log.e(ex, "Speed is not available");
@@ -47,34 +51,36 @@ final class SpeedMonitor implements LocationListener {
 		LocationManager lm = ctx.getSystemService(LocationManager.class);
 		if (lm != null) lm.removeUpdates(this);
 		DriveLocationService.stop(ctx);
-		reset();
+		motion.stopped(SystemClock.elapsedRealtime());
+		last = null;
 	}
 
-	float kmh() {
-		return kmh;
+	/** Above the picture lock speed, as far as the last confident fixes tell. */
+	boolean isDriving() {
+		return motion.video.isMoving();
 	}
 
-	long fixAgeMillis() {
-		return (last == null) ? -1 :
-				(SystemClock.elapsedRealtimeNanos() - last.getElapsedRealtimeNanos()) / 1_000_000L;
+	/** Not parked, as far as the last confident fixes tell. */
+	boolean isMoving() {
+		return motion.games.isMoving();
 	}
 
 	@Override
 	public void onLocationChanged(@NonNull Location location) {
-		if (location.hasSpeed()) {
-			kmh = location.getSpeed() * 3.6f;
-		} else if ((last != null) && location.hasAccuracy() && (location.getAccuracy() <= 25f)) {
-			kmh = DriveSafetyPolicy.derivedKmh(last.distanceTo(location),
-					(location.getElapsedRealtimeNanos() - last.getElapsedRealtimeNanos()) / 1_000_000L);
-		} else {
-			kmh = Float.NaN;
-		}
-		last = location;
+		boolean speedError = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) &&
+				location.hasSpeedAccuracy();
+		boolean accurate = motion.fix(location.getElapsedRealtimeNanos() / 1_000_000L,
+				location.hasAccuracy() ? location.getAccuracy() : Float.NaN,
+				location.hasSpeed() ? location.getSpeed() : Float.NaN,
+				speedError ? location.getSpeedAccuracyMetersPerSecond() : Float.NaN,
+				(last == null) ? Float.NaN : last.distanceTo(location));
+		if (accurate) last = location;
 	}
 
 	@Override
 	public void onProviderDisabled(@NonNull String provider) {
-		reset();
+		motion.signalLost();
+		last = null;
 	}
 
 	@Override
@@ -85,10 +91,5 @@ final class SpeedMonitor implements LocationListener {
 	@Override
 	@SuppressWarnings("deprecation")
 	public void onStatusChanged(String provider, int status, Bundle extras) {
-	}
-
-	private void reset() {
-		last = null;
-		kmh = Float.NaN;
 	}
 }
