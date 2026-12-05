@@ -218,8 +218,18 @@ public class FermataMediaService extends MediaBrowserServiceCompat {
 	public static boolean resumeActiveAudio() {
 		FermataMediaService service = activeInstance;
 		if ((service == null) || (service.callback == null)) return false;
-		service.callback.resumeLastAudio();
+		resumeLastAudio(service.callback);
 		return true;
+	}
+
+	/** Continues the last played item when it is audio and nothing is loaded. */
+	private static void resumeLastAudio(MediaSessionCallback callback) {
+		callback.getMediaLib().getLastPlayedItem().main().onSuccess(i -> {
+			int state = callback.getPlaybackState().getState();
+			if ((i == null) || ((state != STATE_NONE) && (state != STATE_STOPPED)) ||
+					!me.aap.fermata.auto.CarAutoResume.mayResume(i.isVideo(), i.isExternal())) return;
+			callback.playItem(i, callback.getMediaLib().getLastPlayedPosition(i));
+		});
 	}
 
 	/** Stops the in-process playback service at an explicit automotive session boundary. */
