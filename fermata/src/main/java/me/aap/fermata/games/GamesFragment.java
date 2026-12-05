@@ -25,7 +25,7 @@ public class GamesFragment extends MainActivityFragment {
 	}
 
 	@Override
-	public CharSequence getFragmentTitle() {
+	public CharSequence getTitle() {
 		return getResources().getString(R.string.games_title);
 	}
 
