@@ -10,6 +10,8 @@
 - Build: `.github/workflows/boreal-apk.yml` (push to `boreal`): universal APK, unit tests,
   artifact, prerelease `boreal-<version>-build<n>`. Gradle does not run in the cloud agent
   sandbox (Google/Maven blocked). `depends/utils` is committed; there are no submodules.
+- Known flaky test: `DiagnosticRecorderTest.snapshotIsStableAndClearPreservesLaterEvents`
+  (timing); the workflow retries the test step once.
 - Signing: optional secret `BOREAL_DEBUG_KEYSTORE_BASE64`; without it every build gets a new
   throwaway key (uninstall before installing a newer build).
 - Names: user-visible strings are in `fermata/src/{main,auto}/res/values*`. Left as "Mola" on

@@ -85,7 +85,11 @@ jobs:
           if-no-files-found: error
 
       - name: Unit tests
-        run: bash gradlew testMobileDebugUnitTest testAutoDebugUnitTest --console=plain
+        # One retry: DiagnosticRecorderTest is timing sensitive (failed once on the auto
+        # variant, passed on mobile in the same run). A real failure fails both attempts.
+        run: |
+          tests() { bash gradlew testMobileDebugUnitTest testAutoDebugUnitTest --console=plain; }
+          tests || { echo "::warning::Unit tests failed once; retrying."; tests; }
 
       # The tag must not start with "v": v* tags start the original Mola publish workflow.
       - name: Publish prerelease
