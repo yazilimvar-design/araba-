@@ -382,7 +382,7 @@ public final class DashboardItems {
                 return new Item(name, R.id.dashboard_windasist_action, R.drawable.web,
                         "WindAsist", "windasist.com", null);
             case DEM_TV:
-                return new Item(name, R.id.dashboard_dem_tv_action, R.drawable.dem_mark,
+                return new Item(name, R.id.dashboard_dem_tv_action, R.drawable.mola_mark,
                         "Mola", ctx.getString(R.string.dem_home_web), null);
 			case MIRROR:
 				return new Item(name, R.id.dashboard_mirror_action, R.drawable.screen_mirroring,
