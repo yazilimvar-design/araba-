@@ -290,6 +290,10 @@ public class YoutubeAddon extends WebBrowserAddon
 		YoutubeVideoScaleController.apply(currentPlaybackActivity(), scale);
 	}
 
+	static boolean isVideoUrl(String url) {
+		return (url != null) && url.contains("/watch?");
+	}
+
 	String getLastYoutubeUrl() {
 		return getPreferenceStore().getStringPref(YT_LAST_URL);
 	}
@@ -336,8 +340,10 @@ public class YoutubeAddon extends WebBrowserAddon
 	SessionReturnAction consumeEntry(MainActivityDelegate activity, long timestampMillis,
 			boolean explicitTarget, boolean playbackActive, long generation) {
 		SessionReturnAction automotive = runtime.consumeEntry(activity, explicitTarget, playbackActive);
-		return (automotive != null) ? automotive : consumeSessionReturn(timestampMillis,
-				explicitTarget, playbackActive, generation);
+		SessionReturnAction action = (automotive != null) ? automotive :
+				consumeSessionReturn(timestampMillis, explicitTarget, playbackActive, generation);
+		// Continue watching: only a browsing page is replaced by Home, never an opened video.
+		return isVideoUrl(getLastYoutubeUrl()) ? SessionReturnAction.KEEP : action;
 	}
 
 	@Override

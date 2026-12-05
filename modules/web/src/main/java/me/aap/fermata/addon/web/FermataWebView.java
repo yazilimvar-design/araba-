@@ -243,8 +243,17 @@ public class FermataWebView extends WebView
 		return (sourceFragment == null) ? null : sourceFragment.get();
 	}
 
+	private final WebResumeTracker resume =
+			new WebResumeTracker(this, () -> (externalPlayback == null) && !mirroredPage);
+
+	@Override protected void onDetachedFromWindow() {
+		resume.stop();
+		super.onDetachedFromWindow();
+	}
+
 	@Override protected void onAttachedToWindow() {
 		super.onAttachedToWindow();
+		resume.start();
 		WebBrowserFragment fragment = (sourceFragment == null) ? null : sourceFragment.get();
 		if (fragment != null) post(fragment::tryAttachUrlObserver);
 	}

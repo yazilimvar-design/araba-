@@ -37,6 +37,9 @@
   only, by name, no logos; phone opens the installed official app, car screen and fallback use the
   browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.
   Browser: `WebSchemePolicy` ignores "open in app" links. Playback in WebView/car is unverified.
+- Continue watching: local files use Fermata's own saved positions (written on pause/stop);
+  web and YouTube videos use `WebResumeTracker`/`WebResumePolicy` (not live, not under 2 min);
+  movie tiles reopen the last page; YouTube no longer returns to Home from a video page.
 - Assistant (`assistant/`, `ui/activity/AssistantController`): offline wake word "Kankam" (Vosk;
   model fetched on first use, checksums in `assets/assistant/`, checked by CI), spoken replies,
   typed input, car phrases (`CarCommand`), optional Gemini text/live chat with the user's own key.

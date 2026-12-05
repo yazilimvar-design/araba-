@@ -3,7 +3,11 @@ package me.aap.fermata.ui.fragment;
 import android.content.Context;
 import android.content.Intent;
 
+import androidx.annotation.Nullable;
+
+import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.utils.log.Log;
@@ -13,7 +17,8 @@ import me.aap.utils.log.Log;
  * app; otherwise, and always on a car screen, the official site opens in the Boreal browser, where
  * the speed lock applies. Sign in, DRM and device limits are entirely the service's own.
  */
-final class StreamingServices {
+public final class StreamingServices {
+	private static final String PREFS = "streaming_pages";
 	static final List<Service> ALL = List.of(
 			new Service("Netflix", "com.netflix.mediaclient", "https://www.netflix.com/"),
 			new Service("Prime Video", "com.amazon.avod.thirdpartyclient",
@@ -38,7 +43,45 @@ final class StreamingServices {
 				}
 			}
 		}
-		DemTvActions.openWeb(activity, service.url);
+		DemTvActions.openWeb(activity, activity.getContext()
+				.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+				.getString(service.packageName, service.url));
+	}
+
+	/** Keeps the last page of a service, so its tile continues there. */
+	public static void rememberPage(Context ctx, @Nullable String url) {
+		Service service = serviceOf(url);
+		if (service == null) return;
+		ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+				.putString(service.packageName, url).apply();
+	}
+
+	public static boolean isServiceHost(String host) {
+		return serviceOfHost(host) != null;
+	}
+
+	/** The service of an ordinary https page; sign in and sign out pages are not remembered. */
+	@Nullable
+	static Service serviceOf(@Nullable String url) {
+		if (url == null) return null;
+		try {
+			URI uri = URI.create(url);
+			if (!"https".equals(uri.getScheme()) || (uri.getHost() == null)) return null;
+			String path = (uri.getPath() == null) ? "" : uri.getPath().toLowerCase(Locale.ROOT);
+			if (path.matches(".*(?:log-?in|log-?out|sign-?in|sign-?out|auth|giris|cikis).*")) return null;
+			return serviceOfHost(uri.getHost().toLowerCase(Locale.ROOT));
+		} catch (IllegalArgumentException ex) {
+			return null;
+		}
+	}
+
+	@Nullable
+	private static Service serviceOfHost(String host) {
+		for (Service s : ALL) {
+			String domain = URI.create(s.url).getHost().replaceFirst("^www\\.", "");
+			if (host.equals(domain) || host.endsWith('.' + domain)) return s;
+		}
+		return null;
 	}
 
 	static final class Service {
