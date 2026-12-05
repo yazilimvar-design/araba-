@@ -15,23 +15,34 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.textview.MaterialTextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import me.aap.fermata.R;
 import me.aap.fermata.assistant.AssistantKeys;
 import me.aap.fermata.assistant.AssistantPrefs;
 import me.aap.fermata.assistant.AssistantReplies;
 import me.aap.fermata.assistant.AssistantSpeaker;
+import me.aap.fermata.assistant.CarBriefing;
+import me.aap.fermata.assistant.CarCommand;
+import me.aap.fermata.assistant.CarIntents;
+import me.aap.fermata.assistant.CarMemory;
 import me.aap.fermata.assistant.ConversationPolicy;
 import me.aap.fermata.assistant.GeminiLive;
 import me.aap.fermata.assistant.GeminiText;
 import me.aap.fermata.assistant.VoskModelStore;
 import me.aap.fermata.assistant.VoskWakeListener;
 import me.aap.fermata.assistant.WakeWord;
+import me.aap.fermata.assistant.Weather;
 import me.aap.fermata.ui.voice.VoiceCommandOutcome;
 import me.aap.fermata.ui.voice.VoiceIntent;
 import me.aap.utils.log.Log;
@@ -63,6 +74,9 @@ final class AssistantController {
 	private boolean unknownNameReported;
 	private int followUps;
 	private int request;
+	/** The question the next utterance answers: a note's text or the weather city. */
+	private CarCommand.Type pending;
+	private long pendingUntil;
 
 	/**
 	 * @param listen  starts one voice recognition without resetting the conversation
@@ -162,7 +176,228 @@ final class AssistantController {
 			}, 1200);
 			return true;
 		}
+		CarCommand.Type asked = takePending();
+		if (asked == CarCommand.Type.NOTE_ADD) {
+			CarMemory.addNote(first);
+			reply("Not aldım: " + first, typed, 0);
+			return true;
+		}
+		if (asked == CarCommand.Type.WEATHER) {
+			String city = WakeWord.normalize(first);
+			CarMemory.set(CarMemory.CITY, city);
+			weather(city, false, typed);
+			return true;
+		}
+		for (String r : results) {
+			CarCommand c = CarCommand.parse(r);
+			if ((c != null) && run(c, typed)) return true;
+		}
 		return false;
+	}
+
+	/** Runs an action asked for by the live model, without speaking over it. */
+	boolean runSilently(String text) {
+		CarCommand c = CarCommand.parse(text);
+		if (c == null) return false;
+		switch (c.type) {
+			case NAVIGATE:
+				return CarIntents.navigate(c.text);
+			case NAVIGATE_HOME:
+				return navigateSaved(CarMemory.get(CarMemory.HOME));
+			case NAVIGATE_WORK:
+				return navigateSaved(CarMemory.get(CarMemory.WORK));
+			case NEARBY:
+				return CarIntents.search(c.text);
+			case DIAL_NUMBER:
+				return CarIntents.dial(c.phone);
+			case DIAL_NAME: {
+				String phone = CarMemory.phone(c.text);
+				return (phone != null) && CarIntents.dial(phone);
+			}
+			case TIMER:
+				return CarIntents.timer(c.value, c.text);
+			case ALARM:
+				return !laterToday(c) && CarIntents.alarm(c.value, c.text);
+			case PARK_SAVE:
+				saveParking(c.text);
+				return true;
+			case NOTE_ADD:
+				if (c.text.isEmpty()) return false;
+				CarMemory.addNote(c.text);
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	private static boolean navigateSaved(String address) {
+		return !address.isEmpty() && CarIntents.navigate(address);
+	}
+
+	private boolean run(CarCommand c, boolean typed) {
+		switch (c.type) {
+			case CAR_CONTROL -> reply("Kusura bakma, klima, cam, kapı gibi araç donanımlarını " +
+					"kontrol edemiyorum.", typed, 0);
+			case NAVIGATE -> launch(c.text.isEmpty() ? "Haritayı açıyorum." :
+					c.text + " için yol tarifi açıyorum.", () -> CarIntents.navigate(c.text), typed);
+			case NAVIGATE_HOME -> goTo(CarMemory.get(CarMemory.HOME), "ev", typed);
+			case NAVIGATE_WORK -> goTo(CarMemory.get(CarMemory.WORK), "iş", typed);
+			case NEARBY -> launch("Yakındaki " + c.text + " için haritada arıyorum.",
+					() -> CarIntents.search(c.text), typed);
+			case SET_HOME -> {
+				CarMemory.set(CarMemory.HOME, c.text);
+				reply("Ev adresini kaydettim.", typed, 0);
+			}
+			case SET_WORK -> {
+				CarMemory.set(CarMemory.WORK, c.text);
+				reply("İş adresini kaydettim.", typed, 0);
+			}
+			case SET_CITY -> {
+				CarMemory.set(CarMemory.CITY, c.text);
+				reply("Hava durumu için şehrini " + c.text + " olarak kaydettim.", typed, 0);
+			}
+			case WEATHER -> {
+				String city = c.text.isEmpty() ? CarMemory.get(CarMemory.CITY) : c.text;
+				if (city.isEmpty()) ask(CarCommand.Type.WEATHER, "Hangi şehrin havasına bakayım?", typed);
+				else weather(city, c.flag, typed);
+			}
+			case DIAL_NUMBER -> launch("Numarayı arama ekranına yazıyorum. Aramayı sen başlat.",
+					() -> CarIntents.dial(c.phone), typed);
+			case OPEN_DIALER -> launch("Arama ekranını açıyorum.", () -> CarIntents.dial(""), typed);
+			case DIAL_NAME -> {
+				String phone = CarMemory.phone(c.text);
+				if (phone != null) {
+					launch("Numarayı arama ekranına yazıyorum. Aramayı sen başlat.",
+							() -> CarIntents.dial(phone), typed);
+				} else if (c.flag) {
+					reply("Bu isim için kayıtlı numara yok. \"Annemin numarası, ardından numara, " +
+							"kaydet\" diyebilirsin.", typed, 0);
+				} else {
+					return false; // A media search such as "tarkan ara".
+				}
+			}
+			case SAVE_CONTACT -> {
+				CarMemory.saveContact(c.text, c.phone);
+				reply(c.text + " için numarayı kaydettim.", typed, 0);
+			}
+			case PARK_SAVE -> {
+				saveParking(c.text);
+				reply("Park yerini kaydettim. \"Arabam nerede\" diye sorabilirsin.", typed, 0);
+			}
+			case PARK_ASK -> {
+				String p = CarMemory.get(CarMemory.PARKING);
+				reply(p.isEmpty() ? "Kayıtlı bir park yeri yok." : p, typed, 0);
+			}
+			case PARK_CLEAR -> {
+				CarMemory.set(CarMemory.PARKING, "");
+				reply("Park yerini sildim.", typed, 0);
+			}
+			case NOTE_ADD -> {
+				if (c.text.isEmpty()) {
+					ask(CarCommand.Type.NOTE_ADD, "Ne not alayım?", typed);
+				} else {
+					CarMemory.addNote(c.text);
+					reply("Not aldım: " + c.text, typed, 0);
+				}
+			}
+			case NOTE_READ -> {
+				List<String> notes = CarMemory.notes();
+				reply(notes.isEmpty() ? "Hiç notun yok." :
+						notes.size() + " notun var. " + String.join(". ", notes) + ".", typed, 0);
+			}
+			case NOTE_CLEAR -> {
+				CarMemory.clearNotes();
+				reply("Notlarını sildim.", typed, 0);
+			}
+			case TIMER -> launch("Zamanlayıcıyı saat uygulamasında kuruyorum.",
+					() -> CarIntents.timer(c.value, c.text), typed);
+			case ALARM -> {
+				if (laterToday(c)) {
+					reply("Alarmı yalnızca bir sonraki o saate kurabiliyorum; bu, bugüne denk " +
+							"geliyor. Daha sonra tekrar söyler misin", typed, 0);
+				} else {
+					launch(String.format(Locale.ROOT, "Saat %d:%02d için alarm kuruyorum.",
+							c.value / 60, c.value % 60), () -> CarIntents.alarm(c.value, c.text), typed);
+				}
+			}
+			case BRIEFING -> fetch(CarBriefing::text, typed);
+			case TIME -> reply("Saat " + format("HH:mm") + ".", typed, 0);
+			case DATE -> reply("Bugün " + format("d MMMM yyyy, EEEE") + ".", typed, 0);
+		}
+		return true;
+	}
+
+	private static String format(String pattern) {
+		return new SimpleDateFormat(pattern, Locale.forLanguageTag("tr-TR")).format(new Date());
+	}
+
+	/** "tomorrow" at a time that has not passed yet today cannot be set through the clock app. */
+	private static boolean laterToday(CarCommand c) {
+		Calendar now = Calendar.getInstance();
+		return c.flag &&
+				(c.value > now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE));
+	}
+
+	private static void saveParking(String where) {
+		CarMemory.set(CarMemory.PARKING, "Arabanı " + format("d MMMM HH:mm") + " tarihinde park " +
+				"ettin" + (where.isEmpty() ? "." : ". Notun: " + where + "."));
+	}
+
+	private void goTo(String address, String what, boolean typed) {
+		if (address.isEmpty()) {
+			reply("Önce adresi kaydetmeliyim. \"" + what + " adresim, ardından adres, kaydet\" " +
+					"diyebilirsin.", typed, 0);
+		} else {
+			launch("Yol tarifini açıyorum.", () -> CarIntents.navigate(address), typed);
+		}
+	}
+
+	/** Speaks first, because opening another app may pause this screen and cut the voice. */
+	private void launch(String text, BooleanSupplier action, boolean typed) {
+		boolean car = activity.isCarActivityNotMirror();
+		String said = car ? text + " Telefonda açılıyor." : text;
+		Runnable open = () -> {
+			if (!action.getAsBoolean()) reply("Bunu açacak bir uygulama bulamadım.", typed, 0);
+			else scheduleWake();
+		};
+		toast(said);
+		if (AssistantPrefs.store().getBooleanPref(AssistantPrefs.SPEAK)) {
+			stopWake();
+			speaker().speak(said, open);
+		} else {
+			open.run();
+		}
+	}
+
+	private void ask(CarCommand.Type what, String question, boolean typed) {
+		pending = what;
+		pendingUntil = System.currentTimeMillis() + 60_000L;
+		followUps = 0;
+		reply(question, typed, 1);
+	}
+
+	@Nullable
+	private CarCommand.Type takePending() {
+		CarCommand.Type p = (System.currentTimeMillis() < pendingUntil) ? pending : null;
+		pending = null;
+		return p;
+	}
+
+	private void weather(String city, boolean tomorrow, boolean typed) {
+		fetch(() -> Weather.report(city, tomorrow), typed);
+	}
+
+	private void fetch(Supplier<String> source, boolean typed) {
+		int id = ++request;
+		toast("Bakıyorum…");
+		NETWORK.execute(() -> {
+			String text = source.get();
+			main.post(() -> {
+				if ((id != request) || !resumed) return;
+				if (typed) UiUtils.showInfo(activity.getContext(), text);
+				reply(text, typed, 0);
+			});
+		});
 	}
 
 	void onOutcome(List<String> results, @Nullable VoiceIntent intent, VoiceCommandOutcome outcome,
@@ -194,11 +429,12 @@ final class AssistantController {
 		toast(replies().thinking());
 		String model = AssistantPrefs.model(AssistantPrefs.TEXT_MODEL, GeminiText.DEFAULT_MODEL);
 		String system = AssistantPrefs.systemPrompt(displayName(), AssistantPrefs.userName());
+		boolean search = AssistantPrefs.store().getBooleanPref(AssistantPrefs.SEARCH);
 		NETWORK.execute(() -> {
 			String answer;
 			boolean failed = false;
 			try {
-				answer = chat.ask(key, model, system, question);
+				answer = chat.ask(key, model, system, question, search);
 			} catch (Exception ex) {
 				Log.e("AI request failed: ", ex.getClass().getSimpleName());
 				answer = (ex instanceof GeminiText.AiException) ? ex.getMessage() :

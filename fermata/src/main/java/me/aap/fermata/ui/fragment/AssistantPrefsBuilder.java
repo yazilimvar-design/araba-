@@ -6,6 +6,8 @@ import android.view.inputmethod.EditorInfo;
 import me.aap.fermata.R;
 import me.aap.fermata.assistant.AssistantKeys;
 import me.aap.fermata.assistant.AssistantPrefs;
+import me.aap.fermata.assistant.CarBriefing;
+import me.aap.fermata.assistant.CarMemory;
 import me.aap.fermata.assistant.GeminiText;
 import me.aap.fermata.assistant.VoskModelStore;
 import me.aap.fermata.assistant.WakeWord;
@@ -58,6 +60,12 @@ final class AssistantPrefsBuilder {
 			VoskModelStore.delete(activity.getContext());
 		});
 
+		text(set, store, CarMemory.CITY, R.string.assistant_city, 0);
+		text(set, store, CarMemory.HOME, R.string.assistant_home, 0);
+		text(set, store, CarMemory.WORK, R.string.assistant_work, 0);
+		toggle(set, store, CarBriefing.ENABLED, R.string.assistant_briefing,
+				R.string.assistant_briefing_sub);
+
 		toggle(set, store, AssistantPrefs.AI, R.string.assistant_ai, R.string.assistant_ai_sub);
 		button(set, R.string.assistant_key, R.string.assistant_key_sub, () ->
 				// The saved key is never shown again; an empty answer removes it.
@@ -72,6 +80,8 @@ final class AssistantPrefsBuilder {
 		button(set, R.string.assistant_test, R.string.assistant_test_sub,
 				() -> activity.submitAssistantText("Merhaba, beni duyuyor musun?"));
 		button(set, R.string.assistant_live, R.string.assistant_live_sub, activity::startLiveAssistant);
+		toggle(set, store, AssistantPrefs.SEARCH, R.string.assistant_search,
+				R.string.assistant_search_sub);
 		set.addListPref(o -> {
 			o.store = store;
 			o.pref = AssistantPrefs.LIVE_VOICE;

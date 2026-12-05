@@ -33,10 +33,11 @@ public final class GeminiText {
 		history.clear();
 	}
 
-	public String ask(String key, String model, String system, String text) throws IOException {
+	public String ask(String key, String model, String system, String text, boolean search)
+			throws IOException {
 		String body;
 		synchronized (this) {
-			body = request(system, history, text);
+			body = request(system, history, text, search);
 		}
 		HttpURLConnection c = (HttpURLConnection)
 				new URL(BASE + model + ":generateContent").openConnection();
@@ -81,7 +82,8 @@ public final class GeminiText {
 		};
 	}
 
-	static String request(String system, List<String[]> history, String text) throws AiException {
+	static String request(String system, List<String[]> history, String text, boolean search)
+			throws AiException {
 		try {
 			JSONArray contents = new JSONArray();
 			for (String[] turn : history) {
@@ -89,9 +91,15 @@ public final class GeminiText {
 				contents.put(content("model", turn[1]));
 			}
 			contents.put(content("user", text));
-			return new JSONObject()
+			JSONObject request = new JSONObject()
 					.put("systemInstruction", new JSONObject().put("parts", parts(system)))
-					.put("contents", contents).toString();
+					.put("contents", contents);
+			// Grounding with Google Search, for questions about current things.
+			if (search) {
+				request.put("tools",
+						new JSONArray().put(new JSONObject().put("google_search", new JSONObject())));
+			}
+			return request.toString();
 		} catch (JSONException ex) {
 			throw new AiException("İstek hazırlanamadı.");
 		}

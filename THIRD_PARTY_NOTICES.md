@@ -46,4 +46,5 @@ These discussions were reviewed for prior Xtream work and potential upstream coo
 - Vosk Turkish model `vosk-model-small-tr-0.3`, Apache-2.0, https://alphacephei.com/vosk/models
   (not part of the repository or APK; downloaded by the app on first use of the wake word)
 - Java Native Access (`net.java.dev.jna:jna`), used under Apache-2.0, https://github.com/java-native-access/jna
+- Weather data by Open-Meteo.com (CC BY 4.0; the free API is for non-commercial use)
 - OkHttp and Okio, Apache-2.0, https://square.github.io/okhttp/

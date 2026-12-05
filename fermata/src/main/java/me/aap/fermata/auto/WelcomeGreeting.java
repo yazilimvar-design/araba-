@@ -45,6 +45,8 @@ public final class WelcomeGreeting {
 	/** Called once per new projection session. Never throws. */
 	public static void onCarConnected(Context context) {
 		try {
+			// The opt-in briefing already greets; two voices must not overlap.
+			if (me.aap.fermata.assistant.CarBriefing.onCarConnected(context)) return;
 			Context app = context.getApplicationContext();
 			new Handler(Looper.getMainLooper()).postDelayed(() -> greet(app), START_DELAY_MS);
 		} catch (Throwable failure) {

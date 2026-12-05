@@ -50,8 +50,11 @@ final class VoiceInteractionCoordinator {
 
 	VoiceInteractionCoordinator(MainActivityDelegate activity) {
 		this.activity = activity;
-		assistant = new AssistantController(activity, this::listenAgain,
-				text -> getCommandHandler().handle(text));
+		assistant = new AssistantController(activity, this::listenAgain, this::runLiveCommand);
+	}
+
+	private boolean runLiveCommand(String text) {
+		return assistant.runSilently(text) || getCommandHandler().handle(text);
 	}
 
 	void onHostResumed() {

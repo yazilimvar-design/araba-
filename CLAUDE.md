@@ -19,7 +19,8 @@
   The command grammar ignores a leading "Kankam", "Boreal" or "Mola". Launcher icon is still Mola's "M".
 - Assistant (`me/aap/fermata/assistant`, `ui/activity/AssistantController`): offline wake word
   "Kankam" (Vosk; model fetched on first use, checksums in `assets/assistant/`), spoken
-  replies, typed input, optional Gemini text/live chat with the user's own key. Its strings are
+  replies, typed input, car phrases (`CarCommand`: maps/dialer/clock hand-off, weather by city,
+  parking, notes, briefing), optional Gemini text/live chat with the user's own key. Its strings are
   Turkish only (`values/assistant.xml`). Unverified on a device.
 - In-app updater still reads `moris545454/araba-`; it rejects those releases (package id
   differs), so Boreal has no self-update.

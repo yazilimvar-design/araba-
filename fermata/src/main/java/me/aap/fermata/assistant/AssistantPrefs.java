@@ -28,6 +28,9 @@ public final class AssistantPrefs {
 			Pref.i("ASSISTANT_TTS_TONE", 0).withInheritance(false);
 	public static final Pref<BooleanSupplier> AI =
 			Pref.b("ASSISTANT_AI", false).withInheritance(false);
+	/** Google Search grounding for text answers; may be billed to the user's key. */
+	public static final Pref<BooleanSupplier> SEARCH =
+			Pref.b("ASSISTANT_SEARCH", false).withInheritance(false);
 	public static final Pref<Supplier<String>> TEXT_MODEL =
 			Pref.s("ASSISTANT_TEXT_MODEL", GeminiText.DEFAULT_MODEL).withInheritance(false);
 	public static final Pref<Supplier<String>> LIVE_MODEL =
@@ -64,7 +67,9 @@ public final class AssistantPrefs {
 				"Samimi, sıcak ve saygılı konuş. Cevapların doğal Türkçe, genellikle iki ile dört " +
 				"cümle olsun; düz metin yaz, liste, işaret ve emoji kullanma. Kullanıcıdan bilgi " +
 				"gerekiyorsa cevabını tek bir soruyla bitir, gerekmiyorsa soruyla bitirme. " +
-				"Sürücünün dikkatini dağıtacak şeyler isteme. Bilmediğin güncel bilgiyi uydurma." +
+				"Sürücünün dikkatini dağıtacak şeyler isteme. Bilmediğin güncel bilgiyi uydurma. " +
+				"Çeviri istenirse çeviriyi doğrudan söyle. Klima, cam, kapı gibi araç " +
+				"donanımlarını kontrol edemezsin; yaptığını asla iddia etme." +
 				(userName.isEmpty() ? "" : " Kullanıcının adı " + userName + ".");
 	}
 }

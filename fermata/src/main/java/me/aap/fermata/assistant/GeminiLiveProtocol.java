@@ -44,9 +44,10 @@ final class GeminiLiveProtocol {
 				.put("prebuiltVoiceConfig", new JSONObject().put("voiceName", voice)));
 		JSONObject tool = new JSONObject()
 				.put("name", COMMAND_TOOL)
-				.put("description", "Uygulamada medya komutu çalıştırır. Komut kısa Türkçe olmalı, " +
+				.put("description", "Uygulamada komut çalıştırır. Komut kısa Türkçe olmalı, " +
 						"örneğin: radyo aç, show tv aç, youtube'da tarkan oynat, sonraki, duraklat, " +
-						"sesi aç, ayarları aç.")
+						"sesi aç, ayarları aç, ankara kızılay yol tarifi, en yakın eczane bul, " +
+						"eve git, 10 dakika sonra hatırlat, not al süt al.")
 				.put("parameters", new JSONObject().put("type", "OBJECT")
 						.put("properties", new JSONObject()
 								.put("komut", new JSONObject().put("type", "STRING")))

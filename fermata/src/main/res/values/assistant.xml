@@ -49,4 +49,11 @@
 	<string name="assistant_voice_zephyr" translatable="false">Zephyr (kadın, parlak)</string>
 	<string name="assistant_text_model" translatable="false">Yazılı sohbet modeli</string>
 	<string name="assistant_live_model" translatable="false">Canlı sohbet modeli</string>
+	<string name="assistant_city" translatable="false">Hava durumu şehri</string>
+	<string name="assistant_home" translatable="false">Ev adresi</string>
+	<string name="assistant_work" translatable="false">İş adresi</string>
+	<string name="assistant_briefing" translatable="false">Araca bağlanınca günlük özet</string>
+	<string name="assistant_briefing_sub" translatable="false">Günün ilk bağlantısında tarih, hava (şehir kayıtlıysa) ve not sayısını söyler</string>
+	<string name="assistant_search" translatable="false">Güncel bilgi için Google araması</string>
+	<string name="assistant_search_sub" translatable="false">Yazılı yapay zekâ cevaplarında kullanılır. Anahtarının planına göre ücretlendirilebilir</string>
 </resources>
