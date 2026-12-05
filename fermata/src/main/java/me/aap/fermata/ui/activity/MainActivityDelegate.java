@@ -993,6 +993,8 @@ public class MainActivityDelegate extends ActivityDelegate
 			return new InitialSetupFragment();
 		} else if (id == R.id.subtitles_fragment) {
 			return new SubtitlesFragment();
+		} else if (id == R.id.games_fragment) {
+			return new me.aap.fermata.games.GamesFragment();
 		}
 		ActivityFragment f = FermataApplication.get().getAddonManager().createFragment(id);
 		return (f != null) ? f : super.createFragment(id);

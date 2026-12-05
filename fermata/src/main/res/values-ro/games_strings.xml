@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_title">Games</string>
+    <string name="games_sub">Offline, only while parked</string>
+    <string name="games_merge">Number Merge</string>
+    <string name="games_memory">Memory Cards</string>
+    <string name="games_xox">XOX (two players)</string>
+    <string name="games_snake">Snake</string>
+    <string name="games_restart">New game</string>
+    <string name="games_menu">All games</string>
+    <string name="games_score">Score: %1$d</string>
+    <string name="games_won_score">You reached 2048! Score: %1$d</string>
+    <string name="games_over_score">Game over. Score: %1$d</string>
+    <string name="games_turns">Tries: %1$d</string>
+    <string name="games_memory_done">All pairs found in %1$d tries</string>
+    <string name="games_xox_turn">Turn: %1$s</string>
+    <string name="games_xox_winner">%1$s wins! Touch the board to continue</string>
+    <string name="games_xox_draw">Draw. Touch the board to continue</string>
+    <string name="games_snake_start">Press an arrow or swipe to start</string>
+    <string name="games_blocked_moving">The car is moving. Games open only while parked.</string>
+    <string name="games_blocked_no_speed">Waiting for GPS speed. Games open only when the car is known to be parked.</string>
+    <string name="games_blocked_permission">Games in the car need the location permission to know that you are parked.</string>
+</resources>

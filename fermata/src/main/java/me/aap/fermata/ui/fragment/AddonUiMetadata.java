@@ -45,6 +45,7 @@ final class AddonUiMetadata {
 		if (info != null) return color(role(info));
 		if (name == null) return 0xFFF0B45A;
 		if (DashboardItems.MIRROR.equals(name)) return 0xFF9FB7A8;
+		if (DashboardItems.GAMES.equals(name)) return 0xFF9FB7A8;
 		if (DashboardItems.DEM_TV.equals(name)) return 0xFFF0B45A;
 		if (DashboardItems.FOLDERS.equals(name)) return 0xFFE3C26B;
 		if (DashboardItems.SETTINGS.equals(name)) return 0xFFC9C2B6;

@@ -23,6 +23,8 @@
 - Boreal features: steering keys + double press (`action/VoiceTriggerKeys`), ExoPlayer-first live
   streams (`FastStartPolicy`), TV hide/delete/restore (`media/lib/HiddenItems`), favourite
   categories (`ui/fragment/FavoriteCategory*`), speed lock and warning (`drive/`).
+- Games (`games/`, `values*/games_strings.xml`): native offline games; in a car they open only
+  when `drive/ParkedGate` knows the car is standing (unknown speed blocks). Untested on devices.
 - Updater: reads `yazilimvar-design/araba-` releases tagged `boreal-final-*`
   (`Boreal-universal.apk` + `update-boreal.json`); CI sets versionCode = 1000 + run number.
   Updating over an installed build needs the stable signing secret.

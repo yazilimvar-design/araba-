@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="games_title">Oyunlar</string>
+    <string name="games_sub">İnternetsiz, yalnızca park halinde</string>
+    <string name="games_merge">Sayı Birleştir</string>
+    <string name="games_memory">Hafıza Kartları</string>
+    <string name="games_xox">XOX (iki kişilik)</string>
+    <string name="games_snake">Yılan</string>
+    <string name="games_restart">Yeni oyun</string>
+    <string name="games_menu">Tüm oyunlar</string>
+    <string name="games_score">Puan: %1$d</string>
+    <string name="games_won_score">2048\'e ulaştın! Puan: %1$d</string>
+    <string name="games_over_score">Oyun bitti. Puan: %1$d</string>
+    <string name="games_turns">Deneme: %1$d</string>
+    <string name="games_memory_done">Tüm eşler %1$d denemede bulundu</string>
+    <string name="games_xox_turn">Sıra: %1$s</string>
+    <string name="games_xox_winner">%1$s kazandı! Devam için tahtaya dokun</string>
+    <string name="games_xox_draw">Berabere. Devam için tahtaya dokun</string>
+    <string name="games_snake_start">Başlamak için ok tuşuna bas veya kaydır</string>
+    <string name="games_blocked_moving">Araç hareket halinde. Oyunlar yalnızca park halinde açılır.</string>
+    <string name="games_blocked_no_speed">GPS hızı bekleniyor. Oyunlar yalnızca aracın park halinde olduğu bilinince açılır.</string>
+    <string name="games_blocked_permission">Araçta oyunlar için, park halinde olduğunuzu anlamak üzere konum izni gerekir.</string>
+</resources>
