@@ -18,7 +18,7 @@ import me.aap.utils.log.Log;
 
 /**
  * Keeps location available while Boreal is on the car screen and the phone app is not visible.
- * It is best effort: if Android refuses it, the speed stays unknown and picture stays off.
+ * It is best effort: if Android refuses it, no new fixes arrive and the last state is kept.
  */
 public final class DriveLocationService extends Service {
 	private static final int NOTIFICATION = 90431;

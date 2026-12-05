@@ -31,9 +31,9 @@ import me.aap.utils.function.BooleanSupplier;
 import me.aap.utils.pref.PreferenceStore.Pref;
 
 /**
- * Watches each car screen: covers video, YouTube, web and the phone image while the car is faster
- * than the limit or its speed is unknown, and shows the driving warning. Audio keeps playing.
- * All methods run on the main thread.
+ * Watches each car screen: covers video, YouTube, web and the phone image while the car is driving
+ * faster than the limit or location permission is missing, and shows the driving warning. Audio
+ * keeps playing. All methods run on the main thread.
  */
 public final class DriveGuard implements Runnable {
 	public static final Pref<BooleanSupplier> SPEED_LOCK = Pref.b("DRIVE_SPEED_LOCK", true);
@@ -43,13 +43,11 @@ public final class DriveGuard implements Runnable {
 	private static final Map<MainActivityDelegate, DriveGuard> hosts = new HashMap<>();
 	/** Close actions of the phone screen images currently attached to a car screen. */
 	private static final Set<Runnable> phoneImages = new LinkedHashSet<>();
-	private static final SpeedMonitor speed = new SpeedMonitor();
+	static final SpeedMonitor speed = new SpeedMonitor();
 
 	private final MainActivityDelegate activity;
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final DriveWarningPolicy warnings = new DriveWarningPolicy();
-	private DriveSafetyPolicy.Verdict verdict = DriveSafetyPolicy.Verdict.ALLOW;
-	private boolean fast;
 	@Nullable private View cover;
 	@Nullable private DriveSafetyPolicy.Verdict coverVerdict;
 	@Nullable private View banner;
@@ -76,7 +74,12 @@ public final class DriveGuard implements Runnable {
 		guard.handler.removeCallbacks(guard.hideBanner);
 		guard.hideBanner.run();
 		guard.uncover();
-		if (hosts.isEmpty()) speed.stop(activity.getContext().getApplicationContext());
+		if (hosts.isEmpty() && !ParkedGate.isWatching()) speed.stop(activity.getContext().getApplicationContext());
+	}
+
+	/** A car screen is showing Boreal, or the phone screen image is on it. */
+	static boolean isCarScreenActive() {
+		return !hosts.isEmpty() || !phoneImages.isEmpty();
 	}
 
 	public static void phoneImageShown(Runnable close) {
@@ -95,12 +98,11 @@ public final class DriveGuard implements Runnable {
 		boolean lock = MainActivityPrefs.get().getBooleanPref(SPEED_LOCK);
 		boolean warn = MainActivityPrefs.get().getBooleanPref(WARNING);
 		if (lock || warn) speed.start(app);
-		else speed.stop(app);
+		else if (!ParkedGate.isWatching()) speed.stop(app);
 
-		float kmh = speed.kmh();
-		long age = speed.fixAgeMillis();
-		verdict = DriveSafetyPolicy.evaluate(lock, SpeedMonitor.hasPermission(app), kmh, age, verdict);
-		fast = DriveSafetyPolicy.isKnown(kmh, age) && DriveSafetyPolicy.isFast(kmh, fast);
+		boolean fast = speed.isDriving();
+		DriveSafetyPolicy.Verdict verdict =
+				DriveSafetyPolicy.evaluate(lock, SpeedMonitor.hasPermission(app), fast);
 		boolean picture = isPictureOnScreen();
 		boolean blocked = picture && (verdict != DriveSafetyPolicy.Verdict.ALLOW);
 
@@ -134,7 +136,6 @@ public final class DriveGuard implements Runnable {
 		panel.setFocusable(true);
 		panel.addView(text(ctx, switch (reason) {
 			case NO_PERMISSION -> R.string.drive_blocked_permission;
-			case NO_SPEED -> R.string.drive_blocked_no_speed;
 			default -> R.string.drive_blocked_fast;
 		}));
 

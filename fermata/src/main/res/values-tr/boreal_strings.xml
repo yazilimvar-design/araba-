@@ -39,9 +39,8 @@
     <string name="drive_warning_sub">Video, web veya telefon ekranı açılınca ve 20 km/s üzerinde kısa bir uyarı göster</string>
     <string name="drive_warning_text">Sürüş sırasında izlemeyin. Gözünüz yolda olsun.</string>
     <string name="drive_warning_speed">Araç 20 km/s üzerinde. Gözünüz yolda olsun.</string>
-    <string name="drive_blocked_fast">20 km/s üzerinde görüntü kapalı. Ses çalmaya devam ediyor.</string>
+    <string name="drive_blocked_fast">20 km/s üzerinde görüntü kapanır, durduktan 15 saniye sonra açılır. Ses çalmaya devam ediyor.</string>
     <string name="drive_blocked_permission">Konum izni olmadığı için görüntü kapalı. Telefonda Boreal için tam konuma izin verin.</string>
-    <string name="drive_blocked_no_speed">Hız bilinene kadar görüntü kapalı (GPS bekleniyor).</string>
     <string name="drive_location_allow">Konuma izin ver</string>
     <string name="drive_location_title">Sürüş güvenliği için konum</string>
     <string name="drive_location_text">Boreal tam konumu yalnızca aracın hızını bilmek için kullanır. Kaydedilmez, hiçbir yere gönderilmez.</string>

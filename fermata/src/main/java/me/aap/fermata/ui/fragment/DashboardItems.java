@@ -49,6 +49,7 @@ public final class DashboardItems {
     // Web shortcuts share the compact media shortcut grid.
     public static final String DEM_TV = "dem_tv";
     public static final String WINDASIST = "windasist";
+	public static final String GAMES = "games";
 
 	private DashboardItems() {
 	}
@@ -193,6 +194,7 @@ public final class DashboardItems {
 		if (id == R.id.recent_fragment) return RECENT;
 		if (id == R.id.playlists_fragment) return PLAYLISTS;
 		if (id == R.id.menu) return MENU;
+		if (id == R.id.games_fragment) return GAMES;
 
 		for (AddonInfo ai : AddonManager.get().getAddonInfos()) {
 			if (AddonUiMetadata.isNavigationItem(ai) && (ai.addonId == id)) return ai.className;
@@ -255,6 +257,7 @@ public final class DashboardItems {
             addMissingItem(names, MIRROR, null);
             addMissingItem(names, WINDASIST, null);
             addMissingItem(names, DEM_TV, WINDASIST);
+			addMissingItem(names, GAMES, DEM_TV);
             // Phone media library and settings live on the home screen with the other cards.
             addMissingItem(names, FOLDERS, MIRROR);
             addMissingItem(names, SETTINGS, null);
@@ -350,7 +353,8 @@ public final class DashboardItems {
 																	boolean includeDisabled, boolean navigationLayout) {
 		if (DASHBOARD.equals(name)) return includeDashboard;
 		if (MENU.equals(name)) return includeMenu;
-		if (MIRROR.equals(name) || DEM_TV.equals(name) || WINDASIST.equals(name)) return !navigationLayout;
+		if (MIRROR.equals(name) || DEM_TV.equals(name) || WINDASIST.equals(name) || GAMES.equals(name))
+			return !navigationLayout;
 		if (FOLDERS.equals(name) || SETTINGS.equals(name) || EQUALIZER.equals(name))
 			return !navigationLayout;
 		if (FAVORITES.equals(name) || RECENT.equals(name) || PLAYLISTS.equals(name)) return false;
@@ -378,6 +382,9 @@ public final class DashboardItems {
 	@Nullable
 	private static Item getItem(Context ctx, String name, boolean includeDisabled) {
 		switch (name) {
+			case GAMES:
+				return new Item(name, R.id.games_fragment, R.drawable.games,
+						ctx.getString(R.string.games_title), ctx.getString(R.string.games_sub), null);
             case WINDASIST:
                 return new Item(name, R.id.dashboard_windasist_action, R.drawable.web,
                         "WindAsist", "windasist.com", null);
