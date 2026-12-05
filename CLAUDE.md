@@ -16,7 +16,11 @@
   throwaway key (uninstall before installing a newer build).
 - Names: user-visible strings are in `fermata/src/{main,auto}/res/values*`. Left as "Mola" on
   purpose: attribution lines and the dashboard tile that opens the original Mola website.
-  The voice wake word accepts "Boreal" and "Mola". Launcher icon is still Mola's "M".
+  The command grammar ignores a leading "Kankam", "Boreal" or "Mola". Launcher icon is still Mola's "M".
+- Assistant (`me/aap/fermata/assistant`, `ui/activity/AssistantController`): offline wake word
+  "Kankam" (Vosk; model fetched on first use, checksums in `assets/assistant/`), spoken
+  replies, typed input, optional Gemini text/live chat with the user's own key. Its strings are
+  Turkish only (`values/assistant.xml`). Unverified on a device.
 - In-app updater still reads `moris545454/araba-`; it rejects those releases (package id
   differs), so Boreal has no self-update.
 - Unverified: installation, Android Auto visibility (sideloaded builds may need KingInstaller,

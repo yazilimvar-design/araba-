@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boreal assistant. Turkish only, therefore not translatable. -->
+<resources>
+	<string name="assistant" translatable="false">Asistan (Kankam)</string>
+	<string name="assistant_enabled" translatable="false">Asistan cevapları</string>
+	<string name="assistant_enabled_sub" translatable="false">Türkçe sesli komutlara sesli cevap verir, soru sorunca dinlemeye devam eder</string>
+	<string name="assistant_type" translatable="false">Yazarak söyle</string>
+	<string name="assistant_type_sub" translatable="false">Komutu veya sorunu klavyeyle yaz</string>
+	<string name="assistant_speak" translatable="false">Cevapları sesli oku</string>
+	<string name="assistant_friendly" translatable="false">Uzun ve samimi cevaplar</string>
+	<string name="assistant_tone" translatable="false">Telefon sesi tonu</string>
+	<string name="assistant_tone_normal" translatable="false">Normal</string>
+	<string name="assistant_tone_low" translatable="false">Kalın</string>
+	<string name="assistant_tone_high" translatable="false">İnce</string>
+	<string name="assistant_name" translatable="false">Asistanın adı (uyandırma sözü)</string>
+	<string name="assistant_name_sub" translatable="false">Kankam</string>
+	<string name="assistant_user_name" translatable="false">Senin adın</string>
+	<string name="assistant_wake" translatable="false">Adıyla seslenince aç</string>
+	<string name="assistant_wake_sub" translatable="false">\"Kankam\" de. Çevrimdışı çalışır; yalnızca uygulama ekrandayken dinler. İlk açılışta 35 MB ses modeli indirilir</string>
+	<string name="assistant_mic" translatable="false">Mikrofon hassasiyeti</string>
+	<string name="assistant_mic_normal" translatable="false">Normal</string>
+	<string name="assistant_mic_high" translatable="false">Yüksek</string>
+	<string name="assistant_mic_very_high" translatable="false">Çok yüksek</string>
+	<string name="assistant_model_delete" translatable="false">Uyandırma ses modelini sil</string>
+	<string name="assistant_model_delete_sub" translatable="false">Adıyla seslenmeyi de kapatır</string>
+	<string name="assistant_model_downloading" translatable="false">Uyandırma ses modeli indiriliyor (35 MB, tek seferlik)…</string>
+	<string name="assistant_model_ready" translatable="false">Uyandırma ses modeli hazır.</string>
+	<string name="assistant_wake_failed" translatable="false">Uyandırma sözü dinlenemiyor.</string>
+	<string name="assistant_name_unknown" translatable="false">Bu ad ses modelinde yok, seslenince algılanamaz. \"Kankam\" veya yaygın bir Türkçe ad kullan.</string>
+	<string name="assistant_ai" translatable="false">Yapay zekâ sohbeti</string>
+	<string name="assistant_ai_sub" translatable="false">Anlaşılmayan sözleri kendi Gemini anahtarınla Google\'a gönderip cevaplar. Komutlar anahtarsız da çalışır</string>
+	<string name="assistant_key" translatable="false">Gemini API anahtarı</string>
+	<string name="assistant_key_sub" translatable="false">Cihazda şifreli saklanır. Silmek için boş bırakıp tamam de</string>
+	<string name="assistant_key_saved" translatable="false">Anahtar kaydedildi.</string>
+	<string name="assistant_key_removed" translatable="false">Anahtar silindi.</string>
+	<string name="assistant_key_failed" translatable="false">Anahtar güvenli alana kaydedilemedi.</string>
+	<string name="assistant_test" translatable="false">Şimdi dene</string>
+	<string name="assistant_test_sub" translatable="false">Yapay zekâya bir selam gönderir (sohbet açık ve anahtar kayıtlı olmalı)</string>
+	<string name="assistant_live" translatable="false">Canlı sohbeti başlat</string>
+	<string name="assistant_live_sub" translatable="false">Gemini ile konuşarak sohbet. \"Sohbet edelim\" diyerek de açılır. Ses Google\'a gönderilir</string>
+	<string name="assistant_live_connecting" translatable="false">Bağlanıyor…</string>
+	<string name="assistant_live_listening" translatable="false">Dinliyorum. Kapatmak için dokun.</string>
+	<string name="assistant_voice" translatable="false">Canlı sohbet sesi</string>
+	<string name="assistant_voice_puck" translatable="false">Puck (erkek, neşeli)</string>
+	<string name="assistant_voice_charon" translatable="false">Charon (erkek, sakin)</string>
+	<string name="assistant_voice_kore" translatable="false">Kore (kadın, net)</string>
+	<string name="assistant_voice_fenrir" translatable="false">Fenrir (erkek, canlı)</string>
+	<string name="assistant_voice_aoede" translatable="false">Aoede (kadın, yumuşak)</string>
+	<string name="assistant_voice_zephyr" translatable="false">Zephyr (kadın, parlak)</string>
+	<string name="assistant_text_model" translatable="false">Yazılı sohbet modeli</string>
+	<string name="assistant_live_model" translatable="false">Canlı sohbet modeli</string>
+</resources>

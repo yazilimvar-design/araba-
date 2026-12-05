@@ -8,6 +8,8 @@
 -keep class androidx.car.app.** { *; }
 -keep class org.chromium.net.impl.NativeCronetEngineBuilderImpl { *; }
 
+-keep class com.sun.jna.** { *; }
+-keep class org.vosk.** { *; }
 -dontwarn com.sun.jna.platform.win32.**
 -dontwarn com.jcraft.jsch.PageantConnector
 -dontwarn okio.*

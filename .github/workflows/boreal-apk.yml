@@ -8,7 +8,7 @@ name: Boreal APK
 
 on:
   push:
-    branches: [boreal]
+    branches: [boreal, boreal-asistan]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   apk:
-    if: github.ref == 'refs/heads/boreal'
+    if: github.ref == 'refs/heads/boreal' || github.ref == 'refs/heads/boreal-asistan'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -55,6 +55,16 @@ jobs:
             echo "::warning::No BOREAL_DEBUG_KEYSTORE_BASE64 secret; using a throwaway test key."
             echo "note=Signed with a throwaway test key: uninstall an older Boreal before installing." >> "$GITHUB_OUTPUT"
           fi
+
+      # The wake word model is downloaded by the app on first use; this proves that the
+      # official archive still matches the checksums the app insists on.
+      - name: Check the wake word model checksums
+        run: |
+          set -euo pipefail
+          model=vosk-model-small-tr-0.3
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$model.zip" "https://alphacephei.com/vosk/models/$model.zip"
+          unzip -q "$RUNNER_TEMP/$model.zip" -d "$RUNNER_TEMP/vosk"
+          (cd "$RUNNER_TEMP/vosk/$model" && sha256sum -c "$GITHUB_WORKSPACE/fermata/src/main/assets/assistant/vosk-tr.sha256")
 
       - name: Build universal APK
         run: bash gradlew verifyWebOnlyProductionGraph :fermata:packageAutoDebugUniversalApk --console=plain
@@ -93,6 +103,8 @@ jobs:
 
       # The tag must not start with "v": v* tags start the original Mola publish workflow.
       - name: Publish prerelease
+        # Feature branches only build and test; releases come from boreal.
+        if: github.ref == 'refs/heads/boreal'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.apk.outputs.tag }}
