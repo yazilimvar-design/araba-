@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boreal YouTube screen. Only English and Turkish are translated. -->
+<resources>
+    <string name="boreal_yt_home">Home</string>
+    <string name="boreal_yt_search">Search</string>
+    <string name="boreal_yt_videos">Videos</string>
+    <string name="boreal_yt_queue">Queue</string>
+    <string name="boreal_yt_playback">Playback</string>
+    <string name="boreal_yt_close">✕  Close: %1$s</string>
+    <string name="boreal_yt_search_hint">Search YouTube</string>
+    <string name="boreal_yt_search_go">Search</string>
+    <string name="boreal_yt_search_voice">Search by voice</string>
+    <string name="boreal_yt_recent">Recent searches</string>
+    <string name="boreal_yt_browse">Browse</string>
+    <string name="boreal_yt_subscriptions">Subscriptions</string>
+    <string name="boreal_yt_library">Library</string>
+    <string name="boreal_yt_history">History</string>
+    <string name="boreal_yt_music">Music</string>
+    <string name="boreal_yt_news">News</string>
+    <string name="boreal_yt_podcasts">Podcasts</string>
+    <string name="boreal_yt_kids">Cartoons for children</string>
+    <string name="boreal_yt_add">+ Queue</string>
+    <string name="boreal_yt_no_videos">No videos found on this page. Open the home page or search first.</string>
+    <string name="boreal_yt_add_current">Add this video to the queue</string>
+    <string name="boreal_yt_queued">Added to the queue</string>
+    <string name="boreal_yt_not_queued">Already queued, or the queue is full</string>
+    <string name="boreal_yt_queue_empty">The queue is empty. Add videos from the Videos list.</string>
+    <string name="boreal_yt_remove">Remove</string>
+    <string name="boreal_yt_clear_queue">Clear the queue</string>
+    <string name="boreal_yt_no_video">Open a video first</string>
+    <string name="boreal_yt_auto_next">Autoplay next video</string>
+    <string name="boreal_yt_auto_next_on">Autoplay next video: on</string>
+    <string name="boreal_yt_auto_next_off">Autoplay next video: off</string>
+    <string name="boreal_yt_speed">Playback speed</string>
+    <string name="boreal_yt_quality">Video quality</string>
+    <string name="boreal_yt_no_quality">The player offers no quality choice for this video</string>
+    <string name="boreal_yt_subtitles">Subtitles</string>
+    <string name="boreal_yt_subtitles_off">Subtitles off</string>
+    <string name="boreal_yt_subtitles_translate">Automatic translation to your language</string>
+    <string name="boreal_yt_no_subtitles">No subtitles found. Try the subtitle button on the video.</string>
+    <string name="boreal_yt_fullscreen">Full screen</string>
+    <string name="boreal_yt_reload">Reload the page</string>
+    <string name="boreal_yt_recovered">YouTube stopped working and was reopened</string>
+</resources>

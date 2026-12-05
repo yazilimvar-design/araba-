@@ -53,6 +53,7 @@ public class YoutubeFragment extends WebBrowserFragment
 	private YoutubeFullscreenCoordinator.Suspension hostFullscreenSuspension;
 	private long hostSuspensionRelaunchGeneration;
 	private long hostRestoreOperation;
+	@Nullable private BorealYtScreen boreal;
 
 	@Override
 	public int getFragmentId() {
@@ -119,6 +120,8 @@ public class YoutubeFragment extends WebBrowserFragment
 			YoutubeChromeClient chromeClient = new YoutubeChromeClient(webView, videoView);
 			webView.init(addon, webClient, chromeClient);
 			registerListeners(a);
+			if (boreal != null) boreal.detach();
+			boreal = BorealYtScreen.attach(this, a);
 			boolean directPlayback = webView.consumeInitialPlaybackNavigationClaim();
 			YoutubeAddon.SessionReturnAction returnAction =
 					addon.consumeEntry(a, System.currentTimeMillis(), directPlayback,
@@ -140,6 +143,10 @@ public class YoutubeFragment extends WebBrowserFragment
 
 	@Override
 	public void onDestroyView() {
+		if (boreal != null) {
+			boreal.detach();
+			boreal = null;
+		}
 		YoutubeWebView view = getWebView();
 		if (view != null) {
 			discardHostFullscreenSuspension(view);
@@ -228,6 +235,7 @@ public class YoutubeFragment extends WebBrowserFragment
 	@Override
 	public void onHiddenChanged(boolean hidden) {
 		super.onHiddenChanged(hidden);
+		if (hidden && (boreal != null)) boreal.close();
 		YoutubeWebView view = getWebView();
 		if (view == null) return;
 		if (hidden) {
@@ -486,6 +494,7 @@ public class YoutubeFragment extends WebBrowserFragment
 	@Override
 	public boolean onBackPressed() {
 		MainActivityDelegate activity = MainActivityDelegate.get(requireContext());
+		if ((boreal != null) && boreal.close()) return true;
 		YoutubeWebView v = getWebView();
 		if ((v != null) && v.exitPlaybackFullScreenForBack()) return true;
 		// The fallback app-video presentation can outlive the browser fullscreen callback.

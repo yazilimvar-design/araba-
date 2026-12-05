@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Phone smoke test on an emulator: install, first run, home, setup guide, repair screen, games, a movie tile, and the
-error log offer after a forced crash; no other crash.
+"""Phone smoke test on an emulator: install, first run, home, setup guide, repair screen, games, a movie
+tile, the YouTube controls, and the error log offer after a forced crash; no other crash.
 
 Usage: boreal_smoke.py APK OUTPUT_DIR. Needs one booted device on adb. Not a car test.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 
 PKG = 'me.app.fermataX.auto.boreal.debug'
 RES = Path(__file__).resolve().parent.parent / 'fermata/src/main/res'
+WEB_RES = RES.parents[3] / 'modules/web/src/main/res'
 apk, out = sys.argv[1], Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -24,11 +25,11 @@ def adb(*args, check=True, binary=False):
     return p.stdout if binary else p.stdout.decode(errors='replace')
 
 
-def labels(file, key):
+def labels(file, key, res=RES):
     """The English and Turkish text of a string resource."""
     found = set()
     for folder in ('values', 'values-tr'):
-        for node in ET.parse(RES / folder / file).getroot().iter('string'):
+        for node in ET.parse(res / folder / file).getroot().iter('string'):
             if node.get('name') == key:
                 found.add(''.join(node.itertext()).replace('\\', ''))
     assert found, key
@@ -175,6 +176,26 @@ def main():
     time.sleep(15)
     shot('06-netflix')
     alive('movies tile')
+
+    # The Boreal YouTube screen: button rail and the search page (the site itself is not checked).
+    def yt(key):
+        return labels('boreal_youtube_strings.xml', key, WEB_RES)
+
+    adb('shell', 'am', 'force-stop', PKG)
+    launch()
+    tap(wait_for('youtube-tile', text={'YouTube', 'Youtube'}, scroll=True))
+    search = wait_for('youtube-rail', text=yt('boreal_yt_search'))
+    time.sleep(10)
+    shot('07-youtube')
+    alive('youtube')
+    tap(search)
+    wait_for('youtube-search', text=yt('boreal_yt_search_voice'))
+    shot('07-youtube-search')
+    adb('shell', 'input', 'keyevent', 'BACK')
+    tap(wait_for('youtube-playback-button', text=yt('boreal_yt_playback')))
+    wait_for('youtube-playback', text=yt('boreal_yt_quality'))
+    shot('07-youtube-playback')
+    alive('youtube pages')
 
     adb('shell', 'am', 'force-stop', PKG)
     launch()

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boreal YouTube screen. Only English and Turkish are translated. -->
+<resources>
+    <string name="boreal_yt_home">Ana sayfa</string>
+    <string name="boreal_yt_search">Ara</string>
+    <string name="boreal_yt_videos">Videolar</string>
+    <string name="boreal_yt_queue">Sıra</string>
+    <string name="boreal_yt_playback">Oynatma</string>
+    <string name="boreal_yt_close">✕  Kapat: %1$s</string>
+    <string name="boreal_yt_search_hint">YouTube\'da ara</string>
+    <string name="boreal_yt_search_go">Ara</string>
+    <string name="boreal_yt_search_voice">Sesle ara</string>
+    <string name="boreal_yt_recent">Son aramalar</string>
+    <string name="boreal_yt_browse">Göz at</string>
+    <string name="boreal_yt_subscriptions">Abonelikler</string>
+    <string name="boreal_yt_library">Kitaplık</string>
+    <string name="boreal_yt_history">Geçmiş</string>
+    <string name="boreal_yt_music">Müzik</string>
+    <string name="boreal_yt_news">Haberler</string>
+    <string name="boreal_yt_podcasts">Podcast</string>
+    <string name="boreal_yt_kids">Çocuklar için çizgi film</string>
+    <string name="boreal_yt_add">+ Sıraya</string>
+    <string name="boreal_yt_no_videos">Bu sayfada video bulunamadı. Önce ana sayfayı açın veya arama yapın.</string>
+    <string name="boreal_yt_add_current">Bu videoyu sıraya ekle</string>
+    <string name="boreal_yt_queued">Sıraya eklendi</string>
+    <string name="boreal_yt_not_queued">Zaten sırada ya da sıra dolu</string>
+    <string name="boreal_yt_queue_empty">Sıra boş. Videolar listesinden video ekleyin.</string>
+    <string name="boreal_yt_remove">Çıkar</string>
+    <string name="boreal_yt_clear_queue">Sırayı temizle</string>
+    <string name="boreal_yt_no_video">Önce bir video açın</string>
+    <string name="boreal_yt_auto_next">Sonraki videoyu otomatik oynat</string>
+    <string name="boreal_yt_auto_next_on">Sonraki videoyu otomatik oynat: açık</string>
+    <string name="boreal_yt_auto_next_off">Sonraki videoyu otomatik oynat: kapalı</string>
+    <string name="boreal_yt_speed">Oynatma hızı</string>
+    <string name="boreal_yt_quality">Görüntü kalitesi</string>
+    <string name="boreal_yt_no_quality">Oynatıcı bu video için kalite seçeneği sunmuyor</string>
+    <string name="boreal_yt_subtitles">Altyazı</string>
+    <string name="boreal_yt_subtitles_off">Altyazıyı kapat</string>
+    <string name="boreal_yt_subtitles_translate">Türkçeye otomatik çevir</string>
+    <string name="boreal_yt_no_subtitles">Altyazı bulunamadı. Videonun üzerindeki altyazı düğmesini deneyin.</string>
+    <string name="boreal_yt_fullscreen">Tam ekran</string>
+    <string name="boreal_yt_reload">Sayfayı yenile</string>
+    <string name="boreal_yt_recovered">YouTube takıldı ve yeniden açıldı</string>
+</resources>

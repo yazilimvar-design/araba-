@@ -21,6 +21,7 @@ public class YoutubeJsInterface extends FermataJsInterface {
 	public static final int JS_VIDEO_FULLSCREEN_TAP = JS_LAST + 9;
 	public static final int JS_PLAYBACK_INTENT = JS_LAST + 10;
 	public static final int JS_NAVIGATION = JS_LAST + 11;
+	public static final int JS_BOREAL_END = JS_LAST + 12;
 	private final YoutubeMediaEngine engine;
 	private Promise<String> result;
 
@@ -125,6 +126,9 @@ public class YoutubeJsInterface extends FermataJsInterface {
 			case JS_VIDEO_ENDED:
 				Log.d("Video ended");
 				engine.ended(data);
+				break;
+			case JS_BOREAL_END:
+				((YoutubeWebView) getWebView()).getBoreal().onVideoHeld(data);
 				break;
 			case JS_AD_SIGNAL:
 				engine.adSignal(data);

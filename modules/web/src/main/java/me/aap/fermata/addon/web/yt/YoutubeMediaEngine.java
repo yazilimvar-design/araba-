@@ -1051,6 +1051,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 				ResourcesCompat.getDrawable(r, R.drawable.video_quality, ctx.getTheme()),
 				r.getString(R.string.video_quality)).setFutureSubmenu(
 				menu -> YoutubeQualityMenu.populate(web, menu, this));
+		BorealYtMenu.contribute(web, b, this);
 		b.addItem(me.aap.fermata.R.id.video_scaling,
 				ResourcesCompat.getDrawable(r, R.drawable.video_scaling, ctx.getTheme()),
 				r.getString(me.aap.fermata.R.string.video_scaling)).setSubmenu(this::videoScalingMenu);
@@ -1090,7 +1091,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		} else if (itemId == me.aap.fermata.R.id.video_scaling_orig) {
 			web.setScale(VideoScale.NONE);
 			return true;
-		} else if (YoutubeQualityMenu.select(web, item)) return true;
+		} else if (YoutubeQualityMenu.select(web, item) || BorealYtMenu.select(web, item)) return true;
 		return false;
 	}
 

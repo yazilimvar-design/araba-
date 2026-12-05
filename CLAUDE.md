@@ -40,6 +40,12 @@
   blocked while `drive/MotionTracker` is confident the car moves (video above 20 km/h, games above
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
   standstill; missing location permission locks).
+- YouTube screen (`modules/web/.../yt/BorealYt*`): button rail (home, search with voice/recent/
+  topics, large video list from watch links, play-next queue, playback: autoplay, speed, quality,
+  captions) around the mobile site; same entries in the full screen video menu. Autoplay off and
+  the queue work by pausing just before the end. Page CSS is cosmetic only; no extraction library.
+  Third renderer crash in 2 minutes reopens YouTube home (`BorealCrashLoopGuard`). Strings:
+  `modules/web/src/main/res/values*/boreal_youtube_strings.xml`. Unverified against live YouTube.
 - Movies and series (`ui/fragment/StreamingServices`): official services
   only, by name, no logos; phone opens the installed official app, car screen and fallback use the
   browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.
@@ -63,7 +69,8 @@
   (sideloaded builds may need KingInstaller, see `MASTER_CONTEXT.md`), everything in the car
   (steering keys, GPS speed, speed cover, games gate), microphone, wake word, AI chat, TV menus,
   self-update, pairing, Shizuku, self reinstall, whether Android Auto then lists Boreal, touch control
-  and its mapping. The emulator smoke test covers only install, home, setup guide, repair screen, games, the Netflix tile
-  and the error-log offer with share sheet after a forced crash, on a phone.
+  and its mapping, YouTube controls against the live site. The emulator smoke test covers only install,
+  home, setup guide, repair screen, games, the Netflix tile, the YouTube rail with its search and
+  playback pages and the error-log offer with share sheet after a forced crash, on a phone.
 - The other documents in the repo describe Mola / FermataX history; their release rules
   (`distribution/`, docs page) are for Mola releases, not Boreal test builds.

@@ -1,17 +1,42 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page with the Boreal button rail beside it (below it in portrait, see BorealYtScreen). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/borealYtRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground">
+    android:background="?android:attr/colorBackground"
+    android:orientation="horizontal">
 
-    <me.aap.fermata.addon.web.yt.YoutubeWebView
-        android:id="@+id/ytWebView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <me.aap.fermata.addon.web.yt.YoutubeVideoView
-        android:id="@+id/ytVideoView"
-        android:layout_width="match_parent"
+    <FrameLayout
+        android:id="@+id/borealYtStage"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:visibility="gone" />
+        android:layout_weight="1">
 
-</FrameLayout>
+        <me.aap.fermata.addon.web.yt.YoutubeWebView
+            android:id="@+id/ytWebView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <me.aap.fermata.addon.web.yt.YoutubeVideoView
+            android:id="@+id/ytVideoView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <ScrollView
+            android:id="@+id/borealYtPanel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/borealYtBar"
+        android:layout_width="104dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical" />
+
+</LinearLayout>

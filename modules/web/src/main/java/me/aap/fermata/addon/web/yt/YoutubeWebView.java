@@ -30,6 +30,7 @@ import java.net.URISyntaxException;
 import me.aap.fermata.BuildConfig;
 import me.aap.fermata.addon.web.FermataChromeClient;
 import me.aap.fermata.addon.web.FermataJsInterface;
+import me.aap.fermata.addon.web.R;
 import me.aap.fermata.addon.web.FermataWebClient;
 import me.aap.fermata.addon.web.FermataWebView;
 import me.aap.fermata.addon.web.WebBrowserAddon;
@@ -57,6 +58,8 @@ public class YoutubeWebView extends FermataWebView {
 	private static final String PLAYBACK_SIGNAL_JS = YoutubeScripts.PLAYBACK_SIGNAL;
 	private static final String AD_SKIP_JS = YoutubeScripts.AD_SKIP;
 	private static final long MANUAL_FULLSCREEN_GESTURE_WINDOW_MS = 1_500L;
+	private static final BorealCrashLoopGuard CRASH_LOOP = new BorealCrashLoopGuard();
+	private final BorealYtController boreal = new BorealYtController(this);
 	private YoutubeJsInterface js;
 	private YoutubeMediaEngine mediaEngine;
 	private float tapX;
@@ -123,6 +126,18 @@ public class YoutubeWebView extends FermataWebView {
 		boolean claimed = initialPlaybackNavigationClaimed;
 		initialPlaybackNavigationClaimed = false;
 		return claimed;
+	}
+
+	BorealYtController getBoreal() {
+		return boreal;
+	}
+
+	/** Called once for each lost renderer, before the replacement view loads a page. */
+	@Override
+	protected String getRecoveryUrl() {
+		boreal.toast(R.string.boreal_yt_recovered);
+		if (CRASH_LOOP.recordCrash(android.os.SystemClock.elapsedRealtime())) return HOME_URL;
+		return super.getRecoveryUrl();
 	}
 
 	YoutubeMediaEngine getMediaEngine() {
@@ -480,6 +495,7 @@ public class YoutubeWebView extends FermataWebView {
 			});
 		}
 		attachListeners((mediaEngine == null) ? 0L : mediaEngine.playbackGenerationSeed(), generation);
+		boreal.apply();
 		if (mediaEngine != null) mediaEngine.onPageLoaded(uri);
 		configureAdSkip();
 		addFocusHighlight();
