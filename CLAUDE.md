@@ -92,6 +92,3 @@
   playback pages and the error-log offer with share sheet after a forced crash, on a phone.
 - The other documents in the repo describe Mola / FermataX history; their release rules
   (`distribution/`, docs page) are for Mola releases, not Boreal test builds.
-- Speed rules (boreal-akici review): no disk or network work on the main thread; periodic main
-  thread work (tiles, shelves, `WebResumeTracker`, games gate) must skip unchanged state;
-  `VoskWakeListener.stop()` must not wait while the model is still loading. Unmeasured on hardware.

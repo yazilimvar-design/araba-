@@ -66,20 +66,9 @@ public final class GithubUpdater {
         return update.versionCode() > BuildConfig.VERSION_CODE ? update : null;
     }
 
-    /** A successful check is repeated after an hour, a failed one (offline) after ten minutes. */
-    static boolean due(long now, long lastCheck, long lastAttempt) {
-        if (Math.abs(now - lastCheck) < 60 * 60 * 1000L) return false;
-        return Math.abs(now - lastAttempt) >= 10 * 60 * 1000L;
-    }
-
-    /** Process wide, so every opened screen does not retry a failing connection. */
-    private static long lastAttempt;
-
     public static synchronized void checkAndNotify(Context context) {
         if (!prefs(context).getBoolean("enabled", true)) return;
-        long now = System.currentTimeMillis();
-        if (!due(now, prefs(context).getLong("last_check", 0), lastAttempt)) return;
-        lastAttempt = now;
+        if (System.currentTimeMillis() - prefs(context).getLong("last_check", 0) < 60 * 60 * 1000L) return;
         try {
             UpdateManifest update = check(context);
             if (update != null) notifyUpdate(context, update);

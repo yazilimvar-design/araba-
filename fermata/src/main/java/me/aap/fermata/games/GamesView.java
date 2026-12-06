@@ -114,10 +114,7 @@ final class GamesView extends FrameLayout {
 			gate = null;
 			return;
 		}
-		ParkedGate.Status previous = gate;
 		gate = ParkedGate.check(this, carScreen);
-		// Ticks twice a second; the blocked cover needs no new text or layout while unchanged.
-		if ((gate == previous) && (gate != ParkedGate.Status.PARKED)) return;
 		if (gate == ParkedGate.Status.PARKED) {
 			cover.setVisibility(GONE);
 			content.setVisibility(VISIBLE);

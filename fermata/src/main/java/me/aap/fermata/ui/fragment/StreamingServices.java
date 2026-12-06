@@ -61,15 +61,10 @@ public final class StreamingServices {
 				.getString(service.packageName, service.url));
 	}
 
-	private static String lastRemembered;
-
 	/** Keeps the last page of a service, so its tile continues there. */
 	public static void rememberPage(Context ctx, @Nullable String url) {
-		// Called every few seconds while a page is open: write only when the page changed.
-		if ((url == null) || url.equals(lastRemembered)) return;
 		Service service = serviceOf(url);
 		if (service == null) return;
-		lastRemembered = url;
 		ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
 				.putString(service.packageName, url).apply();
 	}

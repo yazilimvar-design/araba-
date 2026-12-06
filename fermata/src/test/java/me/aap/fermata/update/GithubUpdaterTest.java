@@ -27,13 +27,6 @@ public class GithubUpdaterTest {
         GithubUpdater.schedule(context);
         assertTrue(scheduler.getAllPendingJobs().isEmpty());
     }
-    @Test public void failedChecksAreRetriedSlowerThanNever() {
-        long h = 60 * 60 * 1000L, m = 60 * 1000L;
-        assertFalse(GithubUpdater.due(h / 2, 0, -h));
-        assertTrue(GithubUpdater.due(2 * h, 0, 0));
-        assertFalse(GithubUpdater.due(2 * h + 5 * m, 0, 2 * h));
-        assertTrue(GithubUpdater.due(2 * h + 10 * m, 0, 2 * h));
-    }
     @Test public void notificationPermissionResultDoesNotCompleteMediaPermissionRequest() throws Exception {
         PermissionHost host = org.robolectric.Robolectric.buildActivity(PermissionHost.class).get();
         var pending = new me.aap.utils.async.Promise<int[]>();
