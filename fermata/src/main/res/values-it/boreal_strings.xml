@@ -147,4 +147,8 @@
     <string name="control_ready">Touch control is on</string>
     <string name="control_blocked">Touch is off while the car moves or location is missing</string>
     <string name="control_no_channel">No connection to the phone. Turn on wireless debugging or Shizuku.</string>
+    <string name="music_group">Music</string>
+    <string name="spotify_web_note">Spotify on the web needs Premium and a browser Spotify accepts. If nothing plays, open Spotify on the phone or in Android Auto.</string>
+    <string name="spotify_auto_tile">Spotify in Android Auto</string>
+    <string name="spotify_auto_body">Android Auto lists Spotify by itself. Install the official Spotify app on the phone, sign in there, then look for Spotify in the Android Auto app list on the car screen. Boreal does not play Spotify.</string>
 </resources>

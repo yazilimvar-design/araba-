@@ -9,8 +9,10 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 
+import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.utils.log.Log;
+import me.aap.utils.ui.UiUtils;
 
 /**
  * Official subscription services, by name only (no logos). The phone prefers the installed official
@@ -20,17 +22,27 @@ import me.aap.utils.log.Log;
 public final class StreamingServices {
 	private static final String PREFS = "streaming_pages";
 	static final List<Service> ALL = List.of(
-			new Service("Netflix", "com.netflix.mediaclient", "https://www.netflix.com/"),
+			new Service("Netflix", "com.netflix.mediaclient", "https://www.netflix.com/", true, 0),
 			new Service("Prime Video", "com.amazon.avod.thirdpartyclient",
-					"https://www.primevideo.com/"),
-			new Service("beIN CONNECT", "com.digiturk.iq.mobil", "https://www.beinconnect.com.tr/"),
-			new Service("TV+", "com.turkcell.ott", "https://tvplus.com.tr/"));
+					"https://www.primevideo.com/", true, 0),
+			new Service("beIN CONNECT", "com.digiturk.iq.mobil", "https://www.beinconnect.com.tr/",
+					true, 0),
+			new Service("TV+", "com.turkcell.ott", "https://tvplus.com.tr/", true, 0));
+	/**
+	 * Music: YouTube Music always opens its official site in the Boreal browser (sign in there);
+	 * Spotify prefers its official phone app and falls back to the web player with a plain note.
+	 */
+	static final List<Service> MUSIC = List.of(
+			new Service("YouTube Music", "com.google.android.apps.youtube.music",
+					"https://music.youtube.com/", false, 0),
+			new Service("Spotify", "com.spotify.music", "https://open.spotify.com/", true,
+					R.string.spotify_web_note));
 
 	private StreamingServices() {
 	}
 
 	static void open(MainActivityDelegate activity, Service service) {
-		if (!activity.isCarActivity() &&
+		if (service.appFirst && !activity.isCarActivity() &&
 				!activity.getRuntimeHostMode().usesAutomotivePresentation()) {
 			Context ctx = activity.getContext();
 			Intent app = ctx.getPackageManager().getLaunchIntentForPackage(service.packageName);
@@ -43,6 +55,7 @@ public final class StreamingServices {
 				}
 			}
 		}
+		if (service.webNote != 0) UiUtils.showInfo(activity.getContext(), service.webNote);
 		DemTvActions.openWeb(activity, activity.getContext()
 				.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 				.getString(service.packageName, service.url));
@@ -77,9 +90,11 @@ public final class StreamingServices {
 
 	@Nullable
 	private static Service serviceOfHost(String host) {
-		for (Service s : ALL) {
-			String domain = URI.create(s.url).getHost().replaceFirst("^www\\.", "");
-			if (host.equals(domain) || host.endsWith('.' + domain)) return s;
+		for (List<Service> list : List.of(ALL, MUSIC)) {
+			for (Service s : list) {
+				String domain = URI.create(s.url).getHost().replaceFirst("^www\\.", "");
+				if (host.equals(domain) || host.endsWith('.' + domain)) return s;
+			}
 		}
 		return null;
 	}
@@ -88,11 +103,16 @@ public final class StreamingServices {
 		final String name;
 		final String packageName;
 		final String url;
+		final boolean appFirst;
+		final int webNote;
 
-		private Service(String name, String packageName, String url) {
+		private Service(String name, String packageName, String url, boolean appFirst,
+				int webNote) {
 			this.name = name;
 			this.packageName = packageName;
 			this.url = url;
+			this.appFirst = appFirst;
+			this.webNote = webNote;
 		}
 	}
 }

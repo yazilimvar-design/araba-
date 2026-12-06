@@ -56,6 +56,7 @@
         <package android:name="com.amazon.avod.thirdpartyclient" />
         <package android:name="com.digiturk.iq.mobil" />
         <package android:name="com.turkcell.ott" />
+        <package android:name="com.spotify.music" />
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
         </intent>

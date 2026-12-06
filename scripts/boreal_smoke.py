@@ -172,6 +172,8 @@ def main():
     # Back home from the games menu, then open an official service (no app here: browser).
     adb('shell', 'am', 'force-stop', PKG)
     launch()
+    wait_for('music-tile', text={'Spotify'}, scroll=True)
+    wait_for('music-tile-yt', text={'YouTube Music'}, scroll=True)
     tap(wait_for('movies-tile', text={'Netflix'}, scroll=True))
     time.sleep(15)
     shot('06-netflix')

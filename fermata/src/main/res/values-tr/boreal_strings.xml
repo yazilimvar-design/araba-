@@ -147,4 +147,8 @@
     <string name="control_ready">Dokunmatik yönetim açık</string>
     <string name="control_blocked">Araç hareket ederken veya konum izni yokken dokunma kapalıdır</string>
     <string name="control_no_channel">Telefonla bağlantı yok. Kablosuz hata ayıklamayı veya Shizuku’yu açın.</string>
+    <string name="music_group">Müzik</string>
+    <string name="spotify_web_note">İnternetteki Spotify için Premium ve Spotify\'ın kabul ettiği bir tarayıcı gerekir. Çalmazsa Spotify\'ı telefonda veya Android Auto\'da açın.</string>
+    <string name="spotify_auto_tile">Spotify\'ı Android Auto\'da aç</string>
+    <string name="spotify_auto_body">Android Auto, Spotify\'ı kendisi listeler. Telefona resmi Spotify uygulamasını kurun ve orada giriş yapın, sonra araç ekranında Android Auto uygulama listesinde Spotify\'ı arayın. Boreal Spotify çalmaz.</string>
 </resources>

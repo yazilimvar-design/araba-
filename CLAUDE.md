@@ -50,6 +50,13 @@
   only, by name, no logos; phone opens the installed official app, car screen and fallback use the
   browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.
   Browser: `WebSchemePolicy` ignores "open in app" links. Playback in WebView/car is unverified.
+- Music group (`ui/fragment/HomeGroups`, `StreamingServices.MUSIC`): YouTube Music always opens
+  music.youtube.com in the Boreal browser (user signs in on the site; no resume of single songs,
+  the tile reopens the last page); Spotify opens the installed official app on the phone, else
+  open.spotify.com in the browser with a plain note (Premium/Widevine are Spotify's). A tile
+  explains that Android Auto lists Spotify itself. Browser pages are under the speed lock like
+  all web pages; the Spotify phone app is outside Boreal. Screen-off audio, sign-in and playback
+  are unverified.
 - Continue watching: local files use Fermata's own saved positions (written on pause/stop);
   web and YouTube videos use `WebResumeTracker`/`WebResumePolicy` (not live, not under 2 min);
   movie tiles reopen the last page; YouTube no longer returns to Home from a video page.

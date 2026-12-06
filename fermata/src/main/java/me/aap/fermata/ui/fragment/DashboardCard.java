@@ -79,7 +79,7 @@ final class DashboardCard {
 	}
 
 	static boolean isGroup(int id) {
-		return (id == R.id.dashboard_movies_shelf) || (id == R.id.dashboard_places_shelf) ||
+		return (id == R.id.dashboard_movies_shelf) || (id == R.id.dashboard_music_shelf) || (id == R.id.dashboard_places_shelf) ||
 				(id == R.id.dashboard_tools_shelf);
 	}
 
