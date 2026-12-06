@@ -126,9 +126,12 @@ def dump_log():
         time.sleep(4)
         print('--- app process log (pid %s) ---' % pid)
         print(adb('logcat', '-d', '--pid', pid, check=False)[-12000:])
-        print('--- app main thread ---')
-        print(adb('shell', 'su', '0', 'sh', '-c',
-                  'cat /data/anr/* 2>/dev/null | grep -A25 \'"main"\' | head -60', check=False))
+    print('--- top activity and focus ---')
+    for cmd in ('dumpsys activity activities', 'dumpsys window windows'):
+        out = adb('shell', cmd, check=False)
+        print('\n'.join(l.strip() for l in out.splitlines()
+                         if any(k in l for k in ('topResumedActivity', 'mResumedActivity',
+                                                 'mCurrentFocus', 'mFocusedApp')))[:1500])
     print('--- logcat crash buffer ---')
     print(adb('logcat', '-d', '-b', 'crash', check=False)[-6000:])
     log = adb('logcat', '-d', check=False).splitlines()
