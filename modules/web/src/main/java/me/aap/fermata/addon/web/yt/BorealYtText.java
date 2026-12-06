@@ -37,6 +37,15 @@ final class BorealYtText {
 		return (t.length() > BorealYtQueue.MAX_TITLE) ? t.substring(0, BorealYtQueue.MAX_TITLE) : t;
 	}
 
+	/** The base64 part of a small JPEG data address, or null for anything else. */
+	@Nullable
+	static String dataUrlPayload(@Nullable String value) {
+		String head = "data:image/jpeg;base64,";
+		if ((value == null) || !value.startsWith(head) || (value.length() > 200_000)) return null;
+		String payload = value.substring(head.length());
+		return payload.matches("[A-Za-z0-9+/=]+") ? payload : null;
+	}
+
 	static String watchUrl(String videoId) {
 		return "https://m.youtube.com/watch?v=" + videoId;
 	}

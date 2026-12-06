@@ -7,6 +7,7 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -17,6 +18,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -30,7 +32,9 @@ import androidx.appcompat.content.res.AppCompatResources;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import me.aap.fermata.addon.web.FermataChromeClient;
 import me.aap.fermata.addon.web.R;
@@ -57,6 +61,7 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 	private final View videoView;
 	private final ScrollView panel;
 	private final LinearLayout content;
+	private final Map<String, ImageView> thumbViews = new HashMap<>();
 	private int orientation = -1;
 	/** Grows with every page, so that late page script answers are ignored. */
 	private int page;
@@ -108,6 +113,7 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		page++;
 		panel.setVisibility(GONE);
 		content.removeAllViews();
+		forgetThumbnails();
 		return true;
 	}
 
@@ -206,6 +212,7 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		web.evaluateJavascript(BorealYtScripts.PAGE_VIDEOS, result -> {
 			if (shown != page) return;
 			int count = 0;
+			JSONArray wanted = new JSONArray();
 			try {
 				JSONArray videos = new JSONArray(result);
 				for (int i = 0; i < videos.length(); i++) {
@@ -213,15 +220,38 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 					String id = video.getString(0);
 					if (!BorealYtText.isVideoId(id)) continue;
 					String title = BorealYtText.cleanTitle(video.getString(1), id);
-					row(title, () -> open(BorealYtText.watchUrl(id)),
+					row(id, title, () -> open(BorealYtText.watchUrl(id)),
 							ctx.getString(R.string.boreal_yt_add), () -> controller().enqueue(id, title));
+					wanted.put(new JSONArray().put(id).put(video.optString(2, "")));
 					count++;
 				}
-			} catch (JSONException ex) {
+			} catch (JSONException | RuntimeException ex) {
 				Log.d(ex, "Unexpected video list result");
 			}
 			if (count == 0) note(R.string.boreal_yt_no_videos);
+			else listenForThumbnails(shown, wanted);
 		});
+	}
+
+	/** Shows thumbnails the page reads for the rows on this page, as they arrive. */
+	private void listenForThumbnails(int shown, JSONArray wanted) {
+		BorealYtController c = controller();
+		c.setThumbListener(id -> {
+			ImageView view = thumbViews.get(id);
+			Bitmap bitmap = c.thumbnail(id);
+			if ((shown == page) && (view != null) && (bitmap != null)) view.setImageBitmap(bitmap);
+		});
+		for (Map.Entry<String, ImageView> e : thumbViews.entrySet()) {
+			Bitmap known = c.thumbnail(e.getKey());
+			if (known != null) e.getValue().setImageBitmap(known);
+		}
+		c.requestThumbnails(wanted);
+	}
+
+	private void forgetThumbnails() {
+		thumbViews.clear();
+		YoutubeWebView web = fragment.getWebView();
+		if (web != null) web.getBoreal().setThumbListener(null);
 	}
 
 	private void showQueue() {
@@ -239,15 +269,18 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 			return;
 		}
 		int number = 0;
+		JSONArray wanted = new JSONArray();
 		for (BorealYtQueue.Entry e : queue.entries()) {
-			row((++number) + ".  " + e.title(), () -> {
+			row(e.videoId(), (++number) + ".  " + e.title(), () -> {
 				close();
 				controller().playQueued(e);
 			}, ctx.getString(R.string.boreal_yt_remove), () -> {
 				controller().remove(e.videoId());
 				showQueue();
 			});
+			wanted.put(new JSONArray().put(e.videoId()).put(""));
 		}
+		listenForThumbnails(page, wanted);
 		button(R.string.boreal_yt_clear_queue, () -> {
 			controller().clearQueue();
 			showQueue();
@@ -276,8 +309,12 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 			speeds.addView(b, p);
 		}
 		add(speeds);
-		button(R.string.boreal_yt_quality, this::showQuality);
-		button(R.string.boreal_yt_subtitles, this::showCaptions);
+		if (c.playerApiUsable()) {
+			button(R.string.boreal_yt_quality, this::showQuality);
+			button(R.string.boreal_yt_subtitles, this::showCaptions);
+		} else {
+			note(R.string.boreal_yt_degraded);
+		}
 		button(R.string.boreal_yt_fullscreen, () -> {
 			close();
 			YoutubeWebView web = fragment.getWebView();
@@ -294,30 +331,36 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		YoutubeWebView web = fragment.getWebView();
 		if (web == null) return;
 		begin(R.string.boreal_yt_quality);
-		if (controller().currentVideo() == null) {
+		BorealYtController c = controller();
+		if (c.currentVideo() == null) {
 			note(R.string.boreal_yt_no_video);
 			return;
 		}
+		String choice = c.qualityPreference();
+		qualityChoice(R.string.boreal_yt_quality_auto, BorealYtQuality.AUTO, choice);
+		qualityChoice(R.string.boreal_yt_quality_best, BorealYtQuality.BEST, choice);
 		int shown = page;
-		web.getVideoQualities().timeout(1700).main().onSuccess(qualities -> {
+		web.evaluateJavascript(BorealYtScripts.QUALITY_OFFER, result -> {
 			if (shown != page) return;
-			if ((qualities == null) || qualities.isEmpty()) {
+			BorealYtQuality.Offer offer = BorealYtQuality.offer(result);
+			if (offer.levels().isEmpty()) {
 				note(R.string.boreal_yt_no_quality);
 				return;
 			}
-			String[] options = qualities.split(";");
-			for (int i = 0; i < options.length; i++) {
-				boolean selected = options[i].startsWith("*");
-				String name = selected ? options[i].substring(1) : options[i];
-				int index = i;
-				add(text(name, selected, () -> {
-					web.setVideoQuality(index);
+			for (String level : offer.levels()) {
+				add(text(BorealYtQuality.label(level), level.equals(choice), () -> {
+					c.setQualityPreference(level);
 					close();
 				}));
 			}
-		}).onFailure(err -> {
-			if (shown == page) note(R.string.boreal_yt_no_quality);
 		});
+	}
+
+	private void qualityChoice(@StringRes int title, String value, String current) {
+		add(text(ctx.getString(title), value.equals(current), () -> {
+			controller().setQualityPreference(value);
+			close();
+		}));
 	}
 
 	private void showCaptions() {
@@ -378,6 +421,7 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		if (fragment.getWebView() == null) return;
 		page++;
 		content.removeAllViews();
+		forgetThumbnails();
 		panel.setVisibility(VISIBLE);
 		panel.scrollTo(0, 0);
 		TextView back = button(ctx.getString(R.string.boreal_yt_close, ctx.getString(title)),
@@ -427,12 +471,26 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		return t;
 	}
 
-	private void row(CharSequence title, Runnable play, CharSequence side, Runnable sideAction) {
+	private void row(@Nullable String videoId, CharSequence title, Runnable play, CharSequence side,
+			Runnable sideAction) {
 		LinearLayout row = new LinearLayout(ctx);
-		row.addView(text(title, false, play), new LinearLayout.LayoutParams(0, MATCH_PARENT, 1f));
+		row.setGravity(Gravity.CENTER_VERTICAL);
+		if (videoId != null) {
+			ImageView thumb = new ImageView(ctx);
+			thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+			thumb.setBackground(shape(CEDAR_DEEP));
+			thumb.setClipToOutline(true);
+			Bitmap known = controller().thumbnail(videoId);
+			if (known != null) thumb.setImageBitmap(known);
+			thumbViews.put(videoId, thumb);
+			LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(128), dp(72));
+			tp.setMarginEnd(dp(8));
+			row.addView(thumb, tp);
+		}
+		row.addView(text(title, false, play), new LinearLayout.LayoutParams(0, dp(72), 1f));
 		TextView button = text(side, false, sideAction);
 		button.setGravity(Gravity.CENTER);
-		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(120), MATCH_PARENT);
+		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(120), dp(72));
 		p.setMarginStart(dp(8));
 		row.addView(button, p);
 		add(row);

@@ -516,6 +516,7 @@ public class YoutubeWebView extends FermataWebView {
 		if (accepted == null) return;
 		String url = accepted.url();
 		getAddon().setLastYoutubeUrl(url, accepted.generation());
+		boreal.onPageChanged();
 		if (mediaEngine != null) mediaEngine.onPageLoaded(url);
 		collectVoiceSearchResults(url);
 		notifyToolbarPageChanged();
@@ -1094,6 +1095,8 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	private void prevNext(boolean next) {
+		// Steering wheel and media keys: Boreal's queue and history first, then the page's button.
+		if (boreal.advance(next)) return;
 		evaluateJavascript(YoutubeScripts.prevNext(next), null);
 	}
 

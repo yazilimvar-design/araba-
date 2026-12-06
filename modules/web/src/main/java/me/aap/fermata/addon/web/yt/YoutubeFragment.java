@@ -467,7 +467,8 @@ public class YoutubeFragment extends WebBrowserFragment
 					(activity.getActiveFragment() != this) ||
 					!web.getMediaEngine().isCurrentEngine() ||
 					!java.util.Objects.equals(expectedPage, web.getUrl())) return;
-			previous.setVisibility(Boolean.TRUE.equals(available) ? VISIBLE : View.INVISIBLE);
+			previous.setVisibility(Boolean.TRUE.equals(available) || web.getBoreal().hasPrevious() ?
+					VISIBLE : View.INVISIBLE);
 		});
 	}
 

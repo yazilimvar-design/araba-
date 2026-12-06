@@ -41,4 +41,7 @@
     <string name="boreal_yt_fullscreen">Tam ekran</string>
     <string name="boreal_yt_reload">Sayfayı yenile</string>
     <string name="boreal_yt_recovered">YouTube takıldı ve yeniden açıldı</string>
+    <string name="boreal_yt_quality_auto">Otomatik (YouTube seçer)</string>
+    <string name="boreal_yt_quality_best">En yüksek kalite (4K\'ya kadar)</string>
+    <string name="boreal_yt_degraded">YouTube sayfasını değiştirmiş. Kalite ve altyazı düğmeleri gizlendi, oynatma çalışmaya devam eder.</string>
 </resources>

@@ -1,5 +1,7 @@
 package me.aap.fermata.addon.web.yt;
 
+import org.json.JSONArray;
+
 import java.util.Locale;
 
 /**
@@ -113,30 +115,169 @@ final class BorealYtScripts {
 			})();
 			""";
 
-	/** The videos linked on the current page as an array of [id, title] pairs. */
+	/**
+	 * The videos linked on the current page as an array of [id, title, thumbnail address] triples;
+	 * the address is empty when the page shows none.
+	 */
 	static final String PAGE_VIDEOS = """
 			(function() {
 			  var seen = {}, out = [];
-			  var current = new URLSearchParams(location.search).get('v');
-			  if (current) seen[current] = true;
-			  var links = document.querySelectorAll('a[href*="/watch?"]');
-			  for (var i = 0; i < links.length && out.length < 40; i++) {
-			    var a = links[i], id = '';
-			    try { id = new URL(a.href, location.href).searchParams.get('v') || ''; } catch (e) {}
-			    if (!id || seen[id]) continue;
-			    var box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer,' +
-			        'ytm-media-item, ytm-rich-item-renderer, ytm-playlist-video-renderer,' +
-			        'yt-lockup-view-model') || a;
-			    var head = box.querySelector('h3, h4, .media-item-headline,' +
-			        '.compact-media-item-headline, #video-title');
-			    var title = (head && head.textContent) || a.getAttribute('title') ||
-			        (box === a ? a.getAttribute('aria-label') : '') || '';
-			    title = title.replace(/\\s+/g, ' ').trim();
-			    if (!title) continue;
-			    seen[id] = true;
-			    out.push([id, title]);
-			  }
+			  try {
+			    var current = new URLSearchParams(location.search).get('v');
+			    if (current) seen[current] = true;
+			    var links = document.querySelectorAll('a[href*="/watch?"]');
+			    for (var i = 0; i < links.length && out.length < 40; i++) {
+			      var a = links[i], id = '';
+			      try { id = new URL(a.href, location.href).searchParams.get('v') || ''; } catch (e) {}
+			      if (!id || seen[id]) continue;
+			      var box = a.closest('ytm-video-with-context-renderer, ytm-compact-video-renderer,' +
+			          'ytm-media-item, ytm-rich-item-renderer, ytm-playlist-video-renderer,' +
+			          'yt-lockup-view-model') || a;
+			      var head = box.querySelector('h3, h4, .media-item-headline,' +
+			          '.compact-media-item-headline, #video-title');
+			      var title = (head && head.textContent) || a.getAttribute('title') ||
+			          (box === a ? a.getAttribute('aria-label') : '') || '';
+			      title = title.replace(/\\s+/g, ' ').trim();
+			      if (!title) continue;
+			      var img = box.querySelector('img'), thumb = '';
+			      if (img) thumb = img.currentSrc || img.src || '';
+			      if (thumb.indexOf('https://') !== 0) thumb = '';
+			      seen[id] = true;
+			      out.push([id, title, thumb]);
+			    }
+			  } catch (e) {}
 			  return out;
+			})();
+			""";
+
+	/**
+	 * Asks the page to read thumbnails of the given [id, address] pairs through its own image
+	 * loading and report each as "id data-address" (small JPEG), a few at a time. Pictures the
+	 * page's security rules do not let a script read are simply not reported. An empty address
+	 * means the standard thumbnail of the video.
+	 */
+	static String thumbnails(JSONArray pairs, String eventFunction, int event) {
+		return String.format(Locale.ROOT, """
+				(function(items) {
+				  var next = 0, running = 0;
+				  var ok = /^https:\\/\\/[a-z0-9.-]+\\.(ytimg|ggpht)\\.com\\//;
+				  function pump() {
+				    while (running < 3 && next < items.length) load(items[next++]);
+				  }
+				  function load(item) {
+				    var id = item[0], src = item[1];
+				    if (!ok.test(src)) src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+				    running++;
+				    var done = false;
+				    function finish() { if (!done) { done = true; running--; pump(); } }
+				    var img = new Image();
+				    img.crossOrigin = 'anonymous';
+				    img.onload = function() {
+				      try {
+				        var c = document.createElement('canvas');
+				        c.width = 160; c.height = 90;
+				        c.getContext('2d').drawImage(img, 0, 0, 160, 90);
+				        %1$s(%2$d, id + ' ' + c.toDataURL('image/jpeg', 0.6));
+				      } catch (e) {}
+				      finish();
+				    };
+				    img.onerror = finish;
+				    setTimeout(finish, 6000);
+				    img.src = src;
+				  }
+				  pump();
+				})(%3$s);
+				""", eventFunction, event, pairs.toString());
+	}
+
+	/**
+	 * Installs, once per document, the report of the quality levels the player offers for each
+	 * video ("videoId level,level,..."). The report can be requested again with
+	 * {@code window.__borealQ.again()}.
+	 */
+	static String qualityReport(String eventFunction, int event) {
+		return String.format(Locale.ROOT, """
+				(function() {
+				  var s = window.__borealQ || (window.__borealQ = {});
+				  if (s.hooked) return;
+				  s.hooked = true;
+				  function videoId() {
+				    if (location.pathname !== '/watch') return '';
+				    return new URLSearchParams(location.search).get('v') || '';
+				  }
+				  function report(attempt, id) {
+				    if (videoId() !== id) return;
+				    var levels = [];
+				    try {
+				      var p = document.querySelector('#movie_player, .html5-video-player');
+				      levels = (p && p.getAvailableQualityLevels && p.getAvailableQualityLevels()) || [];
+				    } catch (e) {}
+				    if (!levels.length) {
+				      if (attempt < 6) setTimeout(function() { report(attempt + 1, id); }, 700);
+				      return;
+				    }
+				    try { %1$s(%2$d, id + ' ' + levels.join(',')); } catch (e) {}
+				  }
+				  s.again = function() {
+				    var id = videoId();
+				    if (id) report(0, id);
+				  };
+				  document.addEventListener('playing', function(e) {
+				    var v = e.target, id = videoId();
+				    if (!v || v.tagName !== 'VIDEO' || !id || s.last === id) return;
+				    if (document.querySelector('.ad-showing, .ad-interrupting')) return;
+				    s.last = id;
+				    setTimeout(function() { report(0, id); }, 500);
+				  }, true);
+				})();
+				""", eventFunction, event);
+	}
+
+	/** Asks for a fresh quality report now (after the remembered choice changed). */
+	static final String QUALITY_AGAIN =
+			"(function(){try{if(window.__borealQ&&window.__borealQ.again)window.__borealQ.again();}" +
+					"catch(e){}})();";
+
+	/** "current|level,level,..." of the player; empty when the player offers nothing. */
+	static final String QUALITY_OFFER = """
+			(function() {
+			  try {
+			    var p = document.querySelector('#movie_player, .html5-video-player');
+			    var levels = (p && p.getAvailableQualityLevels && p.getAvailableQualityLevels()) || [];
+			    var current = (p && p.getPlaybackQuality && p.getPlaybackQuality()) || '';
+			    return levels.length ? current + '|' + levels.join(',') : '';
+			  } catch (e) { return ''; }
+			})();
+			""";
+
+	/** Sets one quality level through the player; "auto" gives the choice back to YouTube. */
+	static String setQualityLevel(String level) {
+		if (BorealYtQuality.level(level) == null) throw new IllegalArgumentException("level");
+		return "(function(l){try{var p=document.querySelector('#movie_player,.html5-video-player');" +
+				"if(!p)return;if(p.setPlaybackQualityRange)p.setPlaybackQualityRange(l,l);" +
+				"if(l!=='auto'&&p.setPlaybackQuality)p.setPlaybackQuality(l);}catch(e){}})('" +
+				level + "');";
+	}
+
+	/**
+	 * Tells which parts of the page Boreal relies on are still there, as
+	 * "kind=watch,player=1,video=1,api=1" or "kind=list,links=12" (see BorealYtHealth).
+	 */
+	static final String SELF_CHECK = """
+			(function() {
+			  try {
+			    if (location.pathname === '/watch') {
+			      var p = document.querySelector('#movie_player, .html5-video-player');
+			      var api = !!(p && typeof p.getAvailableQualityLevels === 'function' &&
+			          typeof p.getOption === 'function');
+			      return 'kind=watch,player=' + (p ? 1 : 0) + ',video=' +
+			          (document.querySelector('video') ? 1 : 0) + ',api=' + (api ? 1 : 0);
+			    }
+			    if (location.pathname === '/' || location.pathname === '/results') {
+			      return 'kind=list,links=' + document.querySelectorAll('a[href*="/watch?"]').length;
+			    }
+			    return 'kind=other';
+			  } catch (e) { return 'kind=error'; }
 			})();
 			""";
 

@@ -3,6 +3,7 @@
     <item name="boreal_yt_menu_auto_next" type="id" />
     <item name="boreal_yt_menu_enqueue" type="id" />
     <item name="boreal_yt_menu_speed" type="id" />
+    <item name="boreal_yt_menu_quality" type="id" />
     <item name="boreal_yt_menu_subtitles" type="id" />
     <item name="boreal_yt_menu_subtitles_off" type="id" />
     <item name="browser_addr" type="id" />

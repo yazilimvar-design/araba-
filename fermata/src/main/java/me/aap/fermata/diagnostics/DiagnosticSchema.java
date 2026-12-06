@@ -64,7 +64,7 @@ final class DiagnosticSchema {
 			"suspected_main_thread_stall", "ui_attach_started", "ui_failed", "ui_ready",
 			"input_deduplicated", "input_delegated", "input_executed", "input_mapped",
 			"input_received", "input_rejected", "input_test_completed", "input_test_started",
-			"video_layout_ready", "video_mode_changed", "video_mode_failed");
+			"video_layout_ready", "video_mode_changed", "video_mode_failed", "yt_selfcheck");
 
 	private static final Set<String> OPERATIONS = Set.of(
 			"media_browser_search", "metadata_database_open", "preparation", "protocol_request",

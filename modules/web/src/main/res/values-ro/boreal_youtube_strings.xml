@@ -41,4 +41,7 @@
     <string name="boreal_yt_fullscreen">Full screen</string>
     <string name="boreal_yt_reload">Reload the page</string>
     <string name="boreal_yt_recovered">YouTube stopped working and was reopened</string>
+    <string name="boreal_yt_quality_auto">Auto (YouTube decides)</string>
+    <string name="boreal_yt_quality_best">Best available (up to 4K)</string>
+    <string name="boreal_yt_degraded">YouTube changed its page. Quality and subtitle controls are hidden, playback still works.</string>
 </resources>

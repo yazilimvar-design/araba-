@@ -41,11 +41,22 @@
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
   standstill; missing location permission locks).
 - YouTube screen (`modules/web/.../yt/BorealYt*`): button rail (home, search with voice/recent/
-  topics, large video list from watch links, play-next queue, playback: autoplay, speed, quality,
-  captions) around the mobile site; same entries in the full screen video menu. Autoplay off and
-  the queue work by pausing just before the end. Page CSS is cosmetic only; no extraction library.
+  topics, Videos list with thumbnails, play-next queue with thumbnails, playback: autoplay, speed,
+  quality, captions) around the mobile site; same entries in the full screen video menu. Autoplay
+  off and the queue work by pausing just before the end. Media and steering "next"/"previous" go
+  through `YoutubeWebView.prevNext` -> `BorealYtController.advance`: next plays the Boreal queue,
+  previous the `BorealYtHistory` (videos of this session); with nothing of ours the page's own
+  button is used. Quality (`BorealYtQuality`): remembered choice auto / best / a level, applied
+  to every video from the levels the player itself reports (page event `JS_BOREAL_QUALITY`, Java
+  picks, falls back to the highest lower level); speed is remembered too. Thumbnails are read by
+  the page (canvas, `JS_BOREAL_THUMB`; DOM address or the standard ytimg one), Java makes no
+  network call; pictures the page may not read just stay blank. Self check (`BorealYtHealth`,
+  `SELF_CHECK`, 5 s after a page, at most every 5 min per kind) logs `web_page/yt_selfcheck`
+  (state, reason, count, type) and, when the player API is gone, hides quality and subtitle
+  controls with one message. Page CSS is cosmetic only; no extraction library, no ad blocking.
   Third renderer crash in 2 minutes reopens YouTube home (`BorealCrashLoopGuard`). Strings:
-  `modules/web/src/main/res/values*/boreal_youtube_strings.xml`. Unverified against live YouTube.
+  `modules/web/src/main/res/values*/boreal_youtube_strings.xml`. Unverified against live YouTube
+  (quality picking, thumbnails, self check, keys in the car).
 - Movies and series (`ui/fragment/StreamingServices`): official services
   only, by name, no logos; phone opens the installed official app, car screen and fallback use the
   browser (speed lock covers the whole browser). No DRM or user agent tricks, no unlicensed sites.

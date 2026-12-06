@@ -22,6 +22,8 @@ public class YoutubeJsInterface extends FermataJsInterface {
 	public static final int JS_PLAYBACK_INTENT = JS_LAST + 10;
 	public static final int JS_NAVIGATION = JS_LAST + 11;
 	public static final int JS_BOREAL_END = JS_LAST + 12;
+	public static final int JS_BOREAL_QUALITY = JS_LAST + 13;
+	public static final int JS_BOREAL_THUMB = JS_LAST + 14;
 	private final YoutubeMediaEngine engine;
 	private Promise<String> result;
 
@@ -129,6 +131,12 @@ public class YoutubeJsInterface extends FermataJsInterface {
 				break;
 			case JS_BOREAL_END:
 				((YoutubeWebView) getWebView()).getBoreal().onVideoHeld(data);
+				break;
+			case JS_BOREAL_QUALITY:
+				((YoutubeWebView) getWebView()).getBoreal().onQualityLevels(data);
+				break;
+			case JS_BOREAL_THUMB:
+				((YoutubeWebView) getWebView()).getBoreal().onThumbnail(data);
 				break;
 			case JS_AD_SIGNAL:
 				engine.adSignal(data);

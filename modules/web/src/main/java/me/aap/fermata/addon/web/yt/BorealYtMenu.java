@@ -30,9 +30,24 @@ final class BorealYtMenu {
 						.setChecked(speed == current, true).setData(new Speed(speed));
 			}
 		});
-		b.addItem(R.id.boreal_yt_menu_subtitles, null,
-						web.getContext().getString(R.string.boreal_yt_subtitles))
-				.setFutureSubmenu(menu -> captions(c, menu, handler));
+		if (c.playerApiUsable()) {
+			b.addItem(R.id.boreal_yt_menu_quality, null,
+					web.getContext().getString(R.string.boreal_yt_quality)).setSubmenu(menu -> {
+				menu.setSelectionHandler(handler);
+				String current = c.qualityPreference();
+				menu.addItem(UiUtils.getArrayItemId(0), null,
+								web.getContext().getString(R.string.boreal_yt_quality_auto))
+						.setChecked(BorealYtQuality.AUTO.equals(current), true)
+						.setData(new Quality(BorealYtQuality.AUTO));
+				menu.addItem(UiUtils.getArrayItemId(1), null,
+								web.getContext().getString(R.string.boreal_yt_quality_best))
+						.setChecked(BorealYtQuality.BEST.equals(current), true)
+						.setData(new Quality(BorealYtQuality.BEST));
+			});
+			b.addItem(R.id.boreal_yt_menu_subtitles, null,
+							web.getContext().getString(R.string.boreal_yt_subtitles))
+					.setFutureSubmenu(menu -> captions(c, menu, handler));
+		}
 		b.addItem(R.id.boreal_yt_menu_enqueue, null,
 				web.getContext().getString(R.string.boreal_yt_add_current)).setHandler(handler);
 	}
@@ -65,12 +80,16 @@ final class BorealYtMenu {
 		if (item.getItemId() == R.id.boreal_yt_menu_auto_next) c.setAutoNext(!c.autoNext());
 		else if (item.getItemId() == R.id.boreal_yt_menu_enqueue) c.enqueueCurrent();
 		else if (item.getData() instanceof Speed speed) c.setSpeed(speed.value());
+		else if (item.getData() instanceof Quality quality) c.setQualityPreference(quality.value());
 		else if (item.getData() instanceof Caption caption) c.setCaption(caption.language(), null);
 		else return false;
 		return true;
 	}
 
 	private record Speed(float value) {
+	}
+
+	private record Quality(String value) {
 	}
 
 	private record Caption(String language) {
