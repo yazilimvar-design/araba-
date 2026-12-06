@@ -39,6 +39,8 @@ public final class DashboardRecentShelfView extends LinearLayout {
 	private MainActivityDelegate activity;
 	private int generation;
 	private boolean favorites;
+	/** A load for the current generation is pending or done; detaching cancels it. */
+	private boolean loadStarted;
 
 	public DashboardRecentShelfView(Context context, AttributeSet attrs) {
 		super(context, attrs);
@@ -86,6 +88,7 @@ public final class DashboardRecentShelfView extends LinearLayout {
 		row.getLayoutParams().height = dp(160 + Math.round(60 * (fontScale - 1F)));
 		row.requestLayout();
 		int request = ++generation;
+		loadStarted = true;
 		(favorites ? activity.getLib().getFavorites() : activity.getLib().getRecent())
 				.getChildren().main().onCompletion((children, error) -> {
 			if (request != generation) return;
@@ -105,12 +108,17 @@ public final class DashboardRecentShelfView extends LinearLayout {
 	@Override
 	protected void onAttachedToWindow() {
 		super.onAttachedToWindow();
+		// The adapter binds before the view is attached; loading the list again would only
+		// repeat the same query and redraw the row. After a detach the load is cancelled
+		// (generation), so then it is started again.
+		if (loadStarted) return;
 		if (activity != null) bind(activity, favorites);
 	}
 
 	@Override
 	protected void onDetachedFromWindow() {
 		generation++;
+		loadStarted = false;
 		super.onDetachedFromWindow();
 	}
 
