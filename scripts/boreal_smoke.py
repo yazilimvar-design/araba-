@@ -118,6 +118,17 @@ def wait_for(step, ident=None, text=None, scroll=False, tries=30):
 
 def dump_log():
     """Crash buffer, runtime errors, StrictMode, ANR and our own lines go to the job log."""
+    pid = adb('shell', 'pidof', PKG, check=False).strip().split(' ')[0]
+    if pid:
+        # Thread dump of the app (SIGQUIT) shows what the main thread is doing; it lands in
+        # the log of the app's process and, where readable, in /data/anr.
+        adb('shell', 'kill', '-3', pid, check=False)
+        time.sleep(4)
+        print('--- app process log (pid %s) ---' % pid)
+        print(adb('logcat', '-d', '--pid', pid, check=False)[-12000:])
+        print('--- app main thread ---')
+        print(adb('shell', 'su', '0', 'sh', '-c',
+                  'cat /data/anr/* 2>/dev/null | grep -A25 \'"main"\' | head -60', check=False))
     print('--- logcat crash buffer ---')
     print(adb('logcat', '-d', '-b', 'crash', check=False)[-6000:])
     log = adb('logcat', '-d', check=False).splitlines()
