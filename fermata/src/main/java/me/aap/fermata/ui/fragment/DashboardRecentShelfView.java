@@ -39,6 +39,7 @@ public final class DashboardRecentShelfView extends LinearLayout {
 	private MainActivityDelegate activity;
 	private int generation;
 	private boolean favorites;
+	private boolean boundBeforeAttach;
 
 	public DashboardRecentShelfView(Context context, AttributeSet attrs) {
 		super(context, attrs);
@@ -75,6 +76,7 @@ public final class DashboardRecentShelfView extends LinearLayout {
 	public void bind(MainActivityDelegate activity, boolean favorites) {
 		this.activity = activity;
 		this.favorites = favorites;
+		boundBeforeAttach = !isAttachedToWindow();
 		Context localized = activity.getLocalizedContext(getContext());
 		heading.setText(localized.getString(favorites ? R.string.dashboard_favorites_shelf :
 				R.string.dashboard_recent_shelf) + "  ›");
@@ -105,6 +107,12 @@ public final class DashboardRecentShelfView extends LinearLayout {
 	@Override
 	protected void onAttachedToWindow() {
 		super.onAttachedToWindow();
+		// The adapter binds before the view is attached; loading the list again would only
+		// repeat the same query and redraw the row.
+		if (boundBeforeAttach) {
+			boundBeforeAttach = false;
+			return;
+		}
 		if (activity != null) bind(activity, favorites);
 	}
 

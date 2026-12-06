@@ -37,6 +37,9 @@ public final class DashboardTilesView extends LinearLayout {
 
 		int columns = ctx.getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
 		LinearLayout row = null;
+		// Colours are looked up from the theme once per group, not once per tile.
+		android.graphics.drawable.Drawable.ConstantState background =
+				BorealTiles.tile(ctx).getConstantState();
 		for (int i = 0; i < tiles.size(); i++) {
 			Tile t = tiles.get(i);
 			if (i % columns == 0) {
@@ -45,7 +48,8 @@ public final class DashboardTilesView extends LinearLayout {
 				addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 			}
 			TextView tile = label(t.label, text, 16);
-			tile.setBackground(BorealTiles.tile(ctx));
+			tile.setBackground((background != null) ? background.newDrawable(getResources()) :
+					BorealTiles.tile(ctx));
 			tile.setGravity(Gravity.CENTER_VERTICAL);
 			tile.setPadding(dp(14), dp(10), dp(10), dp(10));
 			tile.setMinHeight(dp(64));

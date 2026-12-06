@@ -31,6 +31,8 @@ public final class VoskWakeListener {
 	private final Handler main = new Handler(Looper.getMainLooper());
 	private final Thread thread;
 	private volatile boolean stopped;
+	/** Whether the microphone is (about to be) held; until then there is nothing to wait for. */
+	private volatile boolean micHeld;
 
 	public VoskWakeListener(File modelDir, String name, int sensitivity, Runnable onWake,
 			Runnable onFailure) {
@@ -39,9 +41,14 @@ public final class VoskWakeListener {
 		thread.start();
 	}
 
-	/** Stops listening; waits briefly so that the microphone is free on return. */
+	/**
+	 * Stops listening; waits briefly so that the microphone is free on return. While the model is
+	 * still loading (seconds on a first start) the thread holds no microphone, so the main thread
+	 * does not wait for it.
+	 */
 	public void stop() {
 		stopped = true;
+		if (!micHeld) return;
 		try {
 			thread.join(400);
 		} catch (InterruptedException ex) {
@@ -61,6 +68,7 @@ public final class VoskWakeListener {
 		try (Recognizer recognizer = new Recognizer(model(dir), RATE, WakeWord.grammar(name))) {
 			recognizer.setWords(true);
 			if (stopped) return;
+			micHeld = true;
 			int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
 					AudioFormat.ENCODING_PCM_16BIT);
 			rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
