@@ -112,10 +112,22 @@ def wait_for(step, ident=None, text=None, scroll=False, tries=30):
     shot('failure-' + step)
     seen = [n.get('text') or n.get('resource-id') for n in nodes()]
     # Artifacts are not always reachable, so the relevant log lines go to the job log too.
-    log = adb('logcat', '-d', check=False).splitlines()
-    keys = (PKG, 'ANR in', 'AndroidRuntime', 'ActivityTaskManager', 'FermataX', 'Boreal')
-    print('\n'.join([line for line in log if any(k in line for k in keys)][-150:]))
+    dump_log()
     raise SystemExit(f'{step}: {ident or text} not found; on screen: {[s for s in seen if s]}')
+
+
+def dump_log():
+    """Crash buffer, runtime errors, StrictMode, ANR and our own lines go to the job log."""
+    print('--- logcat crash buffer ---')
+    print(adb('logcat', '-d', '-b', 'crash', check=False)[-6000:])
+    log = adb('logcat', '-d', check=False).splitlines()
+    keys = (PKG, 'ANR in', 'AndroidRuntime', 'StrictMode', 'ActivityTaskManager', 'FermataX',
+            'Boreal', 'FATAL', 'Exception')
+    print('--- logcat filtered ---')
+    print('\n'.join([line for line in log if any(k in line for k in keys)][-200:]))
+    print('--- logcat last 200 ---')
+    print('\n'.join(log[-200:]))
+    print('--- pid ---', adb('shell', 'pidof', PKG, check=False).strip())
 
 
 def launch():
