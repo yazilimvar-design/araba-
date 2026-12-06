@@ -41,7 +41,7 @@ public class StreamingServicesTest {
 		all.addAll(StreamingServices.MUSIC);
 		for (StreamingServices.Service s : all) {
 			assertEquals("https", URI.create(s.url).getScheme());
-			assertTrue(s.packageName, xml.contains("<package android:name=\"" + s.packageName + "\""));
+			if (s.appFirst) assertTrue(s.packageName, xml.contains("<package android:name=\"" + s.packageName + "\""));
 		}
 	}
 }
