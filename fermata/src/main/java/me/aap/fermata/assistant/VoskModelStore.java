@@ -62,7 +62,10 @@ public final class VoskModelStore {
 	}
 
 	public static void delete(Context ctx) {
-		if (!isDownloading()) deleteTree(dir(ctx));
+		if (!isDownloading()) {
+			KNOWN.clear();
+			deleteTree(dir(ctx));
+		}
 	}
 
 	/** Downloads in the background; the result (null on success) is delivered on the main thread. */
@@ -165,6 +168,18 @@ public final class VoskModelStore {
 	 * word list inside Gr.fst as length-prefixed UTF-8 strings.
 	 */
 	public static boolean knows(Context ctx, String name) {
+		// The scan reads the whole word list and runs on the main thread, so it is done once.
+		Boolean known = KNOWN.get(name);
+		if (known != null) return known;
+		boolean result = scan(ctx, name);
+		if (result) KNOWN.put(name, true);
+		return result;
+	}
+
+	private static final java.util.Map<String, Boolean> KNOWN =
+			new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static boolean scan(Context ctx, String name) {
 		for (String word : WakeWord.name(name).split(" ")) {
 			try (InputStream in = new FileInputStream(new File(dir(ctx), "Gr.fst"))) {
 				if (!contains(in, word)) return false;
