@@ -55,6 +55,7 @@ final class DashboardModelBuilder {
 		if (settings != null) cards.add(DashboardCard.item(settings));
 		if (equalizer != null) cards.add(DashboardCard.item(equalizer));
 		cards.add(DashboardCard.group(ctx, R.id.dashboard_movies_shelf, R.string.movies_group));
+		cards.add(DashboardCard.group(ctx, R.id.dashboard_music_shelf, R.string.music_group));
 		cards.add(DashboardCard.group(ctx, R.id.dashboard_places_shelf, R.string.places_group));
 		cards.add(DashboardCard.group(ctx, R.id.dashboard_tools_shelf, R.string.tools_group));
 		cards.add(DashboardCard.favoritesShelf(ctx));
