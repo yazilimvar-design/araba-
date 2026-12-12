@@ -1140,7 +1140,8 @@ public class DashboardFragment extends MainActivityFragment
 
 		private int findSmartTopCardPosition() {
 			for (int i = 0; i < cards.size(); i++) {
-				if (cards.get(i).fixed && !cards.get(i).recentShelf) return i;
+				if (cards.get(i).fixed && !cards.get(i).recentShelf &&
+						(cards.get(i).launcher == null)) return i;
 			}
 			return -1;
 		}
