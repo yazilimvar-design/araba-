@@ -140,3 +140,46 @@ googlePlayServicesAuth            = { group = "com.google.android.gms",         
 googlePlayServicesBase            = { group = "com.google.android.gms",             name = "play-services-base",            version.ref = "googlePlayServicesBase" }
 googlePlayServicesCast            = { group = "com.google.android.gms",             name = "play-services-cast-framework",  version.ref = "googlePlayServicesCast" }
 
+# Google APIs
+googleHttpClientGson              = { group = "com.google.http-client",             name = "google-http-client-gson",       version.ref = "googleHttpClientGson" }
+googleApiClientAndroid            = { group = "com.google.api-client",              name = "google-api-client-android",     version.ref = "googleApiClientAndroid" }
+googleApiServicesDrive            = { group = "com.google.apis",                    name = "google-api-services-drive",     version.ref = "googleApiServicesDrive" }
+
+# Firebase / Transport
+firebaseEncodersJson               = { group = "com.google.firebase",                name = "firebase-encoders-json",        version.ref = "firebaseEncodersJson" }
+firebaseEncoders                   = { group = "com.google.firebase",                name = "firebase-encoders",             version.ref = "firebaseEncoders" }
+transportApi                       = { group = "com.google.android.datatransport",   name = "transport-api",                 version.ref = "transportApi" }
+transportBackendCct                 = { group = "com.google.android.datatransport",   name = "transport-backend-cct",         version.ref = "transportBackendCct" }
+transportRuntime                   = { group = "com.google.android.datatransport",   name = "transport-runtime",             version.ref = "transportRuntime" }
+
+# Guava
+guava                              = { group = "com.google.guava",                   name = "guava",                         version.ref = "guava" }
+
+# Networking
+jsch                               = { group = "com.github.mwiede",                  name = "jsch",                          version.ref = "jsch" }
+smbj                               = { group = "com.hierynomus",                     name = "smbj",                          version.ref = "smbj" }
+
+# Bouncycastle
+bouncycastleProvider               = { group = "org.bouncycastle",                   name = "bcprov-jdk18on",                version.ref = "bouncycastle" }
+bouncycastlePkix                   = { group = "org.bouncycastle",                   name = "bcpkix-jdk18on",                 version.ref = "bouncycastle" }
+
+# VLC
+libvlc                             = { group = "org.videolan.android",               name = "libvlc-all",                    version.ref = "libvlc" }
+
+# Misc
+javaxInject                        = { group = "javax.inject",                       name = "javax.inject",                  version.ref = "javaxInject" }
+
+# Test
+junit5Api                          = { group = "org.junit.jupiter",                  name = "junit-jupiter-api",              version.ref = "junit5" }
+junit5Engine                       = { group = "org.junit.jupiter",                  name = "junit-jupiter-engine",           version.ref = "junit5" }
+junit5Params                       = { group = "org.junit.jupiter",                  name = "junit-jupiter-params",           version.ref = "junit5" }
+junitPlatformLauncher              = { group = "org.junit.platform",                  name = "junit-platform-launcher",        version.ref = "junit5" }
+robolectric                        = { group = "org.robolectric",                     name = "robolectric",                    version.ref = "robolectric" }
+androidxTestJunit                  = { group = "androidx.test.ext",                  name = "junit",                         version.ref = "androidxTestJunit" }
+androidxTestEspresso               = { group = "androidx.test.espresso",              name = "espresso-core",                 version.ref = "androidxTestEspresso" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+android-dynamic = { id = "com.android.dynamic-feature", version.ref = "agp" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
