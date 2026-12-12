@@ -1,4 +1,4 @@
-package me.app.fermatax.auto;
+package me.aap.fermata.auto;
 
 import static android.view.KeyEvent.KEYCODE_BACK;
 import static android.view.KeyEvent.KEYCODE_DPAD_CENTER;
