@@ -58,7 +58,7 @@
 
     <application
         android:name="me.aap.fermata.FermataApplication"
-		android:allowBackup="false"
+        android:allowBackup="false"
         android:banner="@drawable/banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_descriptor"
@@ -84,24 +84,16 @@
             android:resource="@style/AppTheme.Dark" />
 
         <activity
-    android:name="me.aap.fermata.ui.activity.MainActivity"
-    android:configChanges="colorMode|keyboard|keyboardHidden|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
-    android:exported="true"
-    android:launchMode="singleTop"
-    android:resizeableActivity="true">
+            android:name="me.aap.fermata.ui.activity.MainActivity"
+            android:configChanges="colorMode|keyboard|keyboardHidden|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true">
 
-    <!-- Araç hareket halindeyken sistemin ekranı kilitlemesini önler -->
-    <meta-data
-        android:name="distractionOptimized"
-        android:value="true" />
-
-    <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-        <category android:name="android.intent.category.LAUNCHER" />
-        <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-    </intent-filter>
-    ...
-</activity>
+            <!-- Araç hareket halindeyken sistemin ekranı kilitlemesini önler -->
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="true" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
