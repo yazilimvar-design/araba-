@@ -634,13 +634,11 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		return input;
 	}
 
-	@Override
 	public boolean isVoiceInputEnabled() {
 		MainActivityDelegate delegate = createdDelegate;
 		return (delegate != null) && delegate.getPrefs().getVoiceControlEnabledPref();
 	}
 
-	@Override
 	public void requestVoiceInput(EditText input) {
 		if ((input == null) || (input != activeInput)) return;
 		long generation = inputGeneration;
