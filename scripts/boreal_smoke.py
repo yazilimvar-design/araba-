@@ -112,8 +112,8 @@ def wait_for(step, ident=None, text=None, scroll=False, tries=30):
         if node is not None:
             return node
         if scroll and i > 2:
-            # Down the list first, then back up.
-            ys = ('1700', '800') if (i // 6) % 2 == 0 else ('800', '1700')
+            # Down the list first, then back up (both swipes stay inside the list, below the header).
+            ys = ('1900', '1150') if (i // 6) % 2 == 0 else ('1150', '1900')
             adb('shell', 'input', 'swipe', '500', ys[0], '500', ys[1], '400')
         time.sleep(2)
     shot('failure-' + step)
