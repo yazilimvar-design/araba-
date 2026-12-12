@@ -39,6 +39,9 @@ import java.util.function.IntPredicate;
 import me.aap.fermata.BuildConfig;
 import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
+import me.aap.fermata.drive.DriveGuard;
+import me.aap.fermata.drive.DriveLimit;
+import me.aap.fermata.ui.activity.MainActivityPrefs;
 import me.aap.fermata.addon.AddonInfo;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.media.lib.MediaLib.Item;
@@ -156,19 +159,33 @@ public class DashboardFragment extends MainActivityFragment
 		requestStableViewport(viewportState.consumeScrollTopRequest(true));
 	}
 
-	/** Voice assistant and the Android Auto guide: phone only, the car has its own rail mic. */
+	/**
+	 * Header chips: the speed limit that closes video (the real limit, shown only while the lock
+	 * is on) and, on the phone, the Android Auto guide plus the voice assistant. The car shows
+	 * its own state instead; it has its own rail mic.
+	 */
 	private static void bindHeaderActions(View view, MainActivityDelegate activity, Context ctx) {
-		View actions = view.findViewById(R.id.boreal_header_actions);
-		if (activity.getRuntimeHostMode().usesAutomotivePresentation()) {
-			actions.setVisibility(View.GONE);
+		boolean car = activity.getRuntimeHostMode().usesAutomotivePresentation();
+		TextView lock = view.findViewById(R.id.boreal_lock_chip);
+		TextView status = view.findViewById(R.id.boreal_setup);
+		View voice = view.findViewById(R.id.boreal_voice);
+		boolean lockOn = MainActivityPrefs.get().getBooleanPref(DriveGuard.SPEED_LOCK);
+		lock.setVisibility(lockOn ? View.VISIBLE : View.GONE);
+		lock.setText(ctx.getString(R.string.boreal_lock_chip, DriveLimit.kmh()));
+		lock.setTextColor(BorealTiles.goldText(ctx));
+		lock.setCompoundDrawableTintList(ColorStateList.valueOf(BorealTiles.goldText(ctx)));
+		status.setTextColor(BorealTiles.statusText(ctx));
+		if (car) {
+			voice.setVisibility(View.GONE);
+			status.setText(ctx.getString(R.string.boreal_chip_in_car));
+			status.setClickable(false);
+			status.setFocusable(false);
 			return;
 		}
-		TextView voice = view.findViewById(R.id.boreal_voice);
-		TextView setup = view.findViewById(R.id.boreal_setup);
-		voice.setText(ctx.getString(R.string.boreal_voice_button));
-		setup.setText(ctx.getString(R.string.boreal_setup_button));
+		status.setText(ctx.getString(R.string.boreal_setup_button));
+		voice.setContentDescription(ctx.getString(R.string.boreal_voice_button));
 		voice.setOnClickListener(v -> activity.startGlobalVoiceControl());
-		setup.setOnClickListener(v -> v.getContext().startActivity(
+		status.setOnClickListener(v -> v.getContext().startActivity(
 				new Intent(v.getContext(), SetupGuideActivity.class)));
 	}
 
@@ -439,9 +456,7 @@ public class DashboardFragment extends MainActivityFragment
 	}
 
 	static int getSpanCountForWidthDp(float widthDp) {
-		if (widthDp < 460F) return 1;
-		int spans = (int) (widthDp / 220F);
-		return Math.max(2, Math.min(3, spans));
+		return (widthDp < 600F) ? 2 : 4;
 	}
 
 	static int getEditSpanCount(int normalSpanCount) {
@@ -571,6 +586,10 @@ public class DashboardFragment extends MainActivityFragment
 				holder.shelf.bind(activity, card.targetId == R.id.favorites_fragment);
 				return;
 			}
+			if (card.launcher != null) {
+				bindLauncher(holder, card);
+				return;
+			}
 			boolean smartTop = card.fixed && card.wide;
 			if (smartTop) {
 				if (card.smartTopState != null) SmartTopLayoutController.apply(holder.itemView,
@@ -619,6 +638,7 @@ public class DashboardFragment extends MainActivityFragment
 					R.string.favorites_remove : R.string.favorites_add));
 			bindSmartTop(holder, card, smartTop);
 			bindEditActions(holder, card, editable);
+			if (holder.chevron != null) holder.chevron.setVisibility(editable ? View.GONE : View.VISIBLE);
 			holder.itemView.setOnClickListener(v -> {
 				if (editMode) {
 					focusEditAction(holder);
@@ -722,7 +742,7 @@ public class DashboardFragment extends MainActivityFragment
 					ctx.getResources().getConfiguration().fontScale));
 			int height = ctx.getResources().getDimensionPixelSize(featured ? R.dimen.dashboard_featured_height :
 					R.dimen.dashboard_compact_height)
-					+ Math.round((featured ? 100F : 72F) * (fontScale - 1F) * density);
+					+ Math.round(72F * (fontScale - 1F) * density);
 			ViewGroup.LayoutParams params = card.getLayoutParams();
 			if ((params != null) && (params.height != height)) {
 				params.height = height;
@@ -801,22 +821,61 @@ public class DashboardFragment extends MainActivityFragment
 			AddonUiMetadata.Role role = card.item.addonInfo == null ? null :
 					AddonUiMetadata.role(card.item.addonInfo);
 			int destination = card.item.id;
-			holder.itemView.setBackground(featured ? BorealTiles.hero(ctx) : BorealTiles.tile(ctx));
-			holder.icon.setImageResource(BorealTiles.icon(destination, role, card.icon));
+			// The YouTube tile wears the icon of the installed official app, if there is one.
+			String brand = (role == AddonUiMetadata.Role.YOUTUBE) ? HomeLaunchers.YOUTUBE_PACKAGE : null;
+			styleTile(holder, BorealTiles.paletteKey(destination, role),
+					BorealTiles.icon(destination, role, card.icon), brand);
+		}
+
+		private void styleTile(ItemHolder holder, String palette, int iconRes, @Nullable String brand) {
+			int pad = Math.round(12 * ctx.getResources().getDisplayMetrics().density);
+			int appPad = Math.round(6 * ctx.getResources().getDisplayMetrics().density);
+			holder.itemView.setBackground(BorealTiles.accentTile(ctx, palette));
+			holder.itemView.setAlpha(1F);
+			holder.icon.setImageResource(iconRes);
 			holder.icon.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
-			holder.icon.setBackground(featured ? null :
-					BorealTiles.chipBackground(ctx, BorealTiles.chip(destination, role)));
-			int pad = featured ? 0 :
-					Math.round(12 * ctx.getResources().getDisplayMetrics().density);
+			holder.icon.setBackground(BorealTiles.iconChip(ctx));
 			holder.icon.setPadding(pad, pad, pad, pad);
 			holder.icon.setVisibility(View.VISIBLE);
-			holder.title.setTextColor(featured ? 0xFFFFFFFF :
-					MediaHubStyle.color(ctx, android.R.attr.textColorPrimary, 0xFFEDF5EF));
-			holder.subtitle.setTextColor(featured ? 0xFFD5EADF :
-					MediaHubStyle.color(ctx, android.R.attr.textColorSecondary, 0xFFA9C4B5));
-			if (holder.heroArt != null) {
-				holder.heroArt.setImageDrawable(BorealTiles.ridge());
-				holder.heroArt.setVisibility(editMode ? View.GONE : View.VISIBLE);
+			holder.title.setTextColor(TilePalette.TITLE);
+			holder.subtitle.setTextColor(TilePalette.SUBTITLE);
+			AppIcons.show(holder.icon, brand, () -> {
+				holder.icon.setImageTintList(null);
+				holder.icon.setPadding(appPad, appPad, appPad, appPad);
+			});
+		}
+
+		private void bindLauncher(ItemHolder holder, DashboardCard card) {
+			HomeLaunchers.Launcher launcher = card.launcher;
+			applyLaunchCardFontScale(holder.itemView, false);
+			styleTile(holder, launcher.palette, launcher.icon, launcher.packageName());
+			holder.title.setText(launcher.title);
+			holder.subtitle.setText(launcher.subtitle);
+			holder.subtitle.setVisibility(View.VISIBLE);
+			holder.actions.setVisibility(View.GONE);
+			if (holder.editActions != null) holder.editActions.setVisibility(View.GONE);
+			if (holder.chevron != null) holder.chevron.setVisibility(editMode ? View.GONE : View.VISIBLE);
+			// These tiles have a fixed place; while arranging the others they just step back.
+			holder.itemView.setAlpha(editMode ? 0.5F : 1F);
+			holder.itemView.setOnClickListener(v -> {
+				if (editMode || !acceptClick()) return;
+				switch (launcher.kind) {
+					case SERVICE -> StreamingServices.open(activity, launcher.service);
+					case CHILD -> HomeGroups.childMode(activity);
+					case ROUTES -> scrollToGroup(holder, R.id.dashboard_places_shelf);
+				}
+			});
+			holder.itemView.setOnLongClickListener(null);
+		}
+
+		private void scrollToGroup(ItemHolder holder, int groupId) {
+			for (int i = 0; i < cards.size(); i++) {
+				if (cards.get(i).targetId == groupId) {
+					if (holder.itemView.getParent() instanceof RecyclerView rv) {
+						rv.smoothScrollToPosition(i);
+					}
+					return;
+				}
 			}
 		}
 
@@ -1081,7 +1140,8 @@ public class DashboardFragment extends MainActivityFragment
 
 		private int findSmartTopCardPosition() {
 			for (int i = 0; i < cards.size(); i++) {
-				if (cards.get(i).fixed && !cards.get(i).recentShelf) return i;
+				if (cards.get(i).fixed && !cards.get(i).recentShelf &&
+						(cards.get(i).launcher == null)) return i;
 			}
 			return -1;
 		}
@@ -1208,7 +1268,7 @@ public class DashboardFragment extends MainActivityFragment
 
 	private static final class ItemHolder extends RecyclerView.ViewHolder {
 		final ImageView icon;
-		final ImageView heroArt;
+		final View chevron;
 		final DashboardRecentShelfView shelf;
 		final TextView eyebrow;
 		final TextView title;
@@ -1232,7 +1292,7 @@ public class DashboardFragment extends MainActivityFragment
 		private ItemHolder(@NonNull View itemView) {
 			super(itemView);
 			icon = itemView.findViewById(R.id.dashboard_item_icon);
-			heroArt = itemView.findViewById(R.id.dashboard_hero_art);
+			chevron = itemView.findViewById(R.id.dashboard_item_chevron);
 			shelf = itemView instanceof DashboardRecentShelfView ? (DashboardRecentShelfView) itemView : null;
 			smartThumbnail = itemView.findViewById(R.id.dashboard_smart_thumbnail);
 			eyebrow = itemView.findViewById(R.id.dashboard_item_eyebrow);

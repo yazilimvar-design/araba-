@@ -29,6 +29,8 @@ final class DashboardCard {
 	final boolean playing;
 	final boolean recentShelf;
 	@Nullable
+	final HomeLaunchers.Launcher launcher;
+	@Nullable
 	final List<PlayableItem> recentItems;
 	@Nullable
 	final SmartTopViewState smartTopState;
@@ -45,6 +47,16 @@ final class DashboardCard {
 			CharSequence title, CharSequence subtitle, boolean fixed, boolean wide,
 			boolean playing, @Nullable List<PlayableItem> recentItems,
 			@Nullable SmartTopViewState smartTopState, boolean recentShelf) {
+		this(item, playable, targetId, icon, title, subtitle, fixed, wide, playing, recentItems,
+				smartTopState, recentShelf, null);
+	}
+
+	private DashboardCard(DashboardItems.Item item, PlayableItem playable, int targetId, int icon,
+			CharSequence title, CharSequence subtitle, boolean fixed, boolean wide,
+			boolean playing, @Nullable List<PlayableItem> recentItems,
+			@Nullable SmartTopViewState smartTopState, boolean recentShelf,
+			@Nullable HomeLaunchers.Launcher launcher) {
+		this.launcher = launcher;
 		this.recentShelf = recentShelf;
 		this.item = item;
 		this.playable = playable;
@@ -82,6 +94,12 @@ final class DashboardCard {
 		return (id == R.id.dashboard_movies_shelf) || (id == R.id.dashboard_music_shelf) ||
 				(id == R.id.dashboard_places_shelf) ||
 				(id == R.id.dashboard_tools_shelf);
+	}
+
+	/** A fixed home tile (service, directions, child mode), see {@link HomeLaunchers}. */
+	static DashboardCard launcher(HomeLaunchers.Launcher launcher) {
+		return new DashboardCard(null, null, ID_NULL, launcher.icon, launcher.title,
+				launcher.subtitle, true, false, false, null, null, false, launcher);
 	}
 
 	static DashboardCard item(DashboardItems.Item item) {

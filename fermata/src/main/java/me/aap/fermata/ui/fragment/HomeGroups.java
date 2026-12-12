@@ -33,24 +33,20 @@ final class HomeGroups {
 			places(ctx, activity, tiles, changed);
 			view.bind(ctx.getString(R.string.places_group), tiles, editMode);
 		} else if (group == R.id.dashboard_music_shelf) {
-			for (StreamingServices.Service s : StreamingServices.MUSIC) {
-				tiles.add(new DashboardTilesView.Tile(s.name, R.drawable.boreal_ic_radio,
-						() -> StreamingServices.open(activity, s), null));
-			}
+			// YouTube Music and Spotify are big tiles at the top of the home screen.
 			tiles.add(new DashboardTilesView.Tile(ctx.getString(R.string.spotify_auto_tile),
 					R.drawable.boreal_ic_car, () -> UiUtils.showAlert(ctx, R.string.spotify_auto_body),
 					null));
 			view.bind(ctx.getString(R.string.music_group), tiles, editMode);
 		} else if (group == R.id.dashboard_tools_shelf) {
-			tiles.add(new DashboardTilesView.Tile(ctx.getString(R.string.child_mode),
-					R.drawable.boreal_ic_star, () -> childMode(activity), null));
 			tiles.add(new DashboardTilesView.Tile(ctx.getString(R.string.quiz_title),
 					R.drawable.boreal_ic_mic, activity::startQuiz, null));
 			tiles.add(new DashboardTilesView.Tile(ctx.getString(R.string.trip_cost),
 					R.drawable.boreal_ic_car, () -> trip(activity, false), () -> trip(activity, true)));
 			view.bind(ctx.getString(R.string.tools_group), tiles, editMode);
 		} else {
-			for (StreamingServices.Service s : StreamingServices.ALL) {
+			// Netflix and Prime Video are big tiles at the top of the home screen.
+			for (StreamingServices.Service s : StreamingServices.ALL.subList(2, StreamingServices.ALL.size())) {
 				tiles.add(new DashboardTilesView.Tile(s.name, R.drawable.boreal_ic_tv,
 						() -> StreamingServices.open(activity, s), null));
 			}
@@ -113,7 +109,7 @@ final class HomeGroups {
 				});
 	}
 
-	private static void childMode(MainActivityDelegate activity) {
+	static void childMode(MainActivityDelegate activity) {
 		if (activity.getMediaSessionCallback().isPlaying()) activity.getMediaSessionCallback().onPause();
 		Context ctx = activity.getContext();
 		CharSequence[] items = {ctx.getText(R.string.child_tale), ctx.getText(R.string.child_lullaby),

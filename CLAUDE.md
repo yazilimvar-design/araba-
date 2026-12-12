@@ -24,7 +24,7 @@
   "Mola" on purpose: attribution lines and the dashboard tile for the original Mola website
   (`mola_mark`). Icons: `dem_mark*`, `dem_icon_bg`, `notification` draw the Boreal "B".
 - Look: cedar green (#1F5C45) themes in `values/theme_{dark,light}.xml`, default follows the
-  system day/night setting; home tiles in `ui/fragment/BorealTiles`; phone-only setup guide in
+  system day/night setting; home screen = grid of big gradient tiles (2 columns phone, 4 car/tablet from 600 dp; `BorealTiles`, palette in `TilePalette`, each stop checked for 4.5:1 text contrast), icon chip, name, subtitle, chevron; header chips: gold lock chip with the real limit (`drive/DriveLimit`, hidden if the lock is off) and, on the phone, the Android Auto guide (`boreal_setup`) plus voice, in the car a status chip. Order (`DashboardModelBuilder`): TV, YouTube, then fixed tiles `HomeLaunchers` (Netflix, Prime Video, YouTube Music, Spotify, Yol tarifi = scrolls to the places group), Games, Child mode, then the user's other items, settings last; the groups below keep what has no big tile (beIN, TV+, places, quiz, trip cost, Spotify-in-Android-Auto note). Official app icons (Netflix, Prime, YouTube, YouTube Music, Spotify) are read from the installed app at run time (`AppIcons`, `PackageIconCache`, `<queries>` only); none shipped, generic icon if missing. A "Harita + TV" split tile is not built yet; phone-only setup guide in
   `setup/SetupGuideActivity` (`setup_status` is reserved for self-repair). No Mola artwork.
 - Features: steering keys + double press (`action/VoiceTriggerKeys`), ExoPlayer-first live
   streams (`FastStartPolicy`), TV hide/delete/restore (`media/lib/HiddenItems`), favourite
