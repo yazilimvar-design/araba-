@@ -96,9 +96,14 @@ def dismiss(tree):
 def wait_for(step, ident=None, text=None, scroll=False, tries=30):
     deadline = time.time() + tries * 8
     i = 0
+    texts = []
     while time.time() < deadline:
         i += 1
         tree = nodes()
+        for n in tree:
+            t = n.get('text')
+            if t and t not in texts:
+                texts.append(t)
         if dismiss(tree):
             continue
         node = find(tree, ident, text)
@@ -113,7 +118,8 @@ def wait_for(step, ident=None, text=None, scroll=False, tries=30):
     seen = [n.get('text') or n.get('resource-id') for n in nodes()]
     # Artifacts are not always reachable, so the relevant log lines go to the job log too.
     dump_log()
-    raise SystemExit(f'{step}: {ident or text} not found; on screen: {[s for s in seen if s]}')
+    raise SystemExit(f'{step}: {ident or text} not found; on screen: {[s for s in seen if s]};'
+                     f' texts seen while waiting: {texts}')
 
 
 def dump_log():
