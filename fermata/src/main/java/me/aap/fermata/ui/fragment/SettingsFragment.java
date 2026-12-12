@@ -373,6 +373,12 @@ public class SettingsFragment extends MainActivityFragment
         DrivePrefsBuilder.add(a, sub1);
 
 		PreferenceSet playback = set.subSet(o -> o.title = R.string.playback_settings);
+		playback.addBooleanPref(o -> {
+			o.store = a.getPrefs();
+			o.pref = MainActivityPrefs.VIDEO_IN_MOTION;
+			o.ctitle = "Hareket Halinde TV İzleme";
+			o.csubtitle = "Araç hareket halindeyken TV ve video oynatmaya izin ver";
+		});
 		audioEffectsProfiles = new AudioEffectsProfileRepository(
 				FermataApplication.get().getPreferenceStore());
 		audioEffectsDraft = new AudioEffectsDraft(audioEffectsProfiles);
