@@ -22,6 +22,7 @@ import me.aap.utils.function.BooleanSupplier;
 public final class DrivePermissionActivity extends Activity {
 	private static final Pref<BooleanSupplier> ASKED = Pref.b("DRIVE_LOCATION_ASKED", false);
 	private static final int REQUEST = 90432;
+	private AlertDialog dialog;
 
 	/** True once, on a phone that has the speed lock on but has not granted location. */
 	public static boolean shouldAskAtStart(Context ctx) {
@@ -47,8 +48,8 @@ public final class DrivePermissionActivity extends Activity {
 			return;
 		}
 		MainActivityPrefs.get().applyBooleanPref(ASKED, true);
-		if (state != null) return;
-		new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+		// Also after a re-creation: returning here with no dialog left an empty translucent window.
+		dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
 				.setTitle(R.string.drive_location_title)
 				.setMessage(R.string.drive_location_text)
 				.setPositiveButton(R.string.drive_location_allow, (d, w) -> requestPermissions(
@@ -57,6 +58,15 @@ public final class DrivePermissionActivity extends Activity {
 				.setNegativeButton(android.R.string.cancel, (d, w) -> finish())
 				.setOnCancelListener(d -> finish())
 				.show();
+	}
+
+	@Override
+	protected void onDestroy() {
+		if (dialog != null) {
+			dialog.dismiss();
+			dialog = null;
+		}
+		super.onDestroy();
 	}
 
 	@Override
