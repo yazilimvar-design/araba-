@@ -96,14 +96,16 @@ def dismiss(tree):
 def wait_for(step, ident=None, text=None, scroll=False, tries=30):
     deadline = time.time() + tries * 8
     i = 0
-    texts = []
+    texts = {}
     while time.time() < deadline:
         i += 1
         tree = nodes()
         for n in tree:
             t = n.get('text')
             if t and t not in texts:
-                texts.append(t)
+                texts[t] = n.get('bounds')
+            if n.get('resource-id', '').endswith('dashboard_list'):
+                texts['LIST'] = n.get('bounds')
         if dismiss(tree):
             continue
         node = find(tree, ident, text)
