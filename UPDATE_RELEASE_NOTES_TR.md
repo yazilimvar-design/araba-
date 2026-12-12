@@ -1,11 +1,12 @@
-# Mola 2.2.2 — düzeltmeler
+# Mola 2.2.3 — Claude v69a
 
-- **Sesli karşılama ismi:** İsim yazarken klavyenin açılıp kapanması düzeltildi. İsim artık klavyedeki **Bitti/Tamam** tuşuna basınca kaydedilir.
-- **Tekrarlayan “İndirilemiyor … .xml” bildirimleri kaldırıldı:** Kanal listesindeki yayın akışı (EPG) dosyası indirilemezse artık bildirim atılmaz; uygulama arka planda sessizce yeniden dener. Kanallar bundan etkilenmez.
-- **Bildirim yok:** Mola artık güncelleme, liste veya yayın akışı indirme bildirimi göndermez. Yalnızca oynatma kontrolleri ve ekran paylaşımı için Android’in zorunlu bildirimi görünür.
-- **Arka planda veri güncellemesi yok:** 6 saatlik arka plan güncelleme kontrolü kaldırıldı. Yayın akışı (EPG) gibi veriler yalnızca uygulama açıkken veya araç bağlıyken güncellenir; uygulama kullanılmıyorsa güncelleme açılana kadar bekler.
+- **Android Auto’da video oynatma kontrolü (`MainCarActivity`):** Araç arayüzü etkin olduğunda hareket kontrolü başlatılır; etkinlik duraklatıldığında veya kapatıldığında kontrol sonlandırılır. Varsayılan ayar kapalıyken görünür video duraklatılır.
+- **Hareket Halinde TV İzleme ayarı:** Oynatma ayarlarından açılabilir. Açıldığında video, araç hareket ederken de durdurulmaz; bu ayarı yalnızca güvenli ve yasal koşullarda kullanın.
+- Android Auto etkinliğine araç arayüzü meta verisi eklendi; teşhis kayıt kuyruğunun sıralama değeri düzeltildi.
+- `MainCarActivity` içindeki sesli giriş metotlarının arayüz uyumluluğu güncellendi.
+- APK dosyası **Boreal.apk** adıyla sunulur; uygulama içi tasarım, mevcut özellikler ve paket kimliği korunur.
+- Uygulama sürümü **2.2.3 (versionCode 324)**; imza doğrulaması geçerse mevcut kurulum üzerine güncellenebilir.
 - Yeni sürüm **Ayarlar → Arayüz → Uygulama güncellemeleri** ekranından kontrol edilip kurulur.
-- Aynı paket ve imza: kaldırmadan üzerine güncellenir.
 
 ---
 
