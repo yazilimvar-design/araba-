@@ -117,11 +117,20 @@ def wait_for(step, ident=None, text=None, scroll=False, tries=30):
             adb('shell', 'input', 'swipe', '500', ys[0], '500', ys[1], '400')
         time.sleep(2)
     shot('failure-' + step)
+    dump_nodes('failure-' + step)
     seen = [n.get('text') or n.get('resource-id') for n in nodes()]
     # Artifacts are not always reachable, so the relevant log lines go to the job log too.
     dump_log()
     raise SystemExit(f'{step}: {ident or text} not found; on screen: {[s for s in seen if s]};'
                      f' texts seen while waiting: {texts}')
+
+
+def dump_nodes(tag):
+    """Every node with its class and bounds, for the job log."""
+    print('--- nodes', tag, '---')
+    for n in nodes():
+        print(n.get('class', '').split('.')[-1], (n.get('resource-id') or '').split('/')[-1],
+              repr(n.get('text')), n.get('bounds'), 'clickable' if n.get('clickable') == 'true' else '')
 
 
 def dump_log():
@@ -171,6 +180,7 @@ def main():
     setup = wait_for('home', ident='boreal_setup')
     time.sleep(3)
     shot('02-home')
+    dump_nodes('home')
     alive('launch')
 
     tap(setup)
