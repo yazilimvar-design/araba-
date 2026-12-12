@@ -1,5 +1,6 @@
 <resources>
     <item name="dashboard_mirror_action" type="id" />
+    <item name="dashboard_split_map_action" type="id" />
     <string name="dashboard_mirror_title">Screen mirroring</string>
     <string name="dashboard_mirror_sub">Your phone on Android Auto</string>
     <string name="dashboard_mirror_help">@string/dem_mirror_connect</string>

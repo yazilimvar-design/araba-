@@ -158,4 +158,9 @@
     <string name="boreal_tile_routes">Yol tarifi</string>
     <string name="boreal_tile_routes_sub">Ev, iş, kayıtlı yerler</string>
     <string name="boreal_tile_child_sub">Masal ve bilgi yarışması</string>
+    <string name="boreal_tile_split">Harita + TV</string>
+    <string name="boreal_tile_split_sub">Yan yana; TV hızlı giderken kapanır</string>
+    <string name="boreal_split_need_tv">Önce TV\'den bir kanal açın, sonra tekrar deneyin.</string>
+    <string name="boreal_split_failed">Harita ve TV yan yana açılamadı.</string>
+    <string name="boreal_split_close">✕ Haritayı kapat</string>
 </resources>

@@ -17,7 +17,7 @@ import me.aap.fermata.R;
 final class HomeLaunchers {
 	static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
 
-	enum Kind {SERVICE, ROUTES, CHILD}
+	enum Kind {SERVICE, ROUTES, CHILD, SPLIT}
 
 	static final class Launcher {
 		final Kind kind;
@@ -67,6 +67,12 @@ final class HomeLaunchers {
 				ctx.getString(R.string.boreal_tile_routes),
 				ctx.getString(R.string.boreal_tile_routes_sub), R.drawable.boreal_ic_route, null));
 		return list;
+	}
+
+	/** "Harita + TV": the phone map next to live TV, two columns wide, car screens only. */
+	static Launcher split(Context ctx) {
+		return new Launcher(Kind.SPLIT, TilePalette.BLUE, ctx.getString(R.string.boreal_tile_split),
+				ctx.getString(R.string.boreal_tile_split_sub), R.drawable.boreal_ic_split, null);
 	}
 
 	static Launcher child(Context ctx) {

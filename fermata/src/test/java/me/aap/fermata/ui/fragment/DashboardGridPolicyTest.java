@@ -43,4 +43,11 @@ public class DashboardGridPolicyTest {
 			}
 		}
 	}
+
+	@Test
+	public void splitTileTakesTwoColumnsOrTheWholeRow() {
+		assertEquals(1, DashboardGridPolicy.splitSpan(1));
+		assertEquals(2, DashboardGridPolicy.splitSpan(2));
+		assertEquals(2, DashboardGridPolicy.splitSpan(4));
+	}
 }

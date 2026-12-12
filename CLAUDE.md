@@ -24,7 +24,7 @@
   "Mola" on purpose: attribution lines and the dashboard tile for the original Mola website
   (`mola_mark`). Icons: `dem_mark*`, `dem_icon_bg`, `notification` draw the Boreal "B".
 - Look: cedar green (#1F5C45) themes in `values/theme_{dark,light}.xml`, default follows the
-  system day/night setting; home screen = grid of big gradient tiles (2 columns phone, 4 car/tablet from 600 dp; `BorealTiles`, palette in `TilePalette`, each stop checked for 4.5:1 text contrast), icon chip, name, subtitle, chevron; header chips: gold lock chip with the real limit (`drive/DriveLimit`, hidden if the lock is off) and, on the phone, the Android Auto guide (`boreal_setup`) plus voice, in the car a status chip. Order (`DashboardModelBuilder`): TV, YouTube, then fixed tiles `HomeLaunchers` (Netflix, Prime Video, YouTube Music, Spotify, Yol tarifi = scrolls to the places group), Games, Child mode, then the user's other items, settings last; the groups below keep what has no big tile (beIN, TV+, places, quiz, trip cost, Spotify-in-Android-Auto note). Official app icons (Netflix, Prime, YouTube, YouTube Music, Spotify) are read from the installed app at run time (`AppIcons`, `PackageIconCache`, `<queries>` only); none shipped, generic icon if missing. A "Harita + TV" split tile is not built yet; phone-only setup guide in
+  system day/night setting; home screen = grid of big gradient tiles (2 columns phone, 4 car/tablet from 600 dp; `BorealTiles`, palette in `TilePalette`, each stop checked for 4.5:1 text contrast), icon chip, name, subtitle, chevron; header chips: gold lock chip with the real limit (`drive/DriveLimit`, hidden if the lock is off) and, on the phone, the Android Auto guide (`boreal_setup`) plus voice, in the car a status chip. Order (`DashboardModelBuilder`): TV, YouTube, then fixed tiles `HomeLaunchers` (Netflix, Prime Video, YouTube Music, Spotify, Yol tarifi = scrolls to the places group), Games, Child mode, then the user's other items, settings last; the groups below keep what has no big tile (beIN, TV+, places, quiz, trip cost, Spotify-in-Android-Auto note). Official app icons (Netflix, Prime, YouTube, YouTube Music, Spotify) are read from the installed app at run time (`AppIcons`, `PackageIconCache`, `<queries>` only); none shipped, generic icon if missing. The "Harita + TV" tile is described below; phone-only setup guide in
   `setup/SetupGuideActivity` (`setup_status` is reserved for self-repair). No Mola artwork.
 - Features: steering keys + double press (`action/VoiceTriggerKeys`), ExoPlayer-first live
   streams (`FastStartPolicy`), TV hide/delete/restore (`media/lib/HiddenItems`), favourite
@@ -77,6 +77,19 @@
 - Home groups (`ui/fragment/HomeGroups`): movies, places (`assistant/CarPlaces`, handed to the
   maps app), family and trip (child mode with offline tales / own media / radio search, voice
   quiz `assistant/Quiz`, `assistant/TripCost` from user entered values only).
+- "Harita + TV" tile (`ui/fragment/SplitMapTv`, `HomeLaunchers.split`, `drive/SplitScreenPolicy`,
+  auto `SplitMapPane` + `InlineMirrorView` split mode): first tile of the grid, two columns wide, only
+  on a car screen in landscape from 600 dp (a phone or tablet cannot mirror itself, so no tile there).
+  It plays the last live TV channel in the normal TV screen (list side + video side, `BodyLayout` BOTH)
+  and puts the phone screen mirror (ordinary capture consent, view only, no touch control) on the list
+  side; the maps app (`CarIntents.navigate("")`) is opened on the PHONE once the picture flows. It is a
+  mirror of the phone with maps open, not an app inside a virtual display: a capture display cannot host
+  another app, and `privileged/` is not used for it. No last live channel: the TV screen opens with a
+  note. The speed lock is unchanged: the map pane registers with `DriveGuard.splitMapShown` (not as a
+  phone image) and the cover is narrowed to the video side only (`SplitScreenPolicy.coverScope`: only
+  with the split pane and BOTH mode; full phone mirror or anything else keeps the full cover). The TV
+  cover has the same transport buttons as before, so audio follows the old TV screen. The pane closes when
+  the body leaves BOTH. Unverified: everything on a real phone and car.
 - Optional audio resume on car connection: `auto/CarAutoResume` (off by default).
 - Assistant (`assistant/`, `ui/activity/AssistantController`): offline wake word "Kankam" (Vosk;
   model fetched on first use, checksums in `assets/assistant/`, checked by CI), spoken replies,

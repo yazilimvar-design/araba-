@@ -1,6 +1,7 @@
 package me.aap.fermata.ui.fragment;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.aap.fermata.R;
+import me.aap.fermata.drive.SplitScreenPolicy;
 import me.aap.utils.pref.PreferenceStore;
 
 final class DashboardModelBuilder {
@@ -33,6 +35,13 @@ final class DashboardModelBuilder {
 		DashboardItems.Item settings = null;
 		DashboardItems.Item equalizer = null;
 		DashboardItems.Item games = null;
+		// The side by side map and TV tile leads the grid when the screen is made for it.
+		if (SplitScreenPolicy.tileVisible(automotive,
+				ctx.getResources().getConfiguration().orientation ==
+						Configuration.ORIENTATION_LANDSCAPE,
+				ctx.getResources().getConfiguration().screenWidthDp)) {
+			cards.add(DashboardCard.launcher(HomeLaunchers.split(ctx)));
+		}
 		List<DashboardCard> top = new ArrayList<>();
 		List<DashboardCard> rest = new ArrayList<>();
 		for (DashboardItems.Item item : DashboardItems.getDashboardItems(ctx, store)) {

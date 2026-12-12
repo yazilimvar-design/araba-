@@ -132,6 +132,9 @@ public class DashboardFragment extends MainActivityFragment
 		layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
 			@Override
 			public int getSpanSize(int position) {
+				if (dashboardAdapter.isSplitTile(position)) {
+					return DashboardGridPolicy.splitSpan(layoutManager.getSpanCount());
+				}
 				return DashboardGridPolicy.itemSpan(dashboardAdapter.isFeatured(position),
 						dashboardAdapter.isWide(position), layoutManager.getSpanCount());
 			}
@@ -862,10 +865,22 @@ public class DashboardFragment extends MainActivityFragment
 				switch (launcher.kind) {
 					case SERVICE -> StreamingServices.open(activity, launcher.service);
 					case CHILD -> HomeGroups.childMode(activity);
+					case SPLIT -> SplitMapTv.open(activity, tvScreenId());
 					case ROUTES -> scrollToGroup(holder, R.id.dashboard_places_shelf);
 				}
 			});
 			holder.itemView.setOnLongClickListener(null);
+		}
+
+		/** The TV add-on's own screen, where a channel is picked; 0 if there is none. */
+		private int tvScreenId() {
+			for (DashboardCard c : cards) {
+				if ((c.item != null) && (c.item.addonInfo != null) &&
+						(AddonUiMetadata.role(c.item.addonInfo) == AddonUiMetadata.Role.TV)) {
+					return c.item.id;
+				}
+			}
+			return 0;
 		}
 
 		private void scrollToGroup(ItemHolder holder, int groupId) {
@@ -877,6 +892,12 @@ public class DashboardFragment extends MainActivityFragment
 					return;
 				}
 			}
+		}
+
+		private boolean isSplitTile(int position) {
+			if ((position < 0) || (position >= cards.size())) return false;
+			HomeLaunchers.Launcher l = cards.get(position).launcher;
+			return (l != null) && (l.kind == HomeLaunchers.Kind.SPLIT);
 		}
 
 		private boolean isWide(int position) {

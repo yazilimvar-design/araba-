@@ -202,6 +202,11 @@ final class FullScreenAppHost extends ContextThemeWrapper implements FermataActi
 				result.complete(OpenResult.CANCELLED);
 				return;
 			}
+			if (destinationId == R.id.dashboard_split_map_action) {
+				stopInlineMirror();
+				result.complete(SplitMapPane.show(delegate) ? OpenResult.OPENED : OpenResult.NOT_READY);
+				return;
+			}
 			if (destinationId == R.id.dashboard_mirror_action) {
 				android.view.ViewGroup root = findViewById(R.id.main_activity);
 				if (root == null) {
@@ -234,6 +239,7 @@ final class FullScreenAppHost extends ContextThemeWrapper implements FermataActi
 	}
 
 	private void stopInlineMirror() {
+		SplitMapPane.close();
 		InlineMirrorView view = inlineMirror;
 		inlineMirror = null;
 		if (view == null) return;

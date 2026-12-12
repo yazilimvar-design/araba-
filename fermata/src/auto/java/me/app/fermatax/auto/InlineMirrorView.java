@@ -34,6 +34,9 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     private final SurfaceView screen;
     private final TextView status;
     private final Runnable exit;
+    /** Map pane of the "Harita + TV" screen: view only, the TV picture beside it is what the lock covers. */
+    private final boolean split;
+    private Runnable onCaptured;
     private final MediaProjection.Callback callback = new MediaProjection.Callback() {
         @Override public void onStop() {
             if (!closed) exit.run();
@@ -52,9 +55,17 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     private long downTime;
 
     InlineMirrorView(Context context, Runnable exit) {
+        this(context, exit, false, null);
+    }
+
+    /** @param onCaptured runs once, when the phone picture is really flowing (split pane only) */
+    InlineMirrorView(Context context, Runnable exit, boolean split, Runnable onCaptured) {
         super(context);
         this.exit = exit;
-        me.aap.fermata.drive.DriveGuard.phoneImageShown(exit);
+        this.split = split;
+        this.onCaptured = onCaptured;
+        if (split) me.aap.fermata.drive.DriveGuard.splitMapShown(exit);
+        else me.aap.fermata.drive.DriveGuard.phoneImageShown(exit);
         setBackgroundColor(Color.BLACK);
         setFocusableInTouchMode(true);
         screen = new SurfaceView(context);
@@ -68,7 +79,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
         status.setPadding(dp(32), dp(24), dp(32), dp(24));
         addView(status, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         TextView close = new TextView(context);
-        close.setText(R.string.dem_mirror_stop);
+        close.setText(split ? R.string.boreal_split_close : R.string.dem_mirror_stop);
         close.setTextColor(0xFFF3EFE7);
         close.setTextSize(16);
         close.setGravity(Gravity.CENTER);
@@ -79,7 +90,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
         button.setMargins(dp(16), dp(16), dp(16), dp(16));
         close.setPadding(dp(24), 0, dp(24), 0);
         addView(close, button);
-        if (PhoneControl.isEnabled(context)) enableControl(context, close);
+        if (!split && PhoneControl.isEnabled(context)) enableControl(context, close);
     }
 
     private void enableControl(Context context, TextView close) {
@@ -215,6 +226,9 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
             // One virtual display per grant (Android 14+); surfaces and sizes may change.
             if (lease == null || !lease.attach(holder.getSurface(), width, height, density)) return;
             status.setVisibility(GONE);
+            Runnable captured = onCaptured;
+            onCaptured = null;
+            if (captured != null) captured.run();
         } catch (RuntimeException error) {
             Log.e(error, "Mola screen capture failed");
             status.setVisibility(VISIBLE);
@@ -235,7 +249,8 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     void close() {
         if (closed) return;
         closed = true;
-        me.aap.fermata.drive.DriveGuard.phoneImageHidden(exit);
+        if (split) me.aap.fermata.drive.DriveGuard.splitMapHidden(exit);
+        else me.aap.fermata.drive.DriveGuard.phoneImageHidden(exit);
         screen.getHolder().removeCallback(this);
         handler.removeCallbacks(hideHint);
         if (control != null) control.close();

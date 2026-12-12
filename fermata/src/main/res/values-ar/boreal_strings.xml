@@ -158,4 +158,9 @@
     <string name="boreal_tile_routes">Directions</string>
     <string name="boreal_tile_routes_sub">Home, work, saved places</string>
     <string name="boreal_tile_child_sub">Tales and quiz</string>
+    <string name="boreal_tile_split">Map + TV</string>
+    <string name="boreal_tile_split_sub">Side by side; TV hides when driving fast</string>
+    <string name="boreal_split_need_tv">Open a TV channel first, then try again.</string>
+    <string name="boreal_split_failed">Map and TV could not be opened side by side.</string>
+    <string name="boreal_split_close">✕ Close map</string>
 </resources>
