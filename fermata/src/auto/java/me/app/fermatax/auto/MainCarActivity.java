@@ -65,7 +65,6 @@ import me.aap.fermata.auto.AutomotiveNavigationController.OpenResult;
 import me.aap.fermata.auto.OpenOnCarKind;
 import me.aap.fermata.auto.OpenOnCarRequest;
 import me.aap.fermata.auto.OpenOnCarRequestHandler;
-import me.aap.fermata.media.lib.MediaLib;
 import me.aap.fermata.media.service.FermataMediaServiceConnection;
 import me.aap.fermata.ui.activity.FermataActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
@@ -980,6 +979,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 	private LocationListener motionLocationListener;
 	private Cancellable motionGuardTimer = Cancellable.CANCELED;
 	private boolean vehicleMoving;
+	private boolean motionToastShown;
 
 	private void startMotionGuard(MainActivityDelegate d) {
 		stopMotionGuard();
@@ -993,6 +993,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 						@Override
 						public void onLocationChanged(@NonNull Location location) {
 							vehicleMoving = location.hasSpeed() && (location.getSpeed() > 1.5f);
+							if (!vehicleMoving) motionToastShown = false;
 							enforceVideoInMotionPolicy(d);
 						}
 					};
@@ -1026,20 +1027,37 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 		motionLocationManager = null;
 		motionLocationListener = null;
 		vehicleMoving = false;
+		motionToastShown = false;
 	}
 
 	private void enforceVideoInMotionPolicy(MainActivityDelegate d) {
-		if (d.getPrefs().getVideoInMotionPref()) return;
+		if (d.getPrefs().getVideoInMotionPref()) {
+			motionToastShown = false;
+			return;
+		}
 		boolean hasLocationPerm =
 				(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) ||
 				(checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED);
 		if (hasLocationPerm && !vehicleMoving) return;
 
-		MediaLib.PlayableItem item = d.getCurrentPlayable();
-		if (d.getMediaSessionCallback().isPlaying() && (item != null) && item.isVideo()) {
+		if (hasVisibleVideoView(findViewById(R.id.main_activity))) {
 			d.getMediaSessionCallback().onPause();
-			Toast.makeText(getContext(), "Hareket halinde TV/video izleme kapalı", Toast.LENGTH_SHORT).show();
+			if (!motionToastShown) {
+				motionToastShown = true;
+				Toast.makeText(getContext(), "Hareket halinde TV/video izleme kapalı", Toast.LENGTH_SHORT).show();
+			}
 		}
+	}
+
+	private static boolean hasVisibleVideoView(View v) {
+		if ((v == null) || (v.getVisibility() != View.VISIBLE)) return false;
+		if (v instanceof VideoView) return true;
+		if (v instanceof ViewGroup vg) {
+			for (int i = 0, n = vg.getChildCount(); i < n; i++) {
+				if (hasVisibleVideoView(vg.getChildAt(i))) return true;
+			}
+		}
+		return false;
 	}
 
 	private final class Cursor extends AppCompatImageView
