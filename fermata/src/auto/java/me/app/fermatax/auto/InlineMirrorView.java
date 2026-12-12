@@ -34,7 +34,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     private final SurfaceView screen;
     private final TextView status;
     private final Runnable exit;
-    /** Map pane of the "Harita + TV" screen: view only, the TV picture beside it is what the lock covers. */
+    /** Map pane of the "Harita + TV" screen: view only, covered by the speed lock like the full mirror. */
     private final boolean split;
     private Runnable onCaptured;
     private final MediaProjection.Callback callback = new MediaProjection.Callback() {
@@ -64,8 +64,8 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
         this.exit = exit;
         this.split = split;
         this.onCaptured = onCaptured;
-        if (split) me.aap.fermata.drive.DriveGuard.splitMapShown(exit);
-        else me.aap.fermata.drive.DriveGuard.phoneImageShown(exit);
+        // The map pane is a phone image like the full mirror: same cover under the same verdict.
+        me.aap.fermata.drive.DriveGuard.phoneImageShown(exit);
         setBackgroundColor(Color.BLACK);
         setFocusableInTouchMode(true);
         screen = new SurfaceView(context);
@@ -249,8 +249,7 @@ final class InlineMirrorView extends FrameLayout implements SurfaceHolder.Callba
     void close() {
         if (closed) return;
         closed = true;
-        if (split) me.aap.fermata.drive.DriveGuard.splitMapHidden(exit);
-        else me.aap.fermata.drive.DriveGuard.phoneImageHidden(exit);
+        me.aap.fermata.drive.DriveGuard.phoneImageHidden(exit);
         screen.getHolder().removeCallback(this);
         handler.removeCallbacks(hideHint);
         if (control != null) control.close();

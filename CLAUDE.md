@@ -85,10 +85,10 @@
   side; the maps app (`CarIntents.navigate("")`) is opened on the PHONE once the picture flows. It is a
   mirror of the phone with maps open, not an app inside a virtual display: a capture display cannot host
   another app, and `privileged/` is not used for it. No last live channel: the TV screen opens with a
-  note. The speed lock is unchanged: the map pane registers with `DriveGuard.splitMapShown` (not as a
-  phone image) and the cover is narrowed to the video side only (`SplitScreenPolicy.coverScope`: only
-  with the split pane and BOTH mode; full phone mirror or anything else keeps the full cover). The TV
-  cover has the same transport buttons as before, so audio follows the old TV screen. The pane closes when
+  note. The speed lock is unchanged and the pane is not exempt: it registers as a phone
+  image (`DriveGuard.phoneImageShown`, like the full mirror), so the full cover hides map and TV together
+  under the same verdict (above the video limit, or no location permission); the cover has the usual
+  transport buttons, so TV audio follows the old TV screen, and "go home" closes the pane. The pane closes when
   the body leaves BOTH. Unverified: everything on a real phone and car.
 - Optional audio resume on car connection: `auto/CarAutoResume` (off by default).
 - Assistant (`assistant/`, `ui/activity/AssistantController`): offline wake word "Kankam" (Vosk;
