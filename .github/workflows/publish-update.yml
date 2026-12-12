@@ -1,4 +1,4 @@
-name: Publish app update
+hname: Publish app update
 
 
 
@@ -56,16 +56,7 @@ jobs:
       
         with:
         
-          packages: |
-          
-            platform-tools
-            
-            platforms;android-36
-            
-            build-tools;36.0.0
-            
-            ndk;29.0.14206865
-            
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;29.0.14206865'
       - uses: gradle/actions/setup-gradle@v6
       
       - name: Restore the stable APK signing identity
@@ -112,7 +103,7 @@ jobs:
           
           import json, os
           
-          from pathlib import Path
+          from pathlib import Pathh
           
           data = json.loads(Path('release-assets/update-auto-debug.json').read_text())
           
