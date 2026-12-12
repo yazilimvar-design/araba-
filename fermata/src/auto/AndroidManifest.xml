@@ -16,11 +16,14 @@
 		android:name="android.hardware.touchscreen"
 		android:required="false" />
 
-
-
     <application
 		android:banner="@drawable/banner"
 		android:icon="@drawable/launcher">
+
+        <meta-data
+            android:name="distractionOptimized"
+            android:value="true" />
+
 		<activity
 			android:name="me.aap.fermata.ui.activity.MainActivity"
 			android:exported="true">
