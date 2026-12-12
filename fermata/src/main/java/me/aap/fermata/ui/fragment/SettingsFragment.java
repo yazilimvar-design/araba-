@@ -340,6 +340,13 @@ public class SettingsFragment extends MainActivityFragment
 		PlaybackPrefsBuilder.add(a, playback, mediaPrefs, audioEffectsProfiles, audioEffectsDraft);
 		MediaEnginePrefsBuilder.add(a, playback, mediaPrefs, isCar);
 
+		playback.addBooleanPref(o -> {
+			o.store = a.getPrefs();
+			o.pref = MainActivityPrefs.VIDEO_IN_MOTION;
+			o.ctitle = "Hareket Halinde TV İzleme";
+			o.csubtitle = "Araç hareket halindeyken TV ve video izlemeye izin ver";
+		});
+
 
 
 		DashboardPrefsBuilder.add(a, set, this::refreshPrefs);
