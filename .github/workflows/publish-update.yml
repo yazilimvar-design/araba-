@@ -1,4 +1,4 @@
-hname: Publish app update
+name: Publish app update
 
 
 
@@ -103,7 +103,7 @@ jobs:
           
           import json, os
           
-          from pathlib import Pathh
+          from pathlib import Path
           
           data = json.loads(Path('release-assets/update-auto-debug.json').read_text())
           
