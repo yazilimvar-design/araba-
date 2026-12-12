@@ -23,13 +23,14 @@ final class SplitMapPane {
 	private final MainActivityDelegate delegate;
 	private final BodyLayout body;
 	private final InlineMirrorView view;
-	private final MainActivityListener listener = (a, e) -> {
-		if (e == MainActivityListener.ACTIVITY_DESTROY || !this.body.isBothMode()) close();
-	};
+	private final MainActivityListener listener;
 
 	private SplitMapPane(MainActivityDelegate delegate, BodyLayout body) {
 		this.delegate = delegate;
 		this.body = body;
+		listener = (a, e) -> {
+			if (e == MainActivityListener.ACTIVITY_DESTROY || !body.isBothMode()) close();
+		};
 		view = new InlineMirrorView(body.getContext(), SplitMapPane::close, true, () -> {
 			// The picture flows; now the maps app comes to the front of the phone.
 			if (!CarIntents.navigate("")) Log.e("No maps application for the split screen");
