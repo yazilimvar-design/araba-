@@ -16,12 +16,16 @@ import static me.aap.utils.ui.UiUtils.showAlert;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.StateListDrawable;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextWatcher;
@@ -34,10 +38,6 @@ import android.view.inputmethod.EditorInfo;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.TextView.OnEditorActionListener;
-import android.content.pm.PackageManager;
-import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -65,12 +65,8 @@ import me.aap.fermata.auto.AutomotiveNavigationController.OpenResult;
 import me.aap.fermata.auto.OpenOnCarKind;
 import me.aap.fermata.auto.OpenOnCarRequest;
 import me.aap.fermata.auto.OpenOnCarRequestHandler;
-import me.aap.fermata.media.service.FermataMediaServiceConnection;
 import me.aap.fermata.media.lib.MediaLib;
-import me.aap.fermata.media.service.MediaSessionCallback;
-import me.aap.fermata.media.service.PlaybackSnapshot;
-import me.aap.fermata.ui.activity.MainActivityPrefs;
-import me.aap.utils.pref.PreferenceStore;
+import me.aap.fermata.media.service.FermataMediaServiceConnection;
 import me.aap.fermata.ui.activity.FermataActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.AsyncOperationController.DiagnosticsObserver;
@@ -90,7 +86,7 @@ import me.aap.utils.ui.view.TextChangedListener;
 /**
  * @author Andrey Pavlenko
  */
-public class MainCarActivity extends CarActivity implements FermataActivity {
+public class MainCarActivity extends CarActivity implements FermataActivity, CarKeyboardHost {
 	private static final DirectAppStartupCoordinator<FermataMediaServiceConnection> STARTUP =
 			new DirectAppStartupCoordinator<>(FermataMediaServiceConnection::isConnected,
 					FermataMediaServiceConnection::disconnect);
@@ -371,18 +367,20 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		FermataApplication.get().getHandler().post(activity::finish);
 	}
 
-    @Override public void onHomeRequested() {
-        stopInlineMirror();
-        stopInput();
-    }
+	@Override
+	public void onHomeRequested() {
+		stopInlineMirror();
+		stopInput();
+	}
 
-    private void stopInlineMirror() {
-        InlineMirrorView view = inlineMirror;
-        inlineMirror = null;
-        if (view == null) return;
-        view.close();
-        if (view.getParent() instanceof android.view.ViewGroup parent) parent.removeView(view);
-    }
+	private void stopInlineMirror() {
+		SplitMapPane.close();
+		InlineMirrorView view = inlineMirror;
+		inlineMirror = null;
+		if (view == null) return;
+		view.close();
+		if (view.getParent() instanceof android.view.ViewGroup parent) parent.removeView(view);
+	}
 
 	private FutureSupplier<OpenResult> openFromPhone(int destinationId,
 			BooleanSupplier stillCurrent) {
@@ -396,21 +394,26 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 				result.complete(OpenResult.CANCELLED);
 				return;
 			}
-            if (destinationId == R.id.dashboard_mirror_action) {
-                android.view.ViewGroup root = (android.view.ViewGroup) findViewById(R.id.main_activity);
-                if (root == null) { result.complete(OpenResult.NOT_READY); return; }
-                stopInlineMirror();
-                inlineMirror = new InlineMirrorView(root.getContext(), this::stopInlineMirror);
-                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams params =
-                        new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, 0);
-                params.leftToLeft = params.rightToRight = params.topToTop = params.bottomToBottom = 0;
-                root.addView(inlineMirror, params);
-                inlineMirror.setTranslationZ(100 * root.getResources().getDisplayMetrics().density);
-                inlineMirror.requestFocus();
-                result.complete(OpenResult.OPENED);
-                return;
-            }
-            stopInlineMirror();
+			if (destinationId == R.id.dashboard_split_map_action) {
+				stopInlineMirror();
+				result.complete(SplitMapPane.show(delegate) ? OpenResult.OPENED : OpenResult.NOT_READY);
+				return;
+			}
+			if (destinationId == R.id.dashboard_mirror_action) {
+				android.view.ViewGroup root = (android.view.ViewGroup) findViewById(R.id.main_activity);
+				if (root == null) { result.complete(OpenResult.NOT_READY); return; }
+				stopInlineMirror();
+				inlineMirror = new InlineMirrorView(root.getContext(), this::stopInlineMirror);
+				androidx.constraintlayout.widget.ConstraintLayout.LayoutParams params =
+						new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, 0);
+				params.leftToLeft = params.rightToRight = params.topToTop = params.bottomToBottom = 0;
+				root.addView(inlineMirror, params);
+				inlineMirror.setTranslationZ(100 * root.getResources().getDisplayMetrics().density);
+				inlineMirror.requestFocus();
+				result.complete(OpenResult.OPENED);
+				return;
+			}
+			stopInlineMirror();
 			delegate.showFragmentWhenReadyGuarded(destinationId, null, () ->
 					stillCurrent.getAsBoolean() && resumed && !destroyed &&
 							(createdDelegate == delegate)).onCompletion((opened, error) -> {
@@ -426,9 +429,9 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	private FutureSupplier<OpenResult> openFromPhone(OpenOnCarRequest request,
 			BooleanSupplier stillCurrent) {
-        FermataApplication.get().getHandler().post(() -> {
-            if (stillCurrent.getAsBoolean()) stopInlineMirror();
-        });
+		FermataApplication.get().getHandler().post(() -> {
+			if (stillCurrent.getAsBoolean()) stopInlineMirror();
+		});
 		return dispatchPhoneRequest(request, stillCurrent,
 				destinationId -> openFromPhone(destinationId, stillCurrent),
 				typed -> openWebFromPhone(typed, stillCurrent),
@@ -640,12 +643,14 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		return input;
 	}
 
-	boolean isVoiceInputEnabled() {
+	@Override
+	public boolean isVoiceInputEnabled() {
 		MainActivityDelegate delegate = createdDelegate;
 		return (delegate != null) && delegate.getPrefs().getVoiceControlEnabledPref();
 	}
 
-	void requestVoiceInput(EditText input) {
+	@Override
+	public void requestVoiceInput(EditText input) {
 		if ((input == null) || (input != activeInput)) return;
 		long generation = inputGeneration;
 		getActivityDelegate().onSuccess(activity ->
@@ -812,7 +817,8 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	 * restricted edit text's IME callback chain. That chain is not reliable for
 	 * every input variation, notably password fields.
 	 */
-	boolean submitTextInput(EditText input) {
+	@Override
+	public boolean submitTextInput(EditText input) {
 		if ((input == null) || (input != activeInput)) return false;
 		CarTextInputSession session = textInputSession;
 		if (session == null) return false;
@@ -823,10 +829,10 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public boolean onKeyUp(int keyCode, KeyEvent keyEvent) {
-        if (inlineMirror != null) {
-            if (keyCode == KEYCODE_BACK) { stopInlineMirror(); return true; }
-            return super.onKeyUp(keyCode, keyEvent);
-        }
+		if (inlineMirror != null) {
+			if (keyCode == KEYCODE_BACK) { stopInlineMirror(); return true; }
+			return super.onKeyUp(keyCode, keyEvent);
+		}
 		Log.i(keyEvent);
 		if ((keyboardOverlay != null) && keyboardOverlay.isShowing()) {
 			if (keyCode == KEYCODE_BACK) return true;
@@ -862,16 +868,16 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	@Override
 	@SuppressWarnings("deprecation")
 	public void onBackPressed() {
-        if (inlineMirror != null) { stopInlineMirror(); return; }
+		if (inlineMirror != null) { stopInlineMirror(); return; }
 		getActivityDelegate().onSuccess(MainActivityDelegate::onBackPressed);
 	}
 
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent keyEvent) {
-        if (inlineMirror != null) {
-            if (keyCode == KEYCODE_BACK) return true;
-            return super.onKeyDown(keyCode, keyEvent);
-        }
+		if (inlineMirror != null) {
+			if (keyCode == KEYCODE_BACK) return true;
+			return super.onKeyDown(keyCode, keyEvent);
+		}
 		Log.i(keyEvent);
 		if (projectedBackEventFilter.shouldSuppress(keyCode == KEYCODE_BACK,
 				keyEvent.getEventTime(), keyEvent.getDeviceId(), SystemClock.uptimeMillis())) return true;
@@ -969,36 +975,19 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		return (d != null) ? d.onKeyLongPress(keyCode, keyEvent, super::onKeyLongPress) :
 				super.onKeyLongPress(keyCode, keyEvent);
 	}
-private LocationManager motionLocationManager;
+
+	private LocationManager motionLocationManager;
 	private LocationListener motionLocationListener;
-	private MediaSessionCallback.Listener motionPlaybackListener;
-	private PreferenceStore.Listener motionPrefListener;
+	private Cancellable motionGuardTimer = Cancellable.CANCELED;
 	private boolean vehicleMoving;
 
 	private void startMotionGuard(MainActivityDelegate d) {
 		stopMotionGuard();
-		MediaSessionCallback cb = d.getMediaSessionCallback();
-		motionPlaybackListener = new MediaSessionCallback.Listener() {
-			@Override
-			public void onPlaybackSnapshotChanged(MediaSessionCallback callback,
-					PlaybackSnapshot previous, @NonNull PlaybackSnapshot current) {
-				enforceVideoInMotionPolicy(d);
-			}
-		};
-		cb.addBroadcastListener(motionPlaybackListener);
-
-		motionPrefListener = (store, prefs) -> {
-			if (prefs.contains(MainActivityPrefs.VIDEO_IN_MOTION)) {
-				enforceVideoInMotionPolicy(d);
-			}
-		};
-		d.getPrefs().addBroadcastListener(motionPrefListener);
-
 		if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
 				checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
 			try {
 				LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-				if (lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+				if ((lm != null) && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
 					motionLocationManager = lm;
 					motionLocationListener = new LocationListener() {
 						@Override
@@ -1013,21 +1002,21 @@ private LocationManager motionLocationManager;
 			} catch (Throwable ignored) {
 			}
 		}
+		scheduleMotionGuardCheck(d);
+	}
+
+	private void scheduleMotionGuardCheck(MainActivityDelegate d) {
 		enforceVideoInMotionPolicy(d);
+		motionGuardTimer = d.postDelayed(() -> {
+			if (resumed && !destroyed && (createdDelegate == d)) {
+				scheduleMotionGuardCheck(d);
+			}
+		}, 2000L);
 	}
 
 	private void stopMotionGuard() {
-		MainActivityDelegate d = createdDelegate;
-		if (d != null) {
-			if (motionPlaybackListener != null) {
-				d.getMediaSessionCallback().removeBroadcastListener(motionPlaybackListener);
-			}
-			if (motionPrefListener != null) {
-				d.getPrefs().removeBroadcastListener(motionPrefListener);
-			}
-		}
-		motionPlaybackListener = null;
-		motionPrefListener = null;
+		motionGuardTimer.cancel();
+		motionGuardTimer = Cancellable.CANCELED;
 		if ((motionLocationManager != null) && (motionLocationListener != null)) {
 			try {
 				motionLocationManager.removeUpdates(motionLocationListener);
@@ -1046,13 +1035,13 @@ private LocationManager motionLocationManager;
 				(checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED);
 		if (hasLocationPerm && !vehicleMoving) return;
 
-		MediaSessionCallback cb = d.getMediaSessionCallback();
-		MediaLib.PlayableItem item = cb.getCurrentItem();
-		if (cb.isPlaying() && (item != null) && item.isVideo()) {
-			cb.onPause();
+		MediaLib.PlayableItem item = d.getCurrentPlayable();
+		if (d.getMediaSessionCallback().isPlaying() && (item != null) && item.isVideo()) {
+			d.getMediaSessionCallback().onPause();
 			Toast.makeText(getContext(), "Hareket halinde TV/video izleme kapalı", Toast.LENGTH_SHORT).show();
 		}
 	}
+
 	private final class Cursor extends AppCompatImageView
 			implements View.OnClickListener, View.OnLongClickListener {
 		private final MainActivityDelegate activity;
