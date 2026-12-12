@@ -56,7 +56,7 @@ jobs:
       
         with:
         
-          packages: >-
+          packages: |
           
             platform-tools
             
