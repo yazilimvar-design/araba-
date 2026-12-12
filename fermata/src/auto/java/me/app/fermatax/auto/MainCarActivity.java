@@ -34,6 +34,11 @@ import android.view.inputmethod.EditorInfo;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.TextView.OnEditorActionListener;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -61,6 +66,11 @@ import me.aap.fermata.auto.OpenOnCarKind;
 import me.aap.fermata.auto.OpenOnCarRequest;
 import me.aap.fermata.auto.OpenOnCarRequestHandler;
 import me.aap.fermata.media.service.FermataMediaServiceConnection;
+import me.aap.fermata.media.lib.MediaLib;
+import me.aap.fermata.media.service.MediaSessionCallback;
+import me.aap.fermata.media.service.PlaybackSnapshot;
+import me.aap.fermata.ui.activity.MainActivityPrefs;
+import me.aap.utils.pref.PreferenceStore;
 import me.aap.fermata.ui.activity.FermataActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.AsyncOperationController.DiagnosticsObserver;
@@ -197,7 +207,10 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 			// Views can synchronously resolve the delegate while onActivityCreate inflates the layout.
 			delegate = completed(created);
 			created.onActivityCreate(state);
-			if (resumed) resumeDelegate(created);
+			if (resumed) {
+				resumeDelegate(created);
+				startMotionGuard(created);
+			}
 			if (finishRequested) created.onActivityFinish();
 			STARTUP.uiReady(generation);
 			promise.complete(created);
@@ -232,7 +245,10 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		DiagnosticsObserver.activity(DiagnosticsObserver.ActivityEvent.RESUMED, diagnosticsActivityId);
 		resumed = true;
 		MainActivityDelegate d = createdDelegate;
-		if (d != null) resumeDelegate(d);
+		if (d != null) {
+			resumeDelegate(d);
+			startMotionGuard(d);
+		}
 	}
 
 	@Override
@@ -252,8 +268,9 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public void onPause() {
-        // Phone consent may temporarily pause the car host. Keep the capture request
-        // alive; explicit exit, navigation and host destruction release it.
+		// Phone consent may temporarily pause the car host. Keep the capture request
+		// alive; explicit exit, navigation and host destruction release it.
+		stopMotionGuard();
 		stopInput();
 		AutomotiveNavigationController.get().unregister(phoneNavigator);
 		AutomotiveConnectionState.get().appVisibilityChanged(controlVisibilityOwner, false);
@@ -269,6 +286,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	@Override
 	@SuppressWarnings("unchecked")
 	public void onDestroy() {
+		stopMotionGuard();
 		stopInlineMirror();
 		stopInput();
 		AutomotiveNavigationController.get().unregister(phoneNavigator);
@@ -951,7 +969,90 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		return (d != null) ? d.onKeyLongPress(keyCode, keyEvent, super::onKeyLongPress) :
 				super.onKeyLongPress(keyCode, keyEvent);
 	}
+private LocationManager motionLocationManager;
+	private LocationListener motionLocationListener;
+	private MediaSessionCallback.Listener motionPlaybackListener;
+	private PreferenceStore.Listener motionPrefListener;
+	private boolean vehicleMoving;
 
+	private void startMotionGuard(MainActivityDelegate d) {
+		stopMotionGuard();
+		MediaSessionCallback cb = d.getMediaSessionCallback();
+		motionPlaybackListener = new MediaSessionCallback.Listener() {
+			@Override
+			public void onPlaybackSnapshotChanged(MediaSessionCallback callback,
+					PlaybackSnapshot previous, @NonNull PlaybackSnapshot current) {
+				enforceVideoInMotionPolicy(d);
+			}
+		};
+		cb.addBroadcastListener(motionPlaybackListener);
+
+		motionPrefListener = (store, prefs) -> {
+			if (prefs.contains(MainActivityPrefs.VIDEO_IN_MOTION)) {
+				enforceVideoInMotionPolicy(d);
+			}
+		};
+		d.getPrefs().addBroadcastListener(motionPrefListener);
+
+		if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+				checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+			try {
+				LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+				if (lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+					motionLocationManager = lm;
+					motionLocationListener = new LocationListener() {
+						@Override
+						public void onLocationChanged(@NonNull Location location) {
+							vehicleMoving = location.hasSpeed() && (location.getSpeed() > 1.5f);
+							enforceVideoInMotionPolicy(d);
+						}
+					};
+					lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f,
+							motionLocationListener);
+				}
+			} catch (Throwable ignored) {
+			}
+		}
+		enforceVideoInMotionPolicy(d);
+	}
+
+	private void stopMotionGuard() {
+		MainActivityDelegate d = createdDelegate;
+		if (d != null) {
+			if (motionPlaybackListener != null) {
+				d.getMediaSessionCallback().removeBroadcastListener(motionPlaybackListener);
+			}
+			if (motionPrefListener != null) {
+				d.getPrefs().removeBroadcastListener(motionPrefListener);
+			}
+		}
+		motionPlaybackListener = null;
+		motionPrefListener = null;
+		if ((motionLocationManager != null) && (motionLocationListener != null)) {
+			try {
+				motionLocationManager.removeUpdates(motionLocationListener);
+			} catch (Throwable ignored) {
+			}
+		}
+		motionLocationManager = null;
+		motionLocationListener = null;
+		vehicleMoving = false;
+	}
+
+	private void enforceVideoInMotionPolicy(MainActivityDelegate d) {
+		if (d.getPrefs().getVideoInMotionPref()) return;
+		boolean hasLocationPerm =
+				(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) ||
+				(checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED);
+		if (hasLocationPerm && !vehicleMoving) return;
+
+		MediaSessionCallback cb = d.getMediaSessionCallback();
+		MediaLib.PlayableItem item = cb.getCurrentItem();
+		if (cb.isPlaying() && (item != null) && item.isVideo()) {
+			cb.onPause();
+			Toast.makeText(getContext(), "Hareket halinde TV/video izleme kapalı", Toast.LENGTH_SHORT).show();
+		}
+	}
 	private final class Cursor extends AppCompatImageView
 			implements View.OnClickListener, View.OnLongClickListener {
 		private final MainActivityDelegate activity;
