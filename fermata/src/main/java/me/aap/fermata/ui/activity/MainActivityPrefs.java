@@ -239,7 +239,13 @@ public interface MainActivityPrefs
 	default boolean getLandscapeVideoPref() {
 		return getBooleanPref(LANDSCAPE_VIDEO);
 	}
+    default boolean getLandscapeVideoPref() {
+		return getBooleanPref(LANDSCAPE_VIDEO);
+	}
 
+	default boolean getVideoInMotionPref() {
+		return getBooleanPref(VIDEO_IN_MOTION);
+	}
 	default boolean getChangeBrightnessPref() {
 		return getBooleanPref(CHANGE_BRIGHTNESS);
 	}
