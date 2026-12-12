@@ -83,7 +83,7 @@ public interface MainActivityPrefs
 	Pref<BooleanSupplier> INITIAL_SETUP_COMPLETED =
 			Pref.b("INITIAL_SETUP_COMPLETED", false);
 	Pref<IntSupplier> INITIAL_SETUP_VERSION = Pref.i("INITIAL_SETUP_VERSION", 0);
-    Pref<BooleanSupplier> VIDEO_IN_MOTION = Pref.b("VIDEO_IN_MOTION", false);
+	Pref<BooleanSupplier> VIDEO_IN_MOTION = Pref.b("VIDEO_IN_MOTION", false);
 	Pref<IntSupplier> THEME_AA = Pref.i("THEME_AA", THEME_DARK);
 	Pref<BooleanSupplier> HIDE_BARS_AA = AUTO ? Pref.b("HIDE_BARS_AA", false) : null;
 	Pref<BooleanSupplier> FULLSCREEN_AA = AUTO ? Pref.b("FULLSCREEN_AA", false) : null;
@@ -239,13 +239,11 @@ public interface MainActivityPrefs
 	default boolean getLandscapeVideoPref() {
 		return getBooleanPref(LANDSCAPE_VIDEO);
 	}
-    default boolean getLandscapeVideoPref() {
-		return getBooleanPref(LANDSCAPE_VIDEO);
-	}
 
 	default boolean getVideoInMotionPref() {
 		return getBooleanPref(VIDEO_IN_MOTION);
 	}
+
 	default boolean getChangeBrightnessPref() {
 		return getBooleanPref(CHANGE_BRIGHTNESS);
 	}
@@ -255,8 +253,8 @@ public interface MainActivityPrefs
 	}
 
 	default boolean getVoiceControlEnabledPref() {
-        // The minimal Mola build does not request microphone access.
-        return false;
+		// The minimal Mola build does not request microphone access.
+		return false;
 	}
 
 	default boolean getVoiceControlFBPref() {
@@ -351,11 +349,11 @@ public interface MainActivityPrefs
 		ZH_TW(Locale.TRADITIONAL_CHINESE),
 		KO,
 		FR(Locale.FRENCH),
-    RO,
+		RO,
 		AR,
 		ES,
 		KM,
-    ;
+		;
 
 		private static final List<Lang> values = List.of(values());
 		private static final Map<String, Lang> nameToValue = new HashMap<>();
