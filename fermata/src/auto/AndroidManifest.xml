@@ -60,7 +60,11 @@
             android:icon="@drawable/media_service_icon"
 			android:label="@string/media_service_name"
 			tools:ignore="ExportedService">
-            <!-- Explicit MediaBrowser connections retain playback without a second AA tile. -->
+            <!-- Boreal: Android Auto lists media apps through this filter (the published Mola does the
+                 same); without it Boreal stayed missing from the car launcher on a real phone. -->
+			<intent-filter>
+				<action android:name="android.media.browse.MediaBrowserService" />
+			</intent-filter>
 			<intent-filter>
 				<action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
 			</intent-filter>

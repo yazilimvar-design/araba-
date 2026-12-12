@@ -36,6 +36,9 @@
   picture is off until the phone consent, and `drive/PhoneInputPolicy` blocks it unless a car
   screen is watched, uncovered and parked; never loosen this. This deliberately replaces the
   "no installer spoofing / no touch injection" rule in `MASTER_CONTEXT.md` for Boreal.
+- Android Auto listing: `AutoFermataMediaService` carries the MediaBrowserService filter like the published
+  Mola (3.0 had removed it; on the owner's phone Android Auto knew Boreal but did not list it).
+  Unverified on the car whether this is enough.
 - Games (`games/`, `values*/games_strings.xml`): native offline games. In a car they and video are
   blocked while `drive/MotionTracker` is confident the car moves (video above 20 km/h, games above
   3; weak or no GPS keeps the last confident state, initially standing; reopens after 15 s
