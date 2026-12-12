@@ -263,7 +263,7 @@ public final class DiagnosticRecorder implements AutoCloseable {
 		StoreCommand command;
 		producerBarrier.writeLock().lock();
 		try {
-			command = StoreCommand.create(type, sequence.get(), destination);
+			command = StoreCommand.create(type, sequence.get() + 1L, destination);
 			if (type == CommandType.CLEAR) breadcrumbs.clear();
 			commands.add(command);
 			queue.wake();
