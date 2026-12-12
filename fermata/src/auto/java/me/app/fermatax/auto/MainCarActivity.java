@@ -85,7 +85,7 @@ import me.aap.utils.ui.view.TextChangedListener;
 /**
  * @author Andrey Pavlenko
  */
-public class MainCarActivity extends CarActivity implements FermataActivity, CarKeyboardHost {
+public class MainCarActivity extends CarActivity implements FermataActivity {
 	private static final DirectAppStartupCoordinator<FermataMediaServiceConnection> STARTUP =
 			new DirectAppStartupCoordinator<>(FermataMediaServiceConnection::isConnected,
 					FermataMediaServiceConnection::disconnect);
@@ -373,7 +373,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 	}
 
 	private void stopInlineMirror() {
-		SplitMapPane.close();
 		InlineMirrorView view = inlineMirror;
 		inlineMirror = null;
 		if (view == null) return;
@@ -391,11 +390,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 			if (!stillCurrent.getAsBoolean() || !resumed || destroyed ||
 					(createdDelegate != delegate)) {
 				result.complete(OpenResult.CANCELLED);
-				return;
-			}
-			if (destinationId == R.id.dashboard_split_map_action) {
-				stopInlineMirror();
-				result.complete(SplitMapPane.show(delegate) ? OpenResult.OPENED : OpenResult.NOT_READY);
 				return;
 			}
 			if (destinationId == R.id.dashboard_mirror_action) {
@@ -618,7 +612,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 		return c();
 	}
 
-	@Override
 	public EditText startInput(TextWatcher w) {
 		cancelTextInputSession();
 		inputGeneration++;
@@ -630,7 +623,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 		return editText;
 	}
 
-	@Override
 	public EditText startInput(EditText target, boolean submitOnEnter, TextWatcher w) {
 		cancelTextInputSession();
 		if (!(target instanceof CarEditText input)) {
@@ -816,7 +808,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 	 * restricted edit text's IME callback chain. That chain is not reliable for
 	 * every input variation, notably password fields.
 	 */
-	@Override
 	public boolean submitTextInput(EditText input) {
 		if ((input == null) || (input != activeInput)) return false;
 		CarTextInputSession session = textInputSession;
