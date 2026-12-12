@@ -7,10 +7,12 @@ import org.junit.Test;
 
 public class DashboardGridPolicyTest {
 	@Test
-	public void wideRowsFitThreeFeaturedCardsOrFiveShortcuts() {
-		int spans = DashboardGridPolicy.gridSpans(3);
-		assertEquals(spans, 3 * DashboardGridPolicy.itemSpan(true, false, spans));
-		assertEquals(spans, 5 * DashboardGridPolicy.itemSpan(false, false, spans));
+	public void phoneHasTwoColumnsAndCarFourOfEqualTiles() {
+		for (int columns : new int[]{2, 4}) {
+			int spans = DashboardGridPolicy.gridSpans(columns);
+			assertEquals(columns, spans);
+			assertEquals(spans, columns * DashboardGridPolicy.itemSpan(false, false, spans));
+		}
 	}
 
 	@Test

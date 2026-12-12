@@ -9,17 +9,17 @@ import org.junit.Test;
 public class DashboardFragmentTest {
 	@Test
 	public void spanCountAdaptsToAvailableWidth() {
-		assertEquals(1, DashboardFragment.getSpanCountForWidthDp(400));
-		assertEquals(2, DashboardFragment.getSpanCountForWidthDp(600));
-		assertEquals(3, DashboardFragment.getSpanCountForWidthDp(726));
-		assertEquals(3, DashboardFragment.getSpanCountForWidthDp(1000));
-		assertEquals(3, DashboardFragment.getSpanCountForWidthDp(1400));
+		assertEquals(2, DashboardFragment.getSpanCountForWidthDp(360));
+		assertEquals(2, DashboardFragment.getSpanCountForWidthDp(599));
+		assertEquals(4, DashboardFragment.getSpanCountForWidthDp(600));
+		assertEquals(4, DashboardFragment.getSpanCountForWidthDp(726));
+		assertEquals(4, DashboardFragment.getSpanCountForWidthDp(1400));
 	}
 
 	@Test
 	public void spanCountUsesProjectedDisplayWidthInsteadOfPhoneDensity() {
-		assertEquals(3, DashboardFragment.getSpanCount(726, 800, 800, 2F));
-		assertEquals(3, DashboardFragment.getSpanCount(1000, 1100, 1100, 3F));
+		assertEquals(4, DashboardFragment.getSpanCount(726, 800, 800, 2F));
+		assertEquals(4, DashboardFragment.getSpanCount(1000, 1100, 1100, 3F));
 	}
 
 	@Test
@@ -31,8 +31,8 @@ public class DashboardFragmentTest {
 	@Test
 	public void fullWidthRecoversAfterTransientSplitLayout() {
 		int fullWidthDp = 800;
-		assertEquals(1, DashboardFragment.getSpanCount(360, 800, fullWidthDp, 2F));
-		assertEquals(3, DashboardFragment.getSpanCount(726, 800, fullWidthDp, 2F));
+		assertEquals(2, DashboardFragment.getSpanCount(360, 800, fullWidthDp, 2F));
+		assertEquals(4, DashboardFragment.getSpanCount(726, 800, fullWidthDp, 2F));
 	}
 
 	@Test
@@ -44,8 +44,8 @@ public class DashboardFragmentTest {
 
 	@Test
 	public void spanCountFallsBackToDisplayDensityWithoutRootMetrics() {
-		assertEquals(3, DashboardFragment.getSpanCount(1452, 0, 0, 2F));
-		assertEquals(3, DashboardFragment.getSpanCount(2000, 0, 0, 2F));
+		assertEquals(4, DashboardFragment.getSpanCount(1452, 0, 0, 2F));
+		assertEquals(4, DashboardFragment.getSpanCount(2000, 0, 0, 2F));
 	}
 
 	@Test

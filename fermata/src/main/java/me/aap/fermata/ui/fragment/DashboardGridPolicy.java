@@ -1,17 +1,16 @@
 package me.aap.fermata.ui.fragment;
 
-/** Three featured cards and five compact shortcuts share a row on wide screens. */
+/** Big home tiles: two columns on a phone, four on a car or tablet screen. */
 final class DashboardGridPolicy {
 	private DashboardGridPolicy() {
 	}
 
 	static int gridSpans(int columns) {
-		return columns >= 3 ? 15 : Math.max(1, columns);
+		return Math.max(1, columns);
 	}
 
+	/** Tiles take one column; shelves and the playback panel take the whole row. */
 	static int itemSpan(boolean featured, boolean wide, int spans) {
-		if (wide) return spans;
-		if (spans == 15) return featured ? 5 : 3;
-		return 1;
+		return wide ? spans : 1;
 	}
 }

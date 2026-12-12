@@ -32,6 +32,9 @@ final class DashboardModelBuilder {
 		DashboardCard visibleSmartTop = smartTopVisible ? smartTopCard : null;
 		DashboardItems.Item settings = null;
 		DashboardItems.Item equalizer = null;
+		DashboardItems.Item games = null;
+		List<DashboardCard> top = new ArrayList<>();
+		List<DashboardCard> rest = new ArrayList<>();
 		for (DashboardItems.Item item : DashboardItems.getDashboardItems(ctx, store)) {
 			// Settings and the Equalizer next to it always close the row of apps, after the
 			// user's own web shortcuts.
@@ -43,12 +46,24 @@ final class DashboardModelBuilder {
 				equalizer = item;
 				continue;
 			}
+			if (DashboardItems.GAMES.equals(item.name)) {
+				games = item;
+				continue;
+			}
 			if (shouldSuppressRecent(visibleSmartTop != null, item.id)) continue;
 			if ((visibleSmartTop != null) && (visibleSmartTop.targetId == item.id)) continue;
 			DashboardCard card = DashboardCard.item(item);
 			if (automotive && (item.addonInfo != null)) card = card.withTitle(emphasizeAddonTitle(card.title));
-			cards.add(card);
+			// TV and YouTube lead, then the services; the rest keeps the user's own order.
+			(isLeading(item) ? top : rest).add(card);
 		}
+		cards.addAll(top);
+		for (HomeLaunchers.Launcher launcher : HomeLaunchers.services(ctx)) {
+			cards.add(DashboardCard.launcher(launcher));
+		}
+		if (games != null) cards.add(DashboardCard.item(games));
+		cards.add(DashboardCard.launcher(HomeLaunchers.child(ctx)));
+		cards.addAll(rest);
 		for (DashboardItems.Item item : DashboardItems.getWebShortcutItems(ctx, store)) {
 			cards.add(DashboardCard.item(item));
 		}
@@ -61,6 +76,12 @@ final class DashboardModelBuilder {
 		cards.add(DashboardCard.favoritesShelf(ctx));
 		cards.add(DashboardCard.recentShelf(ctx));
 		if (visibleSmartTop != null) cards.add(visibleSmartTop);
+	}
+
+	private static boolean isLeading(DashboardItems.Item item) {
+		if (item.addonInfo == null) return false;
+		AddonUiMetadata.Role role = AddonUiMetadata.role(item.addonInfo);
+		return (role == AddonUiMetadata.Role.TV) || (role == AddonUiMetadata.Role.YOUTUBE);
 	}
 
 	List<DashboardItems.Item> getDashboardItems(List<DashboardCard> cards) {

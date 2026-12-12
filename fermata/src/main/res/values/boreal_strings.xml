@@ -151,4 +151,11 @@
     <string name="spotify_web_note">Spotify on the web needs Premium and a browser Spotify accepts. If nothing plays, open Spotify on the phone or in Android Auto.</string>
     <string name="spotify_auto_tile">Spotify in Android Auto</string>
     <string name="spotify_auto_body">Android Auto lists Spotify by itself. Install the official Spotify app on the phone, sign in there, then look for Spotify in the Android Auto app list on the car screen. Boreal does not play Spotify.</string>
+    <string name="boreal_lock_chip">TV closes above %1$d km/h</string>
+    <string name="boreal_chip_in_car">In the car</string>
+    <string name="boreal_tile_movies">Films and series</string>
+    <string name="boreal_tile_music">Music</string>
+    <string name="boreal_tile_routes">Directions</string>
+    <string name="boreal_tile_routes_sub">Home, work, saved places</string>
+    <string name="boreal_tile_child_sub">Tales and quiz</string>
 </resources>

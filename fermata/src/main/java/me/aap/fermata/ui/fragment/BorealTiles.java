@@ -3,6 +3,9 @@ package me.aap.fermata.ui.fragment;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -60,6 +63,119 @@ final class BorealTiles {
 		if (destination == R.id.dashboard_equalizer_action) return R.drawable.boreal_ic_equalizer;
 		if (destination == R.id.dashboard_add_web_shortcut_action) return R.drawable.boreal_ic_add;
 		return fallback;
+	}
+
+	/** The palette key of a home card, by destination and add-on role. */
+	static String paletteKey(int destination, @Nullable AddonUiMetadata.Role role) {
+		if (role == AddonUiMetadata.Role.TV) return TilePalette.TV;
+		if (role == AddonUiMetadata.Role.YOUTUBE) return TilePalette.YOUTUBE;
+		if (role == AddonUiMetadata.Role.RADIO) return TilePalette.KID;
+		if (role == AddonUiMetadata.Role.WEB) return TilePalette.BLUE;
+		if (destination == R.id.games_fragment) return TilePalette.GAMES;
+		if (destination == R.id.settings_fragment) return TilePalette.SETTINGS;
+		if (destination == R.id.dashboard_equalizer_action) return TilePalette.SETTINGS;
+		if (destination == R.id.dashboard_mirror_action) return TilePalette.BLUE;
+		if (destination == R.id.dashboard_custom_web_action) return TilePalette.ROUTE;
+		if (destination == R.id.folders_fragment) return TilePalette.GAMES;
+		return TilePalette.CEDAR;
+	}
+
+	/** A vivid gradient tile with a faint circle, a gold ring for focus and a ripple. */
+	static Drawable accentTile(Context context, String key) {
+		int[] colors = TilePalette.of(key);
+		float radius = dp(context, 24);
+		StateListDrawable states = new StateListDrawable();
+		states.addState(new int[]{android.R.attr.state_focused},
+				new TileArt(colors, radius, dp(context, 4)));
+		states.addState(new int[]{android.R.attr.state_selected},
+				new TileArt(colors, radius, dp(context, 4)));
+		states.addState(new int[0], new TileArt(colors, radius, 0));
+		GradientDrawable mask = new GradientDrawable();
+		mask.setColor(0xFFFFFFFF);
+		mask.setCornerRadius(radius);
+		return new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), states, mask);
+	}
+
+	/** The translucent square behind a tile icon. */
+	static Drawable iconChip(Context context) {
+		GradientDrawable shape = new GradientDrawable();
+		shape.setColor(0x33FFFFFF);
+		shape.setCornerRadius(dp(context, 16));
+		return shape;
+	}
+
+	/** Gold text colour that stays readable on the current (dark or light) theme. */
+	static int goldText(Context context) {
+		int text = MediaHubStyle.color(context, android.R.attr.textColorPrimary, 0xFFEDF5EF);
+		boolean darkTheme = ((text >> 16 & 0xFF) + (text >> 8 & 0xFF) + (text & 0xFF)) > 3 * 128;
+		return darkTheme ? GOLD : 0xFF6B4A00;
+	}
+
+	/** Green text colour of the status chip, readable on the current theme. */
+	static int statusText(Context context) {
+		int text = MediaHubStyle.color(context, android.R.attr.textColorPrimary, 0xFFEDF5EF);
+		boolean darkTheme = ((text >> 16 & 0xFF) + (text >> 8 & 0xFF) + (text & 0xFF)) > 3 * 128;
+		return darkTheme ? 0xFF8FE0B5 : 0xFF14543A;
+	}
+
+	private static final class TileArt extends Drawable {
+		private final int[] colors;
+		private final float radius;
+		private final float ring;
+		private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+		private final Paint bubble = new Paint(Paint.ANTI_ALIAS_FLAG);
+		private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+		private final Path clip = new Path();
+		private final RectF rect = new RectF();
+
+		TileArt(int[] colors, float radius, float ring) {
+			this.colors = colors;
+			this.radius = radius;
+			this.ring = ring;
+			bubble.setColor((TilePalette.BUBBLE_PERCENT * 255 / 100) << 24 | 0xFFFFFF);
+			stroke.setStyle(Paint.Style.STROKE);
+			stroke.setColor(GOLD);
+			stroke.setStrokeWidth(ring);
+		}
+
+		@Override
+		protected void onBoundsChange(@NonNull Rect b) {
+			fill.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, colors[0],
+					colors[1], Shader.TileMode.CLAMP));
+			rect.set(b);
+			clip.rewind();
+			clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+		}
+
+		@Override
+		public void draw(@NonNull Canvas canvas) {
+			Rect b = getBounds();
+			canvas.drawRoundRect(rect, radius, radius, fill);
+			int save = canvas.save();
+			canvas.clipPath(clip);
+			canvas.drawCircle(b.left + b.width() * .85F, b.bottom, b.width() * .36F, bubble);
+			canvas.restoreToCount(save);
+			if (ring > 0) {
+				float half = ring / 2;
+				canvas.drawRoundRect(rect.left + half, rect.top + half, rect.right - half,
+						rect.bottom - half, radius - half, radius - half, stroke);
+			}
+		}
+
+		@Override
+		public void setAlpha(int alpha) {
+			fill.setAlpha(alpha);
+		}
+
+		@Override
+		public void setColorFilter(@Nullable ColorFilter filter) {
+			fill.setColorFilter(filter);
+		}
+
+		@Override
+		public int getOpacity() {
+			return PixelFormat.TRANSLUCENT;
+		}
 	}
 
 	static Drawable hero(Context context) {
