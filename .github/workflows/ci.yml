@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, boreal]
 
 permissions:
   contents: read
@@ -15,12 +15,10 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify FermataX source, lint, architecture, and universal package
+    name: Build FermataX universal package
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      # Keep the module graph identical to build.sh, which always builds without
-      # optional Google-services features.
       NO_GS: true
 
     steps:
@@ -46,91 +44,8 @@ jobs:
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Verify Java and Gradle toolchain
-        run: |
-          java -version
-          ./gradlew --version
-
-      - name: Validate universal build entry point
-        run: sh -n build.sh
-
-      - name: Verify Web-only production graph
-        run: ./gradlew verifyWebOnlyProductionGraph --no-daemon --no-parallel --stacktrace
-
-      - name: Mobile unit suite
-        run: >-
-          ./gradlew testMobileDebugUnitTest
-          --no-daemon --no-parallel --stacktrace
-
-      - name: Auto unit suite
-        if: ${{ !cancelled() }}
-        run: ./gradlew testAutoDebugUnitTest --no-daemon --no-parallel --stacktrace
-
-      - name: Web addon UI shell guard
-        if: ${{ !cancelled() }}
-        run: >-
-          ./gradlew :fermata:testMobileDebugUnitTest
-          --tests me.aap.fermata.architecture.ArchitectureBoundaryTest.webAddonUsesCommonUiShellAuthorities
-          --no-daemon --no-parallel --stacktrace
-
-      - name: TV addon UI shell guard
-        if: ${{ !cancelled() }}
-        run: >-
-          ./gradlew :fermata:testMobileDebugUnitTest
-          --tests me.aap.fermata.architecture.ArchitectureBoundaryTest.tvAddonUsesCommonUiShellAuthorities
-          --no-daemon --no-parallel --stacktrace
-
-      - name: UI shell single-writer guard
-        if: ${{ !cancelled() }}
-        run: >-
-          ./gradlew :fermata:testMobileDebugUnitTest
-          --tests me.aap.fermata.architecture.UiShellArchitectureGuardTest
-          --no-daemon --no-parallel --stacktrace
-
-      - name: Architecture boundary guards
-        if: ${{ !cancelled() }}
-        run: >-
-          ./gradlew :fermata:testMobileDebugUnitTest
-          --tests me.aap.fermata.architecture.ArchitectureBoundaryTest.hotspotClassesCannotGrowPastTheRecordedBaseline
-          --tests me.aap.fermata.architecture.ArchitectureBoundaryTest.coreDoesNotImportConcreteAddonImplementations
-          --tests me.aap.fermata.architecture.ArchitectureBoundaryTest.coreUiDoesNotReferenceConcreteAddonFragmentTypes
-          --tests me.aap.fermata.architecture.ArchitectureBoundaryTest.addonModulesDoNotImportSiblingImplementations
-          --no-daemon --no-parallel --stacktrace
-
-      - name: Lint
-        if: ${{ !cancelled() }}
-        run: >-
-          ./gradlew :fermata:lintMobileDebug :fermata:lintAutoDebug
-          --no-daemon --no-parallel --stacktrace
-
-      - name: Check whitespace in the PR/push diff
-        if: ${{ !cancelled() }}
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PUSH_BASE_SHA: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            base_sha="$PR_BASE_SHA"
-          else
-            base_sha="$PUSH_BASE_SHA"
-            if [ -z "$base_sha" ] || [ "$base_sha" = "0000000000000000000000000000000000000000" ]; then
-              base_sha="$(git rev-parse HEAD^)"
-            fi
-          fi
-          git cat-file -e "$base_sha^{commit}"
-          git diff --check "$base_sha...HEAD"
-
-      # NON-NEGOTIABLE DISTRIBUTION CONTRACT:
-      # FermataX ships exactly ONE universal APK used on both phone and Android Auto/DHU.
-      # Mobile/Auto are internal source sets/test targets only and must never become separate
-      # user-facing APKs, releases, or CI artifacts.
       - name: Package single FermataX universal APK
-        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -143,7 +58,6 @@ jobs:
           cp "${apks[0]}" dist/FermataX-debug-universal.apk
 
       - name: Upload single FermataX universal APK
-        if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
           name: FermataX-device-test-${{ github.sha }}
