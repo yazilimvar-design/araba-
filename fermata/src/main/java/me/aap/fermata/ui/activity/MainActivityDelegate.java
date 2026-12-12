@@ -19,6 +19,8 @@ import static me.aap.fermata.ui.activity.MainActivityPrefs.CLOCK_POS;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.LOCALE;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.VOICE_CONTROL_SUBST;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.VOICE_CONTROl_ENABLED;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.LOCALE;
+import static me.aap.fermata.ui.activity.MainActivityPrefs.VIDEO_IN_MOTION;
 import static me.aap.fermata.ui.activity.MainActivityPrefs.VOICE_CONTROl_FB;
 import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.async.Completed.completedVoid;
@@ -829,7 +831,10 @@ public class MainActivityDelegate extends ActivityDelegate
 	public boolean isVideoMode() {
 		return videoMode;
 	}
-
+    
+	public boolean isVideoInMotionAllowed() {
+		return getPrefs().getBooleanPref(VIDEO_IN_MOTION);
+	}
 	public FutureSupplier<?> setContentLoading(FutureSupplier<?> contentLoading) {
 		return setContentLoading(this, AsyncOperationController.OperationType.LEGACY,
 				contentLoading);
@@ -1351,6 +1356,9 @@ public class MainActivityDelegate extends ActivityDelegate
 		} else if (prefs.contains(LOCALE)) {
 			if (AUTO && isCarActivityNotMirror()) refreshLocale();
 			else recreate();
+		} else if (prefs.contains(VIDEO_IN_MOTION)) {
+			if (isVideoMode()) keepScreenOn(true);
+			fireBroadcastEvent(FRAGMENT_CONTENT_CHANGED);
 		}
 	}
 
