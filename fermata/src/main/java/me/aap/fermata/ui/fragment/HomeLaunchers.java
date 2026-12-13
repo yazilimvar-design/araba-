@@ -46,9 +46,9 @@ final class HomeLaunchers {
 	private HomeLaunchers() {
 	}
 
-	/** Netflix, Prime Video, YouTube Music, Spotify and directions, in home order. */
+	/** Netflix, Prime Video, YouTube Music and Spotify, in home order. */
 	static List<Launcher> services(Context ctx) {
-		List<Launcher> list = new ArrayList<>(5);
+		List<Launcher> list = new ArrayList<>(4);
 		String movies = ctx.getString(R.string.boreal_tile_movies);
 		String music = ctx.getString(R.string.boreal_tile_music);
 		StreamingServices.Service netflix = StreamingServices.ALL.get(0);
@@ -63,10 +63,13 @@ final class HomeLaunchers {
 				R.drawable.boreal_ic_music, ytMusic));
 		list.add(new Launcher(Kind.SERVICE, TilePalette.SPOTIFY, spotify.name, music,
 				R.drawable.boreal_ic_music, spotify));
-		list.add(new Launcher(Kind.ROUTES, TilePalette.ROUTE,
-				ctx.getString(R.string.boreal_tile_routes),
-				ctx.getString(R.string.boreal_tile_routes_sub), R.drawable.boreal_ic_route, null));
 		return list;
+	}
+
+	/** Not on the home screen any more (Android Auto's own maps shows in the car); kept to restore. */
+	static Launcher routes(Context ctx) {
+		return new Launcher(Kind.ROUTES, TilePalette.ROUTE, ctx.getString(R.string.boreal_tile_routes),
+				ctx.getString(R.string.boreal_tile_routes_sub), R.drawable.boreal_ic_route, null);
 	}
 
 	static Launcher child(Context ctx) {

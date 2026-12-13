@@ -37,6 +37,23 @@ public class DashboardRuntimeRegressionContractTest {
 		assertFalse(dashboard.contains("recentPanel, recentTitle, List.of(recentItems[0]));"));
 	}
 
+	@Test
+	public void plainHomeHidesGamesChildPlacesToolsAndRoutes() throws Exception {
+		String builder = source(
+				"fermata/src/main/java/me/aap/fermata/ui/fragment/DashboardModelBuilder.java");
+		assertTrue(builder.contains("DashboardItems.GAMES.equals(item.name)) continue;"));
+		assertFalse(builder.contains("HomeLaunchers.child("));
+		assertFalse(builder.contains("dashboard_places_shelf"));
+		assertFalse(builder.contains("dashboard_tools_shelf"));
+		assertFalse(builder.contains("dashboard_music_shelf"));
+		assertTrue(builder.contains("dashboard_movies_shelf"));
+		String launchers = source(
+				"fermata/src/main/java/me/aap/fermata/ui/fragment/HomeLaunchers.java");
+		assertTrue(launchers.contains("static List<Launcher> services(Context ctx) {"));
+		assertFalse(launchers.substring(launchers.indexOf("services(Context"),
+				launchers.indexOf("static Launcher routes")).contains("Kind.ROUTES"));
+	}
+
 	private static String source(String relativePath) throws Exception {
 		return new String(Files.readAllBytes(repositoryRoot().resolve(relativePath)),
 				StandardCharsets.UTF_8);

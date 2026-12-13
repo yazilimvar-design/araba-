@@ -199,21 +199,15 @@ def main():
     tap(wait_for('setup-close', ident='setup_close'))
 
     wait_for('home-again', ident='boreal_setup')
-    tap(wait_for('games-tile', text=labels('games_strings.xml', 'games_title'), scroll=True))
-    names = ('games_merge', 'games_memory', 'games_xox', 'games_snake')
-    wait_for('games-menu', text=labels('games_strings.xml', names[0]))
-    shot('04-games')
-    alive('games menu')
-    for key in names:
-        tap(wait_for(key, text=labels('games_strings.xml', key), scroll=True))
-        time.sleep(2)
-        shot(f'05-{key}')
-        alive(key)
-        adb('shell', 'input', 'keyevent', 'BACK')
-        time.sleep(2)
-        wait_for(f'back-from-{key}', text=labels('games_strings.xml', names[0]))
+    # Plain home: the games and child mode tiles are hidden (their code stays, not reachable from home).
+    wait_for('movies-tile-home', text={'Netflix'}, scroll=True)
+    tree = nodes()
+    gone = labels('games_strings.xml', 'games_title') | labels('boreal_strings.xml', 'child_mode')
+    assert find(tree, text=gone) is None, 'a hidden home tile (games or child mode) is shown'
+    shot('04-plain-home')
+    alive('plain home')
 
-    # Back home from the games menu, then open an official service (no app here: browser).
+    # Restart, then open an official service (no app here: browser).
     adb('shell', 'am', 'force-stop', PKG)
     launch()
     wait_for('music-tile', text={'Spotify'}, scroll=True)
