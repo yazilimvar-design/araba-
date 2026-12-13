@@ -201,6 +201,7 @@ def main():
     wait_for('home-again', ident='boreal_setup')
     # Plain home: the games and child mode tiles are hidden (their code stays, not reachable from home).
     wait_for('movies-tile-home', text={'Netflix'}, scroll=True)
+    wait_for('harita-tile', text=labels('boreal_strings.xml', 'boreal_tile_map'), scroll=True)
     tree = nodes()
     gone = labels('games_strings.xml', 'games_title') | labels('boreal_strings.xml', 'child_mode')
     assert find(tree, text=gone) is None, 'a hidden home tile (games or child mode) is shown'

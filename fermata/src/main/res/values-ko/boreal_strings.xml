@@ -157,5 +157,7 @@
     <string name="boreal_tile_music">Music</string>
     <string name="boreal_tile_routes">Directions</string>
     <string name="boreal_tile_routes_sub">Home, work, saved places</string>
+    <string name="boreal_tile_map">Map</string>
+    <string name="boreal_tile_map_sub">Open the maps app</string>
     <string name="boreal_tile_child_sub">Tales and quiz</string>
 </resources>

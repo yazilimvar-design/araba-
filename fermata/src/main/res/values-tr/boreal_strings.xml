@@ -157,5 +157,7 @@
     <string name="boreal_tile_music">Müzik</string>
     <string name="boreal_tile_routes">Yol tarifi</string>
     <string name="boreal_tile_routes_sub">Ev, iş, kayıtlı yerler</string>
+    <string name="boreal_tile_map">Harita</string>
+    <string name="boreal_tile_map_sub">Haritayı aç</string>
     <string name="boreal_tile_child_sub">Masal ve bilgi yarışması</string>
 </resources>

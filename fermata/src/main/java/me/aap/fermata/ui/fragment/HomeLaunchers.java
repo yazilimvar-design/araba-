@@ -17,7 +17,7 @@ import me.aap.fermata.R;
 final class HomeLaunchers {
 	static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
 
-	enum Kind {SERVICE, ROUTES, CHILD}
+	enum Kind {SERVICE, ROUTES, CHILD, MAP}
 
 	static final class Launcher {
 		final Kind kind;
@@ -64,6 +64,12 @@ final class HomeLaunchers {
 		list.add(new Launcher(Kind.SERVICE, TilePalette.SPOTIFY, spotify.name, music,
 				R.drawable.boreal_ic_music, spotify));
 		return list;
+	}
+
+	/** The Harita tile: opens the maps app (Android Auto's map in the car) through CarIntents. */
+	static Launcher map(Context ctx) {
+		return new Launcher(Kind.MAP, TilePalette.ROUTE, ctx.getString(R.string.boreal_tile_map),
+				ctx.getString(R.string.boreal_tile_map_sub), R.drawable.boreal_ic_route, null);
 	}
 
 	/** Not on the home screen any more (Android Auto's own maps shows in the car); kept to restore. */

@@ -47,6 +47,11 @@ public class DashboardRuntimeRegressionContractTest {
 		assertFalse(builder.contains("dashboard_tools_shelf"));
 		assertFalse(builder.contains("dashboard_music_shelf"));
 		assertTrue(builder.contains("dashboard_movies_shelf"));
+		assertTrue(builder.contains("HomeLaunchers.map(ctx)"));
+		assertTrue(builder.indexOf("cards.addAll(top);") < builder.indexOf("HomeLaunchers.map(ctx)"));
+		assertTrue(builder.indexOf("HomeLaunchers.map(ctx)") < builder.indexOf("HomeLaunchers.services(ctx)"));
+		String dash = source("fermata/src/main/java/me/aap/fermata/ui/fragment/DashboardFragment.java");
+		assertTrue(dash.contains("case MAP ->"));
 		String launchers = source(
 				"fermata/src/main/java/me/aap/fermata/ui/fragment/HomeLaunchers.java");
 		assertTrue(launchers.contains("static List<Launcher> services(Context ctx) {"));

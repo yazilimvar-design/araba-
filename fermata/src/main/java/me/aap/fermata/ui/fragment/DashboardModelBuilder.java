@@ -55,6 +55,7 @@ final class DashboardModelBuilder {
 			(isLeading(item) ? top : rest).add(card);
 		}
 		cards.addAll(top);
+		cards.add(DashboardCard.launcher(HomeLaunchers.map(ctx)));
 		for (HomeLaunchers.Launcher launcher : HomeLaunchers.services(ctx)) {
 			cards.add(DashboardCard.launcher(launcher));
 		}

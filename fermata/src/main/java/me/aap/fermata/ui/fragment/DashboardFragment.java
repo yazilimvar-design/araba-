@@ -862,6 +862,11 @@ public class DashboardFragment extends MainActivityFragment
 				switch (launcher.kind) {
 					case SERVICE -> StreamingServices.open(activity, launcher.service);
 					case CHILD -> HomeGroups.childMode(activity);
+					case MAP -> {
+						if (!me.aap.fermata.assistant.CarIntents.navigate("")) {
+							me.aap.utils.ui.UiUtils.showAlert(ctx, R.string.setup_open_failed);
+						}
+					}
 					case ROUTES -> scrollToGroup(holder, R.id.dashboard_places_shelf);
 				}
 			});
