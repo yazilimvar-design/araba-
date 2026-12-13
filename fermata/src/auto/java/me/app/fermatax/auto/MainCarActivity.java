@@ -359,7 +359,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
     }
 
     private void stopInlineMirror() {
-        SplitMapPane.close();
         InlineMirrorView view = inlineMirror;
         inlineMirror = null;
         if (view == null) return;
@@ -379,11 +378,6 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 				result.complete(OpenResult.CANCELLED);
 				return;
 			}
-            if (destinationId == R.id.dashboard_split_map_action) {
-                stopInlineMirror();
-                result.complete(SplitMapPane.show(delegate) ? OpenResult.OPENED : OpenResult.NOT_READY);
-                return;
-            }
             if (destinationId == R.id.dashboard_mirror_action) {
                 android.view.ViewGroup root = (android.view.ViewGroup) findViewById(R.id.main_activity);
                 if (root == null) { result.complete(OpenResult.NOT_READY); return; }

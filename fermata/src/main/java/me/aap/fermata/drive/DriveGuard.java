@@ -45,8 +45,6 @@ public final class DriveGuard implements Runnable {
 	/** Close actions of the phone screen images currently attached to a car screen. */
 	private static final Set<Runnable> phoneImages = new LinkedHashSet<>();
 	static final SpeedMonitor speed = new SpeedMonitor();
-	/** Close actions of the map panes of the "Harita + TV" screen currently on a car screen. */
-	private static final Set<Runnable> splitMaps = new LinkedHashSet<>();
 	/** Touch control sessions; they need the speed even when lock and warning are off. */
 	private static final Set<Object> inputWatchers = new HashSet<>();
 	private static volatile int coverEpoch;
@@ -56,7 +54,6 @@ public final class DriveGuard implements Runnable {
 	private final DriveWarningPolicy warnings = new DriveWarningPolicy();
 	@Nullable private View cover;
 	@Nullable private DriveSafetyPolicy.Verdict coverVerdict;
-	@Nullable private SplitScreenPolicy.CoverScope coverScope;
 	@Nullable private View banner;
 	private final Runnable hideBanner = () -> {
 		remove(banner);
@@ -97,18 +94,6 @@ public final class DriveGuard implements Runnable {
 
 	public static void phoneImageHidden(Runnable close) {
 		phoneImages.remove(close);
-	}
-
-	/**
-	 * The map pane of the side by side screen is up. The map stays visible at any speed (navigation
-	 * is allowed); only the TV picture next to it is covered, exactly as on the TV screen.
-	 */
-	public static void splitMapShown(Runnable close) {
-		splitMaps.add(close);
-	}
-
-	public static void splitMapHidden(Runnable close) {
-		splitMaps.remove(close);
 	}
 
 	private static boolean isSpeedNeededElsewhere() {
@@ -157,14 +142,8 @@ public final class DriveGuard implements Runnable {
 		boolean picture = isPictureOnScreen();
 		boolean blocked = picture && (verdict != DriveSafetyPolicy.Verdict.ALLOW);
 
-		BodyLayout bodyNow = activity.getBody();
-		SplitScreenPolicy.CoverScope scope = SplitScreenPolicy.coverScope(blocked,
-				!phoneImages.isEmpty(), !splitMaps.isEmpty(),
-				(bodyNow != null) && bodyNow.isBothMode());
 		if (!blocked) uncover();
-		else if ((cover == null) || (coverVerdict != verdict) || (coverScope != scope)) {
-			cover(verdict, scope);
-		}
+		else if ((cover == null) || (coverVerdict != verdict)) cover(verdict);
 
 		switch (warnings.update(warn, picture && !blocked, fast)) {
 			case OPENED -> showBanner(R.string.drive_warning_text);
@@ -182,7 +161,7 @@ public final class DriveGuard implements Runnable {
 		return (body != null) && (body.isVideoMode() || body.isBothMode());
 	}
 
-	private void cover(DriveSafetyPolicy.Verdict reason, SplitScreenPolicy.CoverScope scope) {
+	private void cover(DriveSafetyPolicy.Verdict reason) {
 		uncover();
 		coverEpoch++;
 		Context ctx = activity.getContext();
@@ -214,18 +193,15 @@ public final class DriveGuard implements Runnable {
 		}
 		panel.addView(button(ctx, R.string.drive_go_home, this::goHome));
 
-		boolean tvOnly = (scope == SplitScreenPolicy.CoverScope.TV_ONLY) && attachToTvPane(panel);
-		if (tvOnly || attach(panel, false)) {
+		if (attach(panel, false)) {
 			cover = panel;
 			coverVerdict = reason;
-			coverScope = scope;
 			panel.requestFocus();
 		}
 	}
 
 	private void goHome() {
 		for (Runnable close : new ArrayList<>(phoneImages)) close.run();
-		for (Runnable close : new ArrayList<>(splitMaps)) close.run();
 		activity.setVideoMode(false, null);
 		BodyLayout body = activity.getBody();
 		if (body != null) body.setMode(BodyLayout.Mode.FRAME);
@@ -236,7 +212,6 @@ public final class DriveGuard implements Runnable {
 		remove(cover);
 		cover = null;
 		coverVerdict = null;
-		coverScope = null;
 	}
 
 	private void showBanner(@StringRes int message) {
@@ -247,17 +222,6 @@ public final class DriveGuard implements Runnable {
 		if (!attach(view, true)) return;
 		banner = view;
 		handler.postDelayed(hideBanner, BANNER_MILLIS);
-	}
-
-	/** Puts the cover over the video side of the body only; false if that side is not there. */
-	private boolean attachToTvPane(View view) {
-		BodyLayout body = activity.getBody();
-		if ((body == null) || (body.findViewById(R.id.video_view) == null)) return false;
-		ConstraintLayout.LayoutParams p = new ConstraintLayout.LayoutParams(0, 0);
-		p.leftToLeft = p.rightToRight = p.topToTop = p.bottomToBottom = R.id.video_view;
-		body.addView(view, p);
-		view.setTranslationZ(dp(view.getContext(), 200));
-		return true;
 	}
 
 	private boolean attach(View view, boolean topStrip) {
