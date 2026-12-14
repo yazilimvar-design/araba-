@@ -382,7 +382,8 @@ public final class DiagnosticRecorder implements AutoCloseable {
 	private void processCommandsBefore(long nextEventSequence) {
 		for (;;) {
 			StoreCommand command = commands.peek();
-			if ((command == null) || (command.targetSequence >= nextEventSequence)) return;
+						// targetSequence is the first event sequence the command must precede.
+			if ((command == null) || (command.targetSequence > nextEventSequence)) return;
 			commands.poll();
 			processCommand(command);
 		}
