@@ -132,7 +132,7 @@ public class DashboardFragment extends MainActivityFragment
 		layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
 			@Override
 			public int getSpanSize(int position) {
-				return DashboardGridPolicy.itemSpan(dashboardAdapter.isFeatured(position),
+				return DashboardGridPolicy.itemSpan(dashboardAdapter.isSmall(position),
 						dashboardAdapter.isWide(position), layoutManager.getSpanCount());
 			}
 		});
@@ -478,6 +478,7 @@ public class DashboardFragment extends MainActivityFragment
 		private static final int VIEW_TYPE_FEATURED = 3;
 		private static final int VIEW_TYPE_RECENT_SHELF = 4;
 		private static final int VIEW_TYPE_GROUP = 5;
+		private static final int VIEW_TYPE_SMALL = 6;
 		private static final Object PAYLOAD_SMART_TOP_TIMELINE = new Object();
 		private final Context ctx;
 		private final MainActivityDelegate activity;
@@ -561,6 +562,7 @@ public class DashboardFragment extends MainActivityFragment
 				case VIEW_TYPE_SMART_TOP -> R.layout.dashboard_smart_top_item;
 				case VIEW_TYPE_SMART_TOP_V2 -> R.layout.dashboard_smart_top_v2_item;
 				case VIEW_TYPE_FEATURED -> R.layout.dashboard_featured_item;
+				case VIEW_TYPE_SMALL -> R.layout.dashboard_small_item;
 				case VIEW_TYPE_RECENT_SHELF -> R.layout.dashboard_recent_shelf;
 				case VIEW_TYPE_GROUP -> R.layout.dashboard_tiles;
 				default -> R.layout.dashboard_item;
@@ -596,7 +598,7 @@ public class DashboardFragment extends MainActivityFragment
 						card.smartTopState, activity.isCarActivity());
 				else applySmartTopFontScale(holder.itemView);
 			}
-			if (!smartTop) applyLaunchCardFontScale(holder.itemView, isFeatured(position));
+			if (!smartTop) applyLaunchCardFontScale(holder.itemView, heightOf(position));
 			boolean editable = editMode && !card.fixed;
 			if ((card.smartTopState != null) && (smartTopBinder != null)) {
 				smartTopBinder.bind(holder.smartTopViews(), card.smartTopState, editMode);
@@ -605,7 +607,7 @@ public class DashboardFragment extends MainActivityFragment
 			}
 			holder.icon.setImageResource(card.icon);
 			if (card.item != null) {
-				bindTileStyle(holder, card, isFeatured(position));
+				bindTileStyle(holder, card, isSmall(position));
 			} else {
 				int tint = resolveColor(activity.getContext(),
 						com.google.android.material.R.attr.colorOnSecondary, 0xff7aa7ff);
@@ -624,7 +626,8 @@ public class DashboardFragment extends MainActivityFragment
 			}
 			holder.title.setText(card.title);
 			holder.subtitle.setText(card.subtitle);
-			holder.subtitle.setVisibility(smartTop || editable || TextUtils.isEmpty(card.subtitle) ?
+			holder.subtitle.setVisibility(smartTop || editable || isSmall(position) ||
+					TextUtils.isEmpty(card.subtitle) ?
 					View.GONE : View.VISIBLE);
 			boolean favoriteSupported = (card.playable != null) && !card.playable.isExternal();
 			boolean favorite = favoriteSupported && card.playable.isFavoriteItem();
@@ -736,12 +739,11 @@ public class DashboardFragment extends MainActivityFragment
 			card.setMinimumHeight(height);
 		}
 
-		private void applyLaunchCardFontScale(View card, boolean featured) {
+		private void applyLaunchCardFontScale(View card, int heightRes) {
 			float density = ctx.getResources().getDisplayMetrics().density;
 			float fontScale = Math.max(1F, Math.min(2F,
 					ctx.getResources().getConfiguration().fontScale));
-			int height = ctx.getResources().getDimensionPixelSize(featured ? R.dimen.dashboard_featured_height :
-					R.dimen.dashboard_compact_height)
+			int height = ctx.getResources().getDimensionPixelSize(heightRes)
 					+ Math.round(72F * (fontScale - 1F) * density);
 			ViewGroup.LayoutParams params = card.getLayoutParams();
 			if ((params != null) && (params.height != height)) {
@@ -800,6 +802,7 @@ public class DashboardFragment extends MainActivityFragment
 			if (DashboardCard.isGroup(card.targetId)) return VIEW_TYPE_GROUP;
 			if (card.recentShelf) return VIEW_TYPE_RECENT_SHELF;
 			if (isFeatured(position)) return VIEW_TYPE_FEATURED;
+			if (isSmall(position)) return VIEW_TYPE_SMALL;
 			return card.fixed && card.wide ? VIEW_TYPE_SMART_TOP : VIEW_TYPE_CARD;
 		}
 
@@ -809,7 +812,9 @@ public class DashboardFragment extends MainActivityFragment
 		}
 
 		private boolean isFeatured(int position) {
-			DashboardItems.Item item = cards.get(position).item;
+			DashboardCard card = cards.get(position);
+			if (card.launcher != null) return isLarge(card.launcher);
+			DashboardItems.Item item = card.item;
 			if (item == null) return false;
 			if (DashboardItems.MIRROR.equals(item.name)) return true;
 			if (item.addonInfo == null) return false;
@@ -817,18 +822,45 @@ public class DashboardFragment extends MainActivityFragment
 			return (role == AddonUiMetadata.Role.TV) || (role == AddonUiMetadata.Role.YOUTUBE);
 		}
 
-		private void bindTileStyle(ItemHolder holder, DashboardCard card, boolean featured) {
+		private static boolean isLarge(HomeLaunchers.Launcher launcher) {
+			return TilePalette.NETFLIX.equals(launcher.palette) ||
+					TilePalette.PRIME.equals(launcher.palette);
+		}
+
+		/** Music, radio, map, saved places and settings are the small tiles. */
+		private boolean isSmall(int position) {
+			if ((position < 0) || (position >= cards.size())) return false;
+			DashboardCard card = cards.get(position);
+			if (card.launcher != null) return !isLarge(card.launcher);
+			DashboardItems.Item item = card.item;
+			if (item == null) return false;
+			if (DashboardItems.SETTINGS.equals(item.name)) return true;
+			return (item.addonInfo != null) &&
+					(AddonUiMetadata.role(item.addonInfo) == AddonUiMetadata.Role.RADIO);
+		}
+
+		private int heightOf(int position) {
+			if (isFeatured(position)) return R.dimen.dashboard_featured_height;
+			return isSmall(position) ? R.dimen.dashboard_small_height : R.dimen.dashboard_compact_height;
+		}
+
+		private void bindTileStyle(ItemHolder holder, DashboardCard card, boolean small) {
 			AddonUiMetadata.Role role = card.item.addonInfo == null ? null :
 					AddonUiMetadata.role(card.item.addonInfo);
 			int destination = card.item.id;
 			// The YouTube tile wears the icon of the installed official app, if there is one.
 			String brand = (role == AddonUiMetadata.Role.YOUTUBE) ? HomeLaunchers.YOUTUBE_PACKAGE : null;
 			styleTile(holder, BorealTiles.paletteKey(destination, role),
-					BorealTiles.icon(destination, role, card.icon), brand);
+					BorealTiles.icon(destination, role, card.icon), brand, small);
 		}
 
-		private void styleTile(ItemHolder holder, String palette, int iconRes, @Nullable String brand) {
-			int pad = Math.round(12 * ctx.getResources().getDisplayMetrics().density);
+		private void styleTile(ItemHolder holder, String palette, int iconRes, @Nullable String brand,
+				boolean small) {
+			if (small) {
+				styleSmallTile(holder, palette, iconRes, brand);
+				return;
+			}
+			int pad = Math.round(16 * ctx.getResources().getDisplayMetrics().density);
 			int appPad = Math.round(6 * ctx.getResources().getDisplayMetrics().density);
 			holder.itemView.setBackground(BorealTiles.accentTile(ctx, palette));
 			holder.itemView.setAlpha(1F);
@@ -845,13 +877,35 @@ public class DashboardFragment extends MainActivityFragment
 			});
 		}
 
+		/** A quiet surface tile (day and night follow the theme) with a coloured icon. */
+		private void styleSmallTile(ItemHolder holder, String palette, int iconRes,
+				@Nullable String brand) {
+			Context view = holder.itemView.getContext();
+			int text = MediaHubStyle.color(view, android.R.attr.textColorPrimary, 0xFFEDF5EF);
+			holder.itemView.setBackground(BorealTiles.tile(view));
+			holder.itemView.setAlpha(1F);
+			holder.icon.setImageResource(iconRes);
+			holder.icon.setImageTintList(ColorStateList.valueOf(
+					TilePalette.accent(palette, BorealTiles.isDark(view))));
+			holder.icon.setBackground(null);
+			holder.icon.setPadding(0, 0, 0, 0);
+			holder.icon.setVisibility(View.VISIBLE);
+			holder.title.setTextColor(text);
+			holder.subtitle.setTextColor(text);
+			AppIcons.show(holder.icon, brand, () -> holder.icon.setImageTintList(null));
+		}
+
 		private void bindLauncher(ItemHolder holder, DashboardCard card) {
 			HomeLaunchers.Launcher launcher = card.launcher;
-			applyLaunchCardFontScale(holder.itemView, false);
-			styleTile(holder, launcher.palette, launcher.icon, launcher.packageName());
+			boolean small = !isLarge(launcher);
+			applyLaunchCardFontScale(holder.itemView, small ? R.dimen.dashboard_small_height :
+					R.dimen.dashboard_featured_height);
+			styleTile(holder, launcher.palette, launcher.icon, launcher.packageName(), small);
 			holder.title.setText(launcher.title);
 			holder.subtitle.setText(launcher.subtitle);
-			holder.subtitle.setVisibility(View.VISIBLE);
+			// Small tiles show a name only, except saved places (they say when the address is missing).
+			holder.subtitle.setVisibility(!small || (launcher.kind == HomeLaunchers.Kind.PLACE) ?
+					View.VISIBLE : View.GONE);
 			holder.actions.setVisibility(View.GONE);
 			if (holder.editActions != null) holder.editActions.setVisibility(View.GONE);
 			if (holder.chevron != null) holder.chevron.setVisibility(editMode ? View.GONE : View.VISIBLE);
@@ -867,10 +921,18 @@ public class DashboardFragment extends MainActivityFragment
 							me.aap.utils.ui.UiUtils.showAlert(ctx, R.string.setup_open_failed);
 						}
 					}
+					case PLACE -> HomeGroups.goTo(activity, launcher.place, this::reload);
 					case ROUTES -> scrollToGroup(holder, R.id.dashboard_places_shelf);
 				}
 			});
-			holder.itemView.setOnLongClickListener(null);
+			if (launcher.kind == HomeLaunchers.Kind.PLACE) {
+				holder.itemView.setOnLongClickListener(v -> {
+					if (!editMode) HomeGroups.changeAddress(activity, launcher.place, this::reload);
+					return true;
+				});
+			} else {
+				holder.itemView.setOnLongClickListener(null);
+			}
 		}
 
 		private void scrollToGroup(ItemHolder holder, int groupId) {

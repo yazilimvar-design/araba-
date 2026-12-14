@@ -33,10 +33,10 @@ final class DashboardModelBuilder {
 		DashboardItems.Item settings = null;
 		DashboardItems.Item equalizer = null;
 		List<DashboardCard> top = new ArrayList<>();
+		List<DashboardCard> radios = new ArrayList<>();
 		List<DashboardCard> rest = new ArrayList<>();
 		for (DashboardItems.Item item : DashboardItems.getDashboardItems(ctx, store)) {
-			// Settings and the Equalizer next to it always close the row of apps, after the
-			// user's own web shortcuts.
+			// Settings closes the small tiles; the Equalizer stays with the user's own items.
 			if (DashboardItems.SETTINGS.equals(item.name)) {
 				settings = item;
 				continue;
@@ -51,26 +51,42 @@ final class DashboardModelBuilder {
 			if ((visibleSmartTop != null) && (visibleSmartTop.targetId == item.id)) continue;
 			DashboardCard card = DashboardCard.item(item);
 			if (automotive && (item.addonInfo != null)) card = card.withTitle(emphasizeAddonTitle(card.title));
-			// TV and YouTube lead, then the services; the rest keeps the user's own order.
-			(isLeading(item) ? top : rest).add(card);
+			// TV and YouTube lead, radio joins the small tiles; the rest keeps the user's order.
+			if (isLeading(item)) top.add(card);
+			else if (isRadio(item)) radios.add(card);
+			else rest.add(card);
 		}
+		List<HomeLaunchers.Launcher> services = HomeLaunchers.services(ctx);
+		// Large tiles: TV, YouTube, Netflix, Prime Video.
 		cards.addAll(top);
-		cards.add(DashboardCard.launcher(HomeLaunchers.map(ctx)));
-		for (HomeLaunchers.Launcher launcher : HomeLaunchers.services(ctx)) {
+		for (HomeLaunchers.Launcher launcher : services.subList(0, 2)) {
 			cards.add(DashboardCard.launcher(launcher));
 		}
+		if (visibleSmartTop != null) cards.add(visibleSmartTop);
+		// Small tiles: music, radio, map, home, work, settings.
+		for (HomeLaunchers.Launcher launcher : services.subList(2, services.size())) {
+			cards.add(DashboardCard.launcher(launcher));
+		}
+		cards.addAll(radios);
+		cards.add(DashboardCard.launcher(HomeLaunchers.map(ctx)));
+		cards.add(DashboardCard.launcher(HomeLaunchers.home(ctx)));
+		cards.add(DashboardCard.launcher(HomeLaunchers.work(ctx)));
+		if (settings != null) cards.add(DashboardCard.item(settings));
+		// Below, on scroll: favourite channels first, then everything else.
+		cards.add(DashboardCard.favoritesShelf(ctx));
+		cards.add(DashboardCard.group(ctx, R.id.dashboard_movies_shelf, R.string.movies_group));
 		cards.addAll(rest);
 		for (DashboardItems.Item item : DashboardItems.getWebShortcutItems(ctx, store)) {
 			cards.add(DashboardCard.item(item));
 		}
-		if (settings != null) cards.add(DashboardCard.item(settings));
 		if (equalizer != null) cards.add(DashboardCard.item(equalizer));
-		cards.add(DashboardCard.group(ctx, R.id.dashboard_movies_shelf, R.string.movies_group));
-		// Hidden on the plain home, still bound by HomeGroups: music note (only filled space),
-		// places, quiz and trip cost.
-		cards.add(DashboardCard.favoritesShelf(ctx));
+		// Hidden on the plain home, still bound by HomeGroups: music note, places, quiz, trip cost.
 		cards.add(DashboardCard.recentShelf(ctx));
-		if (visibleSmartTop != null) cards.add(visibleSmartTop);
+	}
+
+	private static boolean isRadio(DashboardItems.Item item) {
+		return (item.addonInfo != null) &&
+				(AddonUiMetadata.role(item.addonInfo) == AddonUiMetadata.Role.RADIO);
 	}
 
 	private static boolean isLeading(DashboardItems.Item item) {

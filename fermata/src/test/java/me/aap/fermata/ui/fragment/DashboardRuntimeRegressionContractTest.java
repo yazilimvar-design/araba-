@@ -48,8 +48,12 @@ public class DashboardRuntimeRegressionContractTest {
 		assertFalse(builder.contains("dashboard_music_shelf"));
 		assertTrue(builder.contains("dashboard_movies_shelf"));
 		assertTrue(builder.contains("HomeLaunchers.map(ctx)"));
-		assertTrue(builder.indexOf("cards.addAll(top);") < builder.indexOf("HomeLaunchers.map(ctx)"));
-		assertTrue(builder.indexOf("HomeLaunchers.map(ctx)") < builder.indexOf("HomeLaunchers.services(ctx)"));
+		assertOrder(builder, "cards.addAll(top);", "services.subList(0, 2)",
+				"cards.add(visibleSmartTop)", "services.subList(2, services.size())",
+				"cards.addAll(radios);", "HomeLaunchers.map(ctx)", "HomeLaunchers.home(ctx)",
+				"HomeLaunchers.work(ctx)", "DashboardCard.item(settings)", "favoritesShelf(ctx)",
+				"dashboard_movies_shelf", "cards.addAll(rest);", "getWebShortcutItems",
+				"recentShelf(ctx)");
 		String dash = source("fermata/src/main/java/me/aap/fermata/ui/fragment/DashboardFragment.java");
 		assertTrue(dash.contains("case MAP ->"));
 		String launchers = source(
@@ -57,6 +61,15 @@ public class DashboardRuntimeRegressionContractTest {
 		assertTrue(launchers.contains("static List<Launcher> services(Context ctx) {"));
 		assertFalse(launchers.substring(launchers.indexOf("services(Context"),
 				launchers.indexOf("static Launcher routes")).contains("Kind.ROUTES"));
+	}
+
+	private static void assertOrder(String source, String... parts) {
+		int last = -1;
+		for (String part : parts) {
+			int at = source.indexOf(part);
+			assertTrue("Out of order: " + part, at > last);
+			last = at;
+		}
 	}
 
 	private static String source(String relativePath) throws Exception {

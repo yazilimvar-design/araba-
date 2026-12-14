@@ -160,4 +160,7 @@
     <string name="boreal_tile_map">Map</string>
     <string name="boreal_tile_map_sub">Open the maps app</string>
     <string name="boreal_tile_child_sub">Tales and quiz</string>
+    <string name="boreal_tile_home_go">Go home</string>
+    <string name="boreal_tile_work_go">Go to work</string>
+    <string name="boreal_tile_place_add">Add address</string>
 </resources>

@@ -160,4 +160,7 @@
     <string name="boreal_tile_map">Harita</string>
     <string name="boreal_tile_map_sub">Haritayı aç</string>
     <string name="boreal_tile_child_sub">Masal ve bilgi yarışması</string>
+    <string name="boreal_tile_home_go">Eve git</string>
+    <string name="boreal_tile_work_go">İşe git</string>
+    <string name="boreal_tile_place_add">Adres ekle</string>
 </resources>

@@ -1,42 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Boreal home tile: gradient set in code, icon chip, name, one line subtitle, round chevron. -->
+<!-- Large home tile (TV, YouTube, Netflix, Prime Video): gradient set in code. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/dashboard_compact_height"
+    android:layout_height="@dimen/dashboard_featured_height"
     android:layout_margin="@dimen/dashboard_card_margin"
     android:background="@drawable/dashboard_launch_card_bg"
     android:clickable="true"
     android:focusable="true"
-    android:minHeight="@dimen/dashboard_compact_height"
-    android:padding="14dp">
+    android:minHeight="@dimen/dashboard_featured_height"
+    android:padding="16dp">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/dashboard_item_icon"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
         android:contentDescription="@null"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <FrameLayout
-        android:id="@+id/dashboard_item_chevron"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:background="@drawable/boreal_chevron_bg"
-        android:importantForAccessibility="no"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:padding="8dp"
-            android:src="@drawable/boreal_ic_chevron" />
-    </FrameLayout>
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/dashboard_item_title"
@@ -47,10 +30,10 @@
         android:gravity="start"
         android:maxLines="1"
         android:textColor="#FFFFFFFF"
-        android:textSize="21sp"
+        android:textSize="30sp"
         android:textStyle="bold"
-        app:autoSizeMaxTextSize="21sp"
-        app:autoSizeMinTextSize="13sp"
+        app:autoSizeMaxTextSize="30sp"
+        app:autoSizeMinTextSize="16sp"
         app:autoSizeStepGranularity="1sp"
         app:autoSizeTextType="uniform"
         app:layout_constraintBottom_toTopOf="@id/dashboard_item_subtitle"
@@ -66,7 +49,7 @@
         android:gravity="start"
         android:maxLines="1"
         android:textColor="#FFEDEDED"
-        android:textSize="14sp"
+        android:textSize="15sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

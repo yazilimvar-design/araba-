@@ -67,13 +67,8 @@ final class HomeGroups {
 			};
 			Runnable edit = () -> editPlace(activity, name, address, changed);
 			tiles.add(new DashboardTilesView.Tile(label, R.drawable.boreal_ic_car, () -> {
-				if (address.isEmpty()) {
-					edit.run();
-				} else if (!CarIntents.navigate(address)) {
-					UiUtils.showAlert(ctx, R.string.setup_open_failed);
-				} else if (activity.isCarActivity()) {
-					Toast.makeText(ctx, R.string.places_on_phone, Toast.LENGTH_LONG).show();
-				}
+				if (address.isEmpty()) edit.run();
+				else drive(activity, address);
 			}, edit));
 		}
 		tiles.add(new DashboardTilesView.Tile(ctx.getString(R.string.places_add),
@@ -83,6 +78,27 @@ final class HomeGroups {
 				if (!name.isBlank()) editPlace(activity, name, "", changed);
 			});
 		}, null));
+	}
+
+	/** One touch to a saved place; without an address it is asked for (on the phone). */
+	static void goTo(MainActivityDelegate activity, String name, Runnable changed) {
+		String address = CarPlaces.all().get(name);
+		if ((address == null) || address.isEmpty()) changeAddress(activity, name, changed);
+		else drive(activity, address);
+	}
+
+	static void changeAddress(MainActivityDelegate activity, String name, Runnable changed) {
+		String address = CarPlaces.all().get(name);
+		editPlace(activity, name, (address == null) ? "" : address, changed);
+	}
+
+	private static void drive(MainActivityDelegate activity, String address) {
+		Context ctx = activity.getContext();
+		if (!CarIntents.navigate(address)) {
+			UiUtils.showAlert(ctx, R.string.setup_open_failed);
+		} else if (activity.isCarActivity()) {
+			Toast.makeText(ctx, R.string.places_on_phone, Toast.LENGTH_LONG).show();
+		}
 	}
 
 	/** The car screen offers no text fields. */

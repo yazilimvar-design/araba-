@@ -40,6 +40,15 @@ public class TilePaletteTest {
 	}
 
 	@Test
+	public void smallTileIconsReadOnDayAndNightSurfaces() {
+		for (String key : new String[]{TilePalette.YT_MUSIC, TilePalette.SPOTIFY, TilePalette.KID,
+				TilePalette.ROUTE, TilePalette.PLACE, TilePalette.SETTINGS}) {
+			assertTrue(key + " night", contrast(TilePalette.accent(key, true), 0xFF15301F) >= 4.5);
+			assertTrue(key + " day", contrast(TilePalette.accent(key, false), 0xFFFFFFFF) >= 4.5);
+		}
+	}
+
+	@Test
 	public void unknownKeyFallsBackToCedar() {
 		org.junit.Assert.assertArrayEquals(TilePalette.of(TilePalette.CEDAR), TilePalette.of("nope"));
 	}

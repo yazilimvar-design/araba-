@@ -104,6 +104,12 @@ final class BorealTiles {
 		return shape;
 	}
 
+	/** Whether the current theme is the night one (light primary text). */
+	static boolean isDark(Context context) {
+		int text = MediaHubStyle.color(context, android.R.attr.textColorPrimary, 0xFFEDF5EF);
+		return ((text >> 16 & 0xFF) + (text >> 8 & 0xFF) + (text & 0xFF)) > 3 * 128;
+	}
+
 	/** Gold text colour that stays readable on the current (dark or light) theme. */
 	static int goldText(Context context) {
 		int text = MediaHubStyle.color(context, android.R.attr.textColorPrimary, 0xFFEDF5EF);

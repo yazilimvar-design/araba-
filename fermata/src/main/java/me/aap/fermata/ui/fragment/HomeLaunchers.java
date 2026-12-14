@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.aap.fermata.R;
+import me.aap.fermata.assistant.CarPlaces;
 
 /**
  * The fixed home tiles that are not add-ons: official services by name (their own app icon is
@@ -17,7 +18,7 @@ import me.aap.fermata.R;
 final class HomeLaunchers {
 	static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
 
-	enum Kind {SERVICE, ROUTES, CHILD, MAP}
+	enum Kind {SERVICE, ROUTES, CHILD, MAP, PLACE}
 
 	static final class Launcher {
 		final Kind kind;
@@ -26,6 +27,8 @@ final class HomeLaunchers {
 		final CharSequence subtitle;
 		@DrawableRes final int icon;
 		@Nullable final StreamingServices.Service service;
+		/** The {@link CarPlaces} name of a PLACE tile. */
+		@Nullable String place;
 
 		private Launcher(Kind kind, String palette, CharSequence title, CharSequence subtitle,
 				int icon, @Nullable StreamingServices.Service service) {
@@ -70,6 +73,26 @@ final class HomeLaunchers {
 	static Launcher map(Context ctx) {
 		return new Launcher(Kind.MAP, TilePalette.ROUTE, ctx.getString(R.string.boreal_tile_map),
 				ctx.getString(R.string.boreal_tile_map_sub), R.drawable.boreal_ic_route, null);
+	}
+
+	/** One touch to the saved home address. */
+	static Launcher home(Context ctx) {
+		return place(ctx, CarPlaces.HOME, R.string.boreal_tile_home_go, R.drawable.boreal_ic_home);
+	}
+
+	/** One touch to the saved work address. */
+	static Launcher work(Context ctx) {
+		return place(ctx, CarPlaces.WORK, R.string.boreal_tile_work_go, R.drawable.boreal_ic_work);
+	}
+
+	private static Launcher place(Context ctx, String name, int title, int icon) {
+		String address = CarPlaces.all().get(name);
+		boolean unset = (address == null) || address.isEmpty();
+		Launcher launcher = new Launcher(Kind.PLACE, TilePalette.PLACE, ctx.getString(title),
+				ctx.getString(unset ? R.string.boreal_tile_place_add : R.string.boreal_tile_routes),
+				icon, null);
+		launcher.place = name;
+		return launcher;
 	}
 
 	/** Not on the home screen any more (Android Auto's own maps shows in the car); kept to restore. */

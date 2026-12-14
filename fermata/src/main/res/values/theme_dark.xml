@@ -3,20 +3,20 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="AppTheme.Dark">
-        <item name="android:colorBackground">#0B1712</item>
-        <item name="colorPrimaryDark">#0B1712</item>
-        <item name="colorPrimary">#0B1712</item>
+        <item name="android:colorBackground">#0A1C14</item>
+        <item name="colorPrimaryDark">#0A1C14</item>
+        <item name="colorPrimary">#0A1C14</item>
         <item name="colorOnPrimary">#EDF5EF</item>
         <item name="android:textColorPrimary">#EDF5EF</item>
         <item name="android:editTextColor">#EDF5EF</item>
-        <item name="colorSecondary">#14261D</item>
+        <item name="colorSecondary">#15301F</item>
         <item name="colorOnSecondary">#7FD3A9</item>
         <item name="android:textColorSecondary">#A9C4B5</item>
         <item name="boxStrokeColor">#2F4F3F</item>
         <item name="alpha">1</item>
         <item name="colorSecondaryVariant">#1F4535</item>
         <item name="android:textColorTertiary">#EDF5EF</item>
-        <item name="colorSurface">#14261D</item>
+        <item name="colorSurface">#15301F</item>
         <item name="colorOnSurface">#EDF5EF</item>
         <item name="colorPrimarySurface">#1F4535</item>
         <item name="colorOnPrimarySurface">#7FD3A9</item>

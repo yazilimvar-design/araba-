@@ -205,8 +205,26 @@ def main():
     tree = nodes()
     gone = labels('games_strings.xml', 'games_title') | labels('boreal_strings.xml', 'child_mode')
     assert find(tree, text=gone) is None, 'a hidden home tile (games or child mode) is shown'
+    wait_for('go-home-tile', text=labels('boreal_strings.xml', 'boreal_tile_home_go'), scroll=True)
+    wait_for('go-work-tile', text=labels('boreal_strings.xml', 'boreal_tile_work_go'), scroll=True)
     shot('04-plain-home')
     alive('plain home')
+
+    # A car sized landscape screen (still the phone app, not Android Auto), night and day.
+    adb('shell', 'wm', 'size', '1280x720')
+    adb('shell', 'wm', 'density', '160')
+    for night in ('yes', 'no'):
+        adb('shell', 'cmd', 'uimode', 'night', night)
+        adb('shell', 'am', 'force-stop', PKG)
+        launch()
+        wait_for(f'wide-home-{night}', text={'Netflix'})
+        time.sleep(3)
+        shot(f'05-wide-home-night-{night}')
+        dump_nodes(f'wide-home-night-{night}')
+        alive('wide home')
+    adb('shell', 'wm', 'size', 'reset')
+    adb('shell', 'wm', 'density', 'reset')
+    adb('shell', 'cmd', 'uimode', 'night', 'auto', check=False)
 
     # Restart, then open an official service (no app here: browser).
     adb('shell', 'am', 'force-stop', PKG)

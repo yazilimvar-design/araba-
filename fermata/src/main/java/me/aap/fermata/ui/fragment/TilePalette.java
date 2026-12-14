@@ -18,6 +18,7 @@ final class TilePalette {
 	static final String SETTINGS = "settings";
 	static final String BLUE = "blue";
 	static final String CEDAR = "cedar";
+	static final String PLACE = "place";
 
 	static final String[] KEYS = {TV, YOUTUBE, NETFLIX, PRIME, YT_MUSIC, SPOTIFY, ROUTE, GAMES,
 			KID, SETTINGS, BLUE, CEDAR};
@@ -30,12 +31,24 @@ final class TilePalette {
 	private TilePalette() {
 	}
 
+	/** Icon colour of a small tile: light on the night surface, deep on the day surface. */
+	static int accent(String key, boolean dark) {
+		return switch (key) {
+			case YT_MUSIC -> dark ? 0xFFF0B27E : 0xFF9A4A12;
+			case SPOTIFY -> dark ? 0xFF86DDA6 : 0xFF0A6B32;
+			case KID -> dark ? 0xFFE3A6D8 : 0xFF8B2F78;
+			case ROUTE -> dark ? 0xFFBFB0F2 : 0xFF5B3FA8;
+			case PLACE -> dark ? 0xFFF0C06A : 0xFF7A5200;
+			default -> dark ? 0xFFC3D2CB : 0xFF3F544A;
+		};
+	}
+
 	static int[] of(String key) {
 		return switch (key) {
-			case TV -> new int[]{0xFF14674D, 0xFF0D5E50};
-			case YOUTUBE -> new int[]{0xFFA13932, 0xFF9B1C24};
-			case NETFLIX -> new int[]{0xFFBD183C, 0xFF6A0F2A};
-			case PRIME -> new int[]{0xFF185F91, 0xFF0B3A78};
+			case TV -> new int[]{0xFF186A4E, 0xFF0E4634};
+			case YOUTUBE -> new int[]{0xFF9C3E35, 0xFF6E2421};
+			case NETFLIX -> new int[]{0xFF8E2648, 0xFF54152F};
+			case PRIME -> new int[]{0xFF1F618B, 0xFF123A64};
 			case YT_MUSIC -> new int[]{0xFF874920, 0xFF9A3412};
 			case SPOTIFY -> new int[]{0xFF126832, 0xFF0A5C2B};
 			case ROUTE -> new int[]{0xFF5F4F8E, 0xFF4C1D95};
