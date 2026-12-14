@@ -610,7 +610,7 @@ public class FermataWebClient extends WebViewClientCompat {
 			if ((fallback != null) && request.hasGesture()) view.loadUrl(fallback);
 			return true;
 		}
-		if (isYoutubeUri(request.getUrl())) {
+		if (opensYoutubeScreen(request.getUrl())) {
 			cancelUrlNavigation();
 			try {
 				MainActivityDelegate a =
@@ -680,6 +680,17 @@ public class FermataWebClient extends WebViewClientCompat {
 		String scheme = uri.getScheme();
 		return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) &&
 				isYoutubeHost(uri.getHost());
+	}
+
+	/** Whether the browser hands this address over to the YouTube screen. */
+	static boolean opensYoutubeScreen(Uri uri) {
+		return isYoutubeUri(uri) && !staysInBrowser(uri.getHost());
+	}
+
+	/** YouTube Music and its sign in hop belong to the browser, not to the YouTube screen. */
+	static boolean staysInBrowser(String host) {
+		return "music.youtube.com".equalsIgnoreCase(host) ||
+				"accounts.youtube.com".equalsIgnoreCase(host);
 	}
 
 	public static boolean isYoutubeHost(String host) {
