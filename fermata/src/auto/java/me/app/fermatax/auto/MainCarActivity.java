@@ -14,6 +14,7 @@ import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.async.Completed.failed;
 import static me.aap.utils.ui.UiUtils.showAlert;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -970,6 +971,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	private boolean vehicleMoving;
 	private boolean motionToastShown;
 
+	@SuppressLint("MissingPermission")
 	private void startMotionGuard(MainActivityDelegate d) {
 		stopMotionGuard();
 		if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
