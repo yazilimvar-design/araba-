@@ -27,6 +27,15 @@ public class FermataWebClientTest {
 	}
 
 	@Test
+	public void youtubeMusicAndItsSignInStayInTheBrowser() {
+		assertTrue(FermataWebClient.staysInBrowser("music.youtube.com"));
+		assertTrue(FermataWebClient.staysInBrowser("accounts.youtube.com"));
+		assertFalse(FermataWebClient.staysInBrowser("m.youtube.com"));
+		assertFalse(FermataWebClient.staysInBrowser("www.youtube.com"));
+		assertFalse(FermataWebClient.staysInBrowser(null));
+	}
+
+	@Test
 	public void transientNetworkFailuresAreEligibleForAutomaticRetry() {
 		assertTrue(FermataWebClient.isTransientLoadError("ERR_CONNECTION_TIMED_OUT"));
 		assertTrue(FermataWebClient.isTransientLoadError("Host lookup failed"));

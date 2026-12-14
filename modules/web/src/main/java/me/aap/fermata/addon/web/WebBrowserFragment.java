@@ -1,7 +1,6 @@
 package me.aap.fermata.addon.web;
 
 import static android.os.Build.*;
-import static me.aap.fermata.addon.web.FermataWebClient.isYoutubeUri;
 import static me.aap.fermata.util.Utils.dynCtx;
 
 import android.content.Context;
@@ -348,7 +347,8 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataWebView v = getWebView();
 
 		if (v != null) {
-			if (!(this instanceof YoutubeFragment) && isYoutubeUri(Uri.parse(url)) &&
+			if (!(this instanceof YoutubeFragment) &&
+					FermataWebClient.opensYoutubeScreen(Uri.parse(url)) &&
 					AddonManager.get().hasAddon(me.aap.fermata.R.id.youtube_fragment)) {
 				String u = url;
 				MainActivityDelegate.getActivityDelegate(requireContext()).onSuccess(a -> {
