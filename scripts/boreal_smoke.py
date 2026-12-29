@@ -482,11 +482,21 @@ def music():
     adb('shell', 'svc', 'data', 'enable')
     for name in ('ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'RECORD_AUDIO'):
         adb('shell', 'pm', 'grant', PKG, f'android.permission.{name}')
-    start('--es', 'boreal_road', 'slow', '--es', 'boreal_say', "'Tarkan çal'")
-    page = MusicPage(PKG)
-    if not page.attach(90):
-        show('failure-music-page')
-        raise SystemExit('the music page did not open')
+    # The app plays the first answer once. When the real site was ready before the stand-in took its
+    # place, that one chance is gone and the song has to be asked for again.
+    for attempt in range(3):
+        start('--es', 'boreal_road', 'slow', '--es', 'boreal_say', "'Tarkan çal'")
+        page = MusicPage(PKG)
+        if not page.attach(90):
+            show('failure-music-page')
+            raise SystemExit('the music page did not open')
+        deadline = time.time() + 20
+        while time.time() < deadline and 'PLAYING' not in session():
+            time.sleep(1)
+        if 'PLAYING' in session() or attempt == 2:
+            break
+        print('the real site was quicker, asked again')
+        page.close()
     try:
         # The first answer of the artist himself, not the video about him.
         wait_session('music-plays', 'Kuzu Kuzu', 'PLAYING')
