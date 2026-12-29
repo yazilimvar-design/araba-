@@ -152,6 +152,7 @@
   (`img/dial_*.webp`; with a dial no road is made or drawn, the song is a small line). One list `RoadPolicy.GAUGES` (from `FIRST_DIAL` on dials), colour `TONES`.
   What stands still is painted once (`still`), only needle, light and digits every picture. Words from `road_dial_words`, km from `TripLog`, degrees from Open-Meteo.
   Car blue = Mercan Mavi (56, 134, 152). Preview: `--es boreal_gauge <name>`. Drawings: `docs/tasarim`. The night rain look was refused ("gerek yok").
+  Released as build 141 (29 Dec 2026) together with the smooth road, the newer speed, "navigasyonu bitir" and the logs; none of it seen in the car yet.
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
 - **Radio:** key "Radyo" lists `tv/radyo.m3u` (packed in the APK, refreshed once a day from `boreal`,
   `ReadyStations`; a station is known by its name) over the road, a station plays over the road with its
