@@ -112,6 +112,8 @@ const dial = (g, name, v, x, y, w, h) => {
 	const o = seen(v), im = GROUND[name]; o.time = clock(); o.t = S.known ? String(Math.round(o.v)) : '–'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (name !== 'gece' && !im) return;
 	const k = Math.min(w / 1280, h / 450), a = x + (w - 1280 * k) / 2, b = y + (h - 450 * k) / 2; if (im && a > x + 1) { const n = im.naturalWidth, m = im.naturalHeight; g.drawImage(im, 1, 0, 1, m, x, b, a - x + 1, 450 * k); g.drawImage(im, n - 2, 0, 1, m, a + 1280 * k - 1, b, a - x + 1, 450 * k); }
 	g.save(); g.translate(a, b); g.scale(k, k); if (im) { g.drawImage(im, 0, 0, 1280, 450); const z = 1493 / ZOOM[name], q = 1280 / z; g.scale(q, q); g.translate(z / 2 - 746.5, z * 450 / 2560 - 320); LIVE[name](g, o); } else night(g, o); g.restore();
+	// WebView 113 shows only the part that was drawn after the ground (seen in CI, 29 Dec 2026): a dot in two corners makes it all of it.
+	g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2); g.fillRect(W - 2, H - 2, 2, 2);
 };
 Object.assign(DIALS, {
 	klasik: dial, cubuk: dial, sporcu: dial, ahsap: dial, neon: dial, gece: dial, halka: dial, ucak: dial, bronz: dial
