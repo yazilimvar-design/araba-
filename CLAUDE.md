@@ -145,7 +145,7 @@
   (`borealRoad.speed`); 2.05 s behind before, about 1 s now (computed). Locks still use the fixes only. "Navigasyonu kapat/bitir": `Kind.END_ROUTE`, `CarRoutes.end`
   takes the guidance for a moment (untested in the car). Logs: row "Hata kayıtları" in Arayüz; events `road_pace`, `road_scene`, `road_stopped`, `car_speed`, `route_started`, `route_ended`.
   Designs (`docs/tasarim`, none built in yet, waiting for his choice): he refused the first gauges but the plain one ("Sade") and the first row of large keys.
-  Second drawing: `lux.js` (seven gauges beside the car, metal and glass), `barx.js` (keys A glass tiles, B metal switches, C light line), `live.js` with `plates/`
+  Second drawing: `lux.js` (seven gauges beside the car, metal and glass), `barx.js` (keys A glass tiles, B metal switches, C light line), he chose A and wants it like drops of water: `damla.js` (A1 round, A2 pointed, his choice open), `live.js` with `plates/`
   (his nine full screen dials from Gemini as clean grounds, made by `plates.py`; needles, digits and words are drawn live), nine colours for all.
   Car blue = Mercan Mavi (56, 134, 152). The night rain look was refused ("gerek yok").
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
