@@ -588,6 +588,18 @@ def moving_road():
                             if 'The road' in line][-6:])
     alive('moving road')
     assert moving > 5, 'the road does not move'
+    # Two gauges beside the car, and dials in the place of the road.
+    for name in ('cift', 'spor', 'klasik', 'neon'):
+        start('--es', 'boreal_road', 'slow', '--es', 'boreal_gauge', name)
+        wait_shown('gauge-alone', 'cinema_bar', False, 60)
+        car = Drive(64)
+        car.start()
+        time.sleep(30)
+        show('23-gauge-' + name)
+        print('gauge', name, 'tones:', colours())
+        assert colours() > 40, f'the gauge {name} is not drawn'
+        car.on = False
+        alive('gauge ' + name)
     phone_window()
 
 
@@ -829,8 +841,12 @@ def main():
     tap(wait_for('interface-look', text=labels('cinema_strings.xml', 'road_look'), scroll=True))
     tap(wait_for('look-scene', text=labels('cinema_strings.xml', 'road_scenery_coast')))
     tap(wait_for('look-scene-auto', text=labels('cinema_strings.xml', 'boreal_tv_quality_auto')))
-    tap(wait_for('look-gauge', text=labels('cinema_strings.xml', 'road_gauge_dial')))
-    tap(wait_for('look-paint', text=labels('cinema_strings.xml', 'road_paint_red')))
+    tap(wait_for('look-gauge', text=labels('cinema_strings.xml', 'road_gauge_krom')))
+    show('04-look-gauges')
+    tap(wait_for('look-dial', text=labels('cinema_strings.xml', 'road_dial_halka'), scroll=True))
+    show('04-look-dials')
+    tap(wait_for('look-tone', text=labels('cinema_strings.xml', 'road_tone_turuncu'), scroll=True))
+    tap(wait_for('look-paint', text=labels('cinema_strings.xml', 'road_paint_red'), scroll=True))
     tap(wait_for('look-plate', text=labels('cinema_strings.xml', 'road_plate_own'), scroll=True))
     wait_for('look-plate-text', text=labels('cinema_strings.xml', 'road_plate_hint'), scroll=True)
     show('04-look')

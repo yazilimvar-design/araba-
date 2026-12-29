@@ -24,10 +24,12 @@ import me.aap.utils.log.Log;
 final class RoadWeather {
 	private static final String KEY_CODE = "weather_code";
 	private static final String KEY_TIME = "weather_time";
+	private static final String KEY_DEGREES = "weather_degrees";
 	private static final long FRESH = 20 * 60_000L;
 	private static final long USABLE = 3 * 60 * 60_000L;
 	private static final long RETRY = 3 * 60_000L;
 	private static final int TIMEOUT = 8000;
+	private static final int UNKNOWN = Integer.MIN_VALUE;
 	private final SharedPreferences prefs;
 	private long askedAt = Long.MIN_VALUE / 2;
 
@@ -45,6 +47,13 @@ final class RoadWeather {
 		return ((age < 0) || (age > USABLE)) ? RoadPolicy.CLEAR : RoadPolicy.air(prefs.getInt(KEY_CODE, 0));
 	}
 
+	/** The temperature outside, empty when it is not known or too old. */
+	String degrees(long now) {
+		long age = now - prefs.getLong(KEY_TIME, 0);
+		int d = prefs.getInt(KEY_DEGREES, UNKNOWN);
+		return ((age < 0) || (age > USABLE) || (d == UNKNOWN)) ? "" : d + "°";
+	}
+
 	boolean isOld(long now) {
 		long age = now - prefs.getLong(KEY_TIME, 0);
 		return ((age < 0) || (age > FRESH)) && (Math.abs(now - askedAt) > RETRY);
@@ -53,9 +62,10 @@ final class RoadWeather {
 	void ask(double latitude, double longitude, long now) {
 		askedAt = now;
 		String address = String.format(Locale.ROOT, "https://api.open-meteo.com/v1/forecast?" +
-				"latitude=%.1f&longitude=%.1f&current=weather_code", latitude, longitude);
+				"latitude=%.1f&longitude=%.1f&current=weather_code,temperature_2m", latitude, longitude);
 		App.get().execute(() -> {
-			prefs.edit().putInt(KEY_CODE, code(read(address)))
+			String json = read(address);
+			prefs.edit().putInt(KEY_CODE, code(json)).putInt(KEY_DEGREES, degrees(json))
 					.putLong(KEY_TIME, System.currentTimeMillis()).apply();
 			return null;
 		}).onFailure(err -> Log.d(err, "No weather"));
@@ -63,6 +73,11 @@ final class RoadWeather {
 
 	static int code(String json) throws JSONException {
 		return new JSONObject(json).getJSONObject("current").getInt("weather_code");
+	}
+
+	static int degrees(String json) throws JSONException {
+		double d = new JSONObject(json).getJSONObject("current").optDouble("temperature_2m");
+		return Double.isNaN(d) ? UNKNOWN : (int) Math.round(d);
 	}
 
 	private static String read(String address) throws IOException {

@@ -50,7 +50,7 @@ const carOf = E => { const { hour, wet, snow, night, clear, fog } = E; if (night
 	const m = hour === 'dusk' ? (wet ? [.66, .58, .60] : [1.02, .82, .72]) : wet ? [.72, .78, .84] : snow ? [.90, .94, 1] : clear ? [1, 1, 1] : fog ? [.84, .87, .89] : [.86, .89, .91]; return { pic: 'b_day', m, shadow: wet ? '' : hour === 'dusk' ? (clear ? 'long' : 'snow') : clear ? 'day' : 'snow' }; };
 // The owner's choices: colour, and what stands on the plate (nothing: no plate).
 const CAR = { paint: null, plate: '06 BOREAL' };
-const PAINTS = { white: [226, 229, 231], blue: [32, 84, 150], red: [160, 22, 24], stone: [118, 122, 126], mineral: [58, 62, 69] };
+const PAINTS = { white: [226, 229, 231], blue: [56, 134, 152], red: [160, 22, 24], stone: [118, 122, 126], mineral: [58, 62, 69] };
 // The picture is green; its light and shade carry any other colour, reflections stay the colour of the sky.
 const dress = (im, o) => layer(im.width, im.height, (g, w, h) => {
 	g.drawImage(im, 0, 0); const T = PAINTS[o.paint], d = g.getImageData(0, 0, w, h), p = d.data, M = layer(w, h, c => c.drawImage(PICS.paint_mask, 0, 0)).getContext('2d').getImageData(0, 0, w, h).data;

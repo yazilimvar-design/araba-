@@ -127,7 +127,7 @@ public class RoadPolicyTest {
 		for (String f : new String[]{"index.html", "app.js", "lands.js", "core.js", "photo.js", "scene.js",
 				"gauges.js"}) assertTrue(f, new File(dir, f).isFile());
 		String[] pictures = new File(dir, "img").list();
-		assertTrue((pictures != null) && (pictures.length == 103));
+		assertTrue((pictures != null) && (pictures.length == 111));
 	}
 
 	private static String hour(String time) {
@@ -155,9 +155,18 @@ public class RoadPolicyTest {
 				java.nio.charset.StandardCharsets.UTF_8);
 		String core = new String(java.nio.file.Files.readAllBytes(yol.resolve("core.js")),
 				java.nio.charset.StandardCharsets.UTF_8);
-		for (String g : RoadPolicy.GAUGES) assertTrue(g, gauges.contains("\t" + g + ": (g, V, v, a) =>"));
+		for (int i = 0; i < RoadPolicy.GAUGES.length; i++) {
+			String g = RoadPolicy.GAUGES[i];
+			assertEquals(g, i >= RoadPolicy.FIRST_DIAL, RoadPolicy.isDial(i));
+			assertTrue(g, RoadPolicy.isDial(i) ? gauges.contains(g + ": dial") : gauges.contains("LUX." + g + " = "));
+			if (RoadPolicy.isDial(i) && !g.equals("gece")) assertTrue(g, java.nio.file.Files.isRegularFile(
+					yol.resolve("img/dial_" + g + ".webp")));
+		}
+		for (int i = 0; i < RoadPolicy.TONES.length; i++) assertTrue(gauges.contains(RoadPolicy.TONES[i] + ": '#" +
+				String.format("%06x", RoadPolicy.TONE_COLORS[i] & 0xFFFFFF) + "'"));
+		assertEquals(RoadPolicy.TONES.length, RoadPolicy.TONE_COLORS.length);
 		for (String p : RoadPolicy.PAINTS) assertTrue(p, p.equals("green") || core.contains(p + ": ["));
-		assertEquals("pair", RoadPolicy.GAUGES[RoadPolicy.WITH_COMPASS]);
+		assertEquals("cift", RoadPolicy.GAUGES[RoadPolicy.WITH_COMPASS]);
 		assertEquals("plain", RoadPolicy.choice(RoadPolicy.GAUGES, 99));
 	}
 }

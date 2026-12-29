@@ -157,18 +157,16 @@ final class CinemaPolicy {
 		return Math.min(MENU_MAX_WIDTH_DP, Math.round(screenWidthDp * 0.46F));
 	}
 
-	enum Labels {
-		/** Every key has its word. */
-		ALL,
-		/** Words only where they are needed: the chosen key and keys without the icon of their app. */
-		SOME,
-		/** As above, and the keys move closer together. */
-		TIGHT
-	}
-
-	/** @param all width of the row with every word, {@code some} with the needed ones only */
-	static Labels labels(int room, int all, int some) {
-		return (all <= room) ? Labels.ALL : (some <= room) ? Labels.SOME : Labels.TIGHT;
+	/**
+	 * The size of a key with the room around its tile. Large ones stand over the road, a row of smaller ones
+	 * below a page and over a video.
+	 *
+	 * @param room  width of the row, {@code height} of the whole screen, all in dp
+	 * @param count keys side by side
+	 */
+	static int tileDp(boolean large, int room, int height, int count) {
+		int most = large ? Math.min(100, Math.round(height * 0.222F)) : Math.min(68, Math.round(height * 0.16F));
+		return Math.max(44, Math.min(most, room / Math.max(1, count) - 2));
 	}
 
 	/** Black or white, whichever reads better on the colour. */

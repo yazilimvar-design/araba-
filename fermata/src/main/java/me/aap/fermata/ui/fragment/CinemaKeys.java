@@ -2,7 +2,6 @@ package me.aap.fermata.ui.fragment;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -18,165 +17,148 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import me.aap.fermata.R;
-import me.aap.fermata.ui.fragment.CinemaPolicy.Labels;
 import me.aap.fermata.ui.fragment.CinemaPolicy.Source;
 
-/** The row of keys along the bottom of the car screen: what can be opened, and playback. */
+/**
+ * The row of keys along the bottom of the car screen: what can be opened, and playback. Over the road
+ * the tiles are large and have their names; under a page and over a video they are smaller, without words.
+ */
 @SuppressLint("ViewConstructor")
 final class CinemaKeys extends HorizontalScrollView {
-	private static final int KEY = 52;
+	private static final int WHITE = 0xFFF4F8F6;
 	private final LinearLayout row;
 	private final Map<Source, LinearLayout> keys = new EnumMap<>(Source.class);
 	final ImageView back;
 	final ImageView play;
-	private int accent;
-	@Nullable private Source selected;
-	private Labels labels = Labels.ALL;
+	private final CinemaTile playTile;
+	private boolean large = true;
+	private int size;
 
-	CinemaKeys(Context ctx, Context words, int accent, Consumer<Source> select, Runnable onBack,
-			Runnable onPlay) {
+	CinemaKeys(Context ctx, Context words, Consumer<Source> select, Runnable onBack, Runnable onPlay) {
 		super(ctx);
-		this.accent = accent;
 		setHorizontalScrollBarEnabled(false);
 		setOverScrollMode(OVER_SCROLL_NEVER);
 		setFillViewport(true);
+		setClipToPadding(false);
+		setClipChildren(false);
 		row = new LinearLayout(ctx);
 		row.setGravity(Gravity.CENTER);
-		addView(row, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
-		back = round(R.drawable.boreal_ic_chevron, words.getString(R.string.cinema_back), 0, onBack);
+		row.setBaselineAligned(false);
+		row.setClipChildren(false);
+		row.setClipToPadding(false);
+		addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+		back = plain(new CinemaTile(0xFF3A434A, 0xFF30383E, null), words.getString(R.string.cinema_back), onBack);
 		back.setId(R.id.cinema_back_key);
-		back.setRotation(180);
-		key(Source.TV, words.getString(R.string.addon_name_tv), R.drawable.boreal_ic_tv, null, select);
-		key(Source.RADIO, words.getString(R.string.addon_name_radio), R.drawable.boreal_ic_radio, null,
-				select).setId(R.id.cinema_radio_key);
-		key(Source.YOUTUBE, "YouTube", R.drawable.boreal_ic_youtube, HomeLaunchers.YOUTUBE_PACKAGE, select);
-		page(Source.MUSIC, words.getString(R.string.cinema_music), R.drawable.boreal_ic_music, select)
-				.setId(R.id.cinema_music_key);
-		page(Source.NETFLIX, null, R.drawable.boreal_ic_film, select);
-		page(Source.PRIME, null, R.drawable.boreal_ic_film, select);
-		page(Source.TVPLUS, null, R.drawable.boreal_ic_tv, select);
-		page(Source.BEIN, "beIN", R.drawable.boreal_ic_film, select);
-		key(Source.MAP, words.getString(R.string.cinema_map), R.drawable.boreal_ic_route, null, select)
-				.setId(R.id.cinema_map_key);
-		play = round(R.drawable.play, words.getString(R.string.play), 0xFFF4F8F6, onPlay);
-		play.setImageTintList(ColorStateList.valueOf(0xFF07130E));
+		((CinemaTile) back.getDrawable()).setSign(CinemaTile.sign(ctx, R.drawable.boreal_ic_chevron, WHITE));
+		back.setScaleX(-1);
+		key(Source.TV, words.getString(R.string.addon_name_tv), R.drawable.cinema_key_tv, 0xFF2F9E83,
+				0xFF268871, null, select);
+		key(Source.RADIO, words.getString(R.string.addon_name_radio), R.drawable.cinema_key_radio, 0xFFE8964A,
+				0xFFD98238, null, select).setId(R.id.cinema_radio_key);
+		key(Source.YOUTUBE, "YouTube", R.drawable.cinema_key_youtube, 0xFFE5534B, 0xFFD4433C,
+				HomeLaunchers.YOUTUBE_PACKAGE, select);
+		page(Source.MUSIC, words.getString(R.string.cinema_music), R.drawable.cinema_key_music, 0xFFD9628F,
+				0xFFC94F7E, select).setId(R.id.cinema_music_key);
+		page(Source.NETFLIX, null, R.drawable.cinema_key_series, 0xFF22242A, 0xFF17181C, select);
+		page(Source.PRIME, "Prime", R.drawable.cinema_key_ticket, 0xFF3F86D8, 0xFF3176C8, select);
+		page(Source.TVPLUS, null, R.drawable.cinema_key_plus, 0xFF2C3440, 0xFF222934, select);
+		page(Source.BEIN, "beIN", R.drawable.cinema_key_ball, 0xFF7A5CC0, 0xFF6B4DB0, select);
+		key(Source.MAP, words.getString(R.string.cinema_map), R.drawable.cinema_key_map, 0xFF4FA46A, 0xFF41925B,
+				null, select).setId(R.id.cinema_map_key);
+		playTile = new CinemaTile(0xFFF4F6F7, 0xFFE6EAEC, null);
+		play = plain(playTile, words.getString(R.string.play), onPlay);
 		play.setVisibility(GONE);
+		setPlaying(false);
 	}
 
-	private LinearLayout page(Source s, @Nullable String label, int icon, Consumer<Source> select) {
-		StreamingServices.Service service = StreamingServices.of(s);
-		return key(s, (label == null) ? service.name : label, icon, service.packageName, select);
-	}
-
-	private LinearLayout key(Source s, CharSequence label, int icon, @Nullable String brand,
+	private LinearLayout page(Source s, @Nullable String label, int sign, int top, int bottom,
 			Consumer<Source> select) {
+		StreamingServices.Service service = StreamingServices.of(s);
+		return key(s, (label == null) ? service.name : label, sign, top, bottom, service.packageName, select);
+	}
+
+	private LinearLayout key(Source s, CharSequence label, int sign, int top, int bottom,
+			@Nullable String brand, Consumer<Source> select) {
 		Context ctx = getContext();
 		LinearLayout key = new LinearLayout(ctx);
-		key.setGravity(Gravity.CENTER);
+		key.setOrientation(LinearLayout.VERTICAL);
+		key.setGravity(Gravity.CENTER_HORIZONTAL);
+		key.setClipChildren(false);
+		key.setClipToPadding(false);
 		key.setFocusable(true);
 		key.setContentDescription(label);
+		key.setBackground(CinemaMenu.keyBackground(ctx, 0, 20));
 		ImageView image = new ImageView(ctx);
-		image.setImageResource(icon);
-		image.setImageTintList(ColorStateList.valueOf(0xFFF4F8F6));
-		key.addView(image, new LinearLayout.LayoutParams(dp(24), dp(24)));
-		TextView text = CinemaMenu.text(ctx, 16, Typeface.NORMAL);
+		CinemaTile tile = new CinemaTile(top, bottom, CinemaTile.sign(ctx, sign, 0));
+		tile.on(image);
+		key.addView(image, new LinearLayout.LayoutParams(0, 0));
+		TextView text = CinemaMenu.text(ctx, 17, Typeface.NORMAL);
 		text.setText(label);
-		text.setPadding(dp(8), 0, 0, 0);
-		key.addView(text);
+		text.setGravity(Gravity.CENTER);
+		text.setIncludeFontPadding(false);
+		text.setShadowLayer(4 * getResources().getDisplayMetrics().density, 0, 0, 0xB0000000);
+		key.addView(text, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 		key.setOnClickListener(v -> select.accept(s));
-		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,
-				LayoutParams.MATCH_PARENT);
-		p.setMarginEnd(dp(2));
-		row.addView(key, p);
+		row.addView(key, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
 		keys.put(s, key);
 		// The official app's own icon, when the app is on the phone.
-		AppIcons.show(image, brand, () -> {
-			image.setImageTintList(null);
-			post(this::fit);
-		});
+		AppIcons.show(image, brand, (Consumer<android.graphics.drawable.Drawable>) tile::setApp);
 		return key;
 	}
 
-	private ImageView round(int icon, CharSequence label, int fill, Runnable action) {
+	/** A tile without a name. */
+	private ImageView plain(CinemaTile tile, CharSequence label, Runnable action) {
 		ImageView view = new ImageView(getContext());
-		view.setImageResource(icon);
-		view.setImageTintList(ColorStateList.valueOf(0xFFF4F8F6));
-		view.setBackground(CinemaMenu.keyBackground(getContext(), fill, KEY / 2));
-		view.setPadding(dp(13), dp(13), dp(13), dp(13));
+		tile.on(view);
 		view.setFocusable(true);
 		view.setContentDescription(label);
 		view.setOnClickListener(v -> action.run());
-		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(KEY), dp(KEY));
-		p.setMarginEnd(dp(2));
-		row.addView(view, p);
+		row.addView(view, new LinearLayout.LayoutParams(0, 0));
 		return view;
 	}
 
-	void setAccent(int accent) {
-		this.accent = accent;
-		fit();
+	void setPlaying(boolean playing) {
+		int icon = playing ? R.drawable.pause : R.drawable.play;
+		if (Integer.valueOf(icon).equals(play.getTag())) return;
+		play.setTag(icon);
+		playTile.setSign(CinemaTile.sign(getContext(), icon, 0xFF20282C));
 	}
 
 	void select(@Nullable Source s) {
-		selected = s;
-		fit();
-	}
-
-	/** Words as long as there is room for them; the keys themselves are always all there. */
-	void fit() {
-		int all = 0;
-		int some = 0;
-		for (int i = 0; i < row.getChildCount(); i++) {
-			View v = row.getChildAt(i);
-			if (v.getVisibility() == GONE) continue;
-			int gap = dp(2);
-			if (v instanceof LinearLayout key) {
-				View text = key.getChildAt(1);
-				text.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
-				int icon = dp(24 + 2 * 13) + gap;
-				all += icon + text.getMeasuredWidth();
-				some += icon + (needsWord(key) ? text.getMeasuredWidth() : 0);
-			} else {
-				all += dp(KEY) + gap;
-				some += dp(KEY) + gap;
-			}
-		}
-		int room = (getParent() instanceof View p) && (p.getParent() instanceof View screen) &&
-				(screen.getWidth() > 0) ? screen.getWidth() - dp(2 * 6 + 10 + CinemaOverlay.SIDE) :
-				getResources().getDisplayMetrics().widthPixels - dp(2 * 6 + 10 + CinemaOverlay.SIDE);
-		labels = CinemaPolicy.labels(room, all, some);
-		for (LinearLayout key : keys.values()) paint(key);
-	}
-
-	private boolean needsWord(LinearLayout key) {
-		if ((selected != null) && (keys.get(selected) == key)) return true;
-		// Films, series and matches would all look alike without the icon of their app.
-		ImageView icon = (ImageView) key.getChildAt(0);
-		return (icon.getImageTintList() != null) && ((key == keys.get(Source.NETFLIX)) ||
-				(key == keys.get(Source.PRIME)) || (key == keys.get(Source.TVPLUS)) ||
-				(key == keys.get(Source.BEIN)));
-	}
-
-	private void paint(LinearLayout key) {
-		boolean on = (selected != null) && (keys.get(selected) == key);
-		int side = dp((labels == Labels.TIGHT) ? 8 : 13);
-		if (key.getPaddingLeft() != side) key.setPadding(side, 0, side, 0);
-		if ((key.getBackground() == null) || (key.isSelected() != on) || on) {
+		for (Map.Entry<Source, LinearLayout> e : keys.entrySet()) {
+			boolean on = e.getKey() == s;
+			LinearLayout key = e.getValue();
 			key.setSelected(on);
-			key.setBackground(CinemaMenu.keyBackground(getContext(), on ? accent : 0, 20));
-			key.setPadding(side, 0, side, 0);
+			((CinemaTile) ((ImageView) key.getChildAt(0)).getDrawable()).setSelected(on);
+			((TextView) key.getChildAt(1)).setTypeface(Typeface.create("sans-serif-medium",
+					on ? Typeface.BOLD : Typeface.NORMAL));
 		}
-		int color = on ? CinemaPolicy.textOn(accent) : 0xFFF4F8F6;
-		ImageView icon = (ImageView) key.getChildAt(0);
-		TextView text = (TextView) key.getChildAt(1);
-		// A brand icon has no tint and keeps its colours; ours follow the key.
-		if (icon.getImageTintList() != null) icon.setImageTintList(ColorStateList.valueOf(color));
-		text.setTextColor(color);
-		int wanted = (labels == Labels.ALL) || needsWord(key) ? VISIBLE : GONE;
-		if (text.getVisibility() != wanted) text.setVisibility(wanted);
 	}
 
-	private int dp(int value) {
-		return Math.round(value * getResources().getDisplayMetrics().density);
+	/** @param room width of the row and {@code height} of the screen, both in pixels */
+	void fit(boolean large, int room, int height) {
+		float density = getResources().getDisplayMetrics().density;
+		// Back and play are counted always: the keys must not jump when one of them appears.
+		int dp = CinemaPolicy.tileDp(large, Math.round(room / density), Math.round(height / density),
+				keys.size() + 2);
+		int wanted = Math.round(dp * density);
+		if ((wanted == size) && (this.large == large)) return;
+		size = wanted;
+		this.large = large;
+		for (LinearLayout key : keys.values()) {
+			sized(key.getChildAt(0));
+			((TextView) key.getChildAt(1)).setTextSize((dp < 80) ? 13 : 18);
+			key.getChildAt(1).setVisibility(large ? VISIBLE : GONE);
+		}
+		sized(back);
+		sized(play);
+	}
+
+	private void sized(View v) {
+		LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) v.getLayoutParams();
+		p.width = p.height = size;
+		// Beside tiles with a name below them.
+		if ((v == back) || (v == play)) p.gravity = large ? Gravity.TOP : Gravity.CENTER_VERTICAL;
+		v.setLayoutParams(p);
 	}
 }

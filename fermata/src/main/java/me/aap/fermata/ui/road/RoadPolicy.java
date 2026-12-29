@@ -13,8 +13,15 @@ final class RoadPolicy {
 	static final long HOLD_MILLIS = 15_000L;
 
 	/** Names of the page for the ways to show the speed and for the colours of the car. */
-	static final String[] GAUGES = {"plain", "ruler", "dial", "pair", "wings", "road"};
+	static final String[] GAUGES = {"plain", "kavis", "krom", "cift", "spor", "isik", "retro", "hud",
+			"klasik", "cubuk", "sporcu", "ahsap", "neon", "gece", "halka", "ucak", "bronz"};
+	/** From here on a dial fills the screen, without road and car. */
+	static final int FIRST_DIAL = 8;
 	static final int WITH_COMPASS = 3;
+	/** The colours of needle and light, names of the page. */
+	static final String[] TONES = {"nane", "mercan", "buz", "mor", "pembe", "kirmizi", "turuncu", "altin", "beyaz"};
+	static final int[] TONE_COLORS = {0xFF55E6B3, 0xFF35B6CF, 0xFF7FC8FF, 0xFFB48CFF, 0xFFFF6FA8, 0xFFFF4B3E,
+			0xFFFF9A3C, 0xFFF2CF7A, 0xFFEEF3F6};
 	static final String[] PAINTS = {"green", "white", "blue", "red", "stone", "mineral"};
 	static final int PLATE_BOREAL = 0;
 	static final int PLATE_OWN = 1;
@@ -22,6 +29,14 @@ final class RoadPolicy {
 	static final int PLATE_LENGTH = 12;
 
 	private RoadPolicy() {
+	}
+
+	static boolean isDial(int gauge) {
+		return (gauge >= FIRST_DIAL) && (gauge < GAUGES.length);
+	}
+
+	static int toneColor(int index) {
+		return TONE_COLORS[((index < 0) || (index >= TONE_COLORS.length)) ? 0 : index];
 	}
 
 	static String choice(String[] names, int index) {

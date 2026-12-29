@@ -37,6 +37,7 @@ import me.aap.fermata.R;
 import me.aap.fermata.diagnostics.DiagnosticPriority;
 import me.aap.fermata.diagnostics.android.AndroidDiagnosticsRuntime;
 import me.aap.fermata.drive.DriveGuard;
+import me.aap.fermata.drive.TripLog;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
 import me.aap.fermata.media.sound.OtherMusic;
 import me.aap.fermata.media.sound.PageMusic;
@@ -63,6 +64,8 @@ public final class RoadView extends FrameLayout {
 	public static final Pref<IntSupplier> SCENERY = Pref.i("BOREAL_ROAD_SCENERY", RoadPolicy.Land.AUTO);
 	/** How the speed is shown, an index of {@link RoadPolicy#GAUGES}. */
 	public static final Pref<IntSupplier> GAUGE = Pref.i("BOREAL_ROAD_GAUGE", 0);
+	/** The colour of the gauge, an index of {@link RoadPolicy#TONES}. */
+	public static final Pref<IntSupplier> TONE = Pref.i("BOREAL_ROAD_TONE", 0);
 	/** The colour of the car, an index of {@link RoadPolicy#PAINTS}. */
 	public static final Pref<IntSupplier> PAINT = Pref.i("BOREAL_ROAD_PAINT", 0);
 	/** What stands on the plate, see {@link RoadPolicy#plate}. */
@@ -133,6 +136,11 @@ public final class RoadView extends FrameLayout {
 		setFocusable(false);
 		setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
 		setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+	}
+
+	/** The colour of the gauges, also for the sign of the microphone. */
+	public static int toneColor() {
+		return RoadPolicy.toneColor(MainActivityPrefs.get().getIntPref(TONE));
 	}
 
 	/** There is one road; it moves to the place that shows it. */
@@ -253,8 +261,22 @@ public final class RoadView extends FrameLayout {
 	 */
 	@Nullable
 	private String testMode() {
+		return test("boreal_road");
+	}
+
+	@Nullable
+	private String test(String name) {
 		Intent intent = activity.getAppActivity().getIntent();
-		return (intent == null) ? null : intent.getStringExtra("boreal_road");
+		return (intent == null) ? null : intent.getStringExtra(name);
+	}
+
+	/** The chosen way to show the speed; the car preview may ask for another one by its name. */
+	private int gauge() {
+		String asked = test("boreal_gauge");
+		for (int i = 0; (asked != null) && (i < RoadPolicy.GAUGES.length); i++) {
+			if (RoadPolicy.GAUGES[i].equals(asked)) return i;
+		}
+		return MainActivityPrefs.get().getIntPref(GAUGE);
 	}
 
 	private void failed(@Nullable String why) {
@@ -347,13 +369,22 @@ public final class RoadView extends FrameLayout {
 
 		String air = weather.air(time);
 		MainActivityPrefs prefs = MainActivityPrefs.get();
-		int gauge = prefs.getIntPref(GAUGE);
+		int gauge = gauge();
 		JSONObject o = new JSONObject();
 		try {
 			o.put("land", land.name(air, prefs.getIntPref(SCENERY)));
 			o.put("dial", RoadPolicy.choice(RoadPolicy.GAUGES, gauge));
-			// Only one of the ways to show the speed has a compass.
-			o.put("bearing", (gauge == RoadPolicy.WITH_COMPASS) ? Math.round(DriveGuard.bearing()) : 0);
+			o.put("tint", RoadPolicy.choice(RoadPolicy.TONES, prefs.getIntPref(TONE)));
+			boolean dial = RoadPolicy.isDial(gauge);
+			// Only these ways to show the speed have a compass.
+			o.put("bearing", (dial || (gauge == RoadPolicy.WITH_COMPASS)) ? Math.round(DriveGuard.bearing()) : 0);
+			if (dial) {
+				String km = TripLog.todayKm(getContext());
+				o.put("km", km.isEmpty() ? "" : km + " km");
+				o.put("deg", weather.degrees(time));
+			}
+			if (dial || (gauge == RoadPolicy.WITH_COMPASS)) o.put("words", new JSONArray(
+					activity.getContext().getString(R.string.road_dial_words).split("\\|")));
 			o.put("paint", RoadPolicy.choice(RoadPolicy.PAINTS, prefs.getIntPref(PAINT)));
 			o.put("plate", RoadPolicy.plate(prefs.getIntPref(PLATE), prefs.getStringPref(PLATE_TEXT)));
 			o.put("hour", RoadPolicy.hour(latitude, longitude, time));
@@ -539,6 +570,7 @@ public final class RoadView extends FrameLayout {
 			case "js" -> "text/javascript";
 			case "webp" -> "image/webp";
 			case "png" -> "image/png";
+			case "woff2" -> "font/woff2";
 			default -> "application/octet-stream";
 		};
 	}

@@ -66,3 +66,4 @@ These discussions were reviewed for prior Xtream work and potential upstream coo
 - Java Native Access (`net.java.dev.jna:jna`), used under Apache-2.0, https://github.com/java-native-access/jna
 - Weather data by Open-Meteo.com (CC BY 4.0; the free API is for non-commercial use)
 - OkHttp and Okio, Apache-2.0, https://square.github.io/okhttp/
+- Inter (digits and letters of the gauges, `fermata/src/main/assets/yol/font`), SIL Open Font License 1.1, https://github.com/rsms/inter

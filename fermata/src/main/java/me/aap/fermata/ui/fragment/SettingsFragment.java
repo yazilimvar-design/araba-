@@ -376,7 +376,9 @@ public class SettingsFragment extends MainActivityFragment
 		look.addView(o -> o.view = () -> RoadLook.scenes(requireContext(), words(a),
 				heading(a, R.string.road_scenery, R.drawable.boreal_ic_road)));
 		look.addView(o -> o.view = () -> RoadLook.gauges(requireContext(), words(a),
-				heading(a, R.string.road_gauge, R.drawable.boreal_ic_gauge)));
+				heading(a, R.string.road_gauge, R.drawable.boreal_ic_gauge),
+				heading(a, R.string.road_dials, R.drawable.boreal_ic_gauge),
+				heading(a, R.string.road_tone, R.drawable.boreal_ic_palette)));
 		look.addView(o -> o.view = () -> RoadLook.paints(requireContext(), words(a),
 				heading(a, R.string.road_paint, R.drawable.boreal_ic_palette)));
 		look.addView(o -> o.view = () -> RoadLook.plate(requireContext(), words(a),

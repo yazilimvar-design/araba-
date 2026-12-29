@@ -34,14 +34,29 @@ public final class RoadLook extends LinearLayout {
 			R.drawable.road_scene_bridge, R.drawable.road_scene_coast, R.drawable.road_scene_forest};
 	private static final int[] SCENE_NAMES = {R.string.boreal_tv_quality_auto, R.string.road_scenery_street,
 			R.string.road_scenery_bridge, R.string.road_scenery_coast, R.string.road_scenery_forest};
-	/** In the order of {@link RoadPolicy#GAUGES}. */
-	private static final int[] GAUGE_PICTURES = {R.drawable.road_gauge_plain, R.drawable.road_gauge_ruler,
-			R.drawable.road_gauge_dial, R.drawable.road_gauge_pair, R.drawable.road_gauge_wings,
-			R.drawable.road_gauge_road};
-	private static final int[] GAUGE_NAMES = {R.string.road_gauge_plain, R.string.road_gauge_ruler,
-			R.string.road_gauge_dial, R.string.road_gauge_pair, R.string.road_gauge_wings, R.string.road_gauge_road};
+	/** In the order of {@link RoadPolicy#GAUGES}: beside the car, then the dials. */
+	private static final int[] GAUGE_PICTURES = {R.drawable.road_gauge_plain,
+			R.drawable.road_gauge_kavis, R.drawable.road_gauge_krom, R.drawable.road_gauge_cift,
+			R.drawable.road_gauge_spor, R.drawable.road_gauge_isik, R.drawable.road_gauge_retro,
+			R.drawable.road_gauge_hud};
+	private static final int[] GAUGE_NAMES = {R.string.road_gauge_plain, R.string.road_gauge_kavis,
+			R.string.road_gauge_krom, R.string.road_gauge_cift, R.string.road_gauge_spor,
+			R.string.road_gauge_isik, R.string.road_gauge_retro, R.string.road_gauge_hud};
+	private static final int[] DIAL_PICTURES = {R.drawable.road_dial_klasik, R.drawable.road_dial_cubuk,
+			R.drawable.road_dial_sporcu, R.drawable.road_dial_ahsap, R.drawable.road_dial_neon,
+			R.drawable.road_dial_gece, R.drawable.road_dial_halka, R.drawable.road_dial_ucak,
+			R.drawable.road_dial_bronz};
+	private static final int[] DIAL_NAMES = {R.string.road_dial_klasik, R.string.road_dial_cubuk,
+			R.string.road_dial_sporcu, R.string.road_dial_ahsap, R.string.road_dial_neon,
+			R.string.road_dial_gece, R.string.road_dial_halka, R.string.road_dial_ucak,
+			R.string.road_dial_bronz};
+	/** In the order of {@link RoadPolicy#TONES}. */
+	private static final int[] TONE_NAMES = {R.string.road_tone_nane, R.string.road_tone_mercan,
+			R.string.road_tone_buz, R.string.road_tone_mor, R.string.road_tone_pembe,
+			R.string.road_tone_kirmizi, R.string.road_tone_turuncu, R.string.road_tone_altin,
+			R.string.road_tone_beyaz};
 	/** In the order of {@link RoadPolicy#PAINTS}. */
-	private static final int[] PAINT_COLORS = {0xFF3F6B5E, 0xFFECEEEF, 0xFF1F5FB4, 0xFFB01A1E, 0xFF84888C,
+	private static final int[] PAINT_COLORS = {0xFF3F6B5E, 0xFFECEEEF, 0xFF388698, 0xFFB01A1E, 0xFF84888C,
 			0xFF3C4047};
 	private static final int[] PAINT_NAMES = {R.string.road_paint_green, R.string.road_paint_white,
 			R.string.road_paint_blue, R.string.road_paint_red, R.string.road_paint_stone, R.string.road_paint_mineral};
@@ -59,14 +74,29 @@ public final class RoadLook extends LinearLayout {
 	/** @param words a context in the language of the app */
 	public static View scenes(Context ctx, Context words, TextView heading) {
 		RoadLook v = new RoadLook(ctx, words);
-		v.showPictures(heading, SCENE_PICTURES, SCENE_NAMES, 5, dp(ctx, 54), RoadView.SCENERY);
+		scenesAgain(v, heading);
 		return v;
 	}
 
-	public static View gauges(Context ctx, Context words, TextView heading) {
+	private static void scenesAgain(RoadLook v, TextView heading) {
+		v.removeAllViews();
+		v.showPictures(heading, SCENE_PICTURES, SCENE_NAMES, 5, dp(v.getContext(), 54), RoadView.SCENERY, 0,
+				() -> scenesAgain(v, heading));
+	}
+
+	/** One choice: a gauge beside the car, or a dial in the place of the road; then their colour. */
+	public static View gauges(Context ctx, Context words, TextView heading, TextView dials, TextView tones) {
 		RoadLook v = new RoadLook(ctx, words);
-		v.showPictures(heading, GAUGE_PICTURES, GAUGE_NAMES, 3, dp(ctx, 62), RoadView.GAUGE);
+		v.showGauges(heading, dials, tones);
 		return v;
+	}
+
+	private void showGauges(TextView heading, TextView dials, TextView tones) {
+		removeAllViews();
+		Runnable again = () -> showGauges(heading, dials, tones);
+		showPictures(heading, GAUGE_PICTURES, GAUGE_NAMES, 4, dp(43), RoadView.GAUGE, 0, again);
+		showPictures(dials, DIAL_PICTURES, DIAL_NAMES, 3, dp(38), RoadView.GAUGE, RoadPolicy.FIRST_DIAL, again);
+		showColors(tones, RoadPolicy.TONE_COLORS, TONE_NAMES, 5, 34, RoadView.TONE, again);
 	}
 
 	public static View paints(Context ctx, Context words, TextView heading) {
@@ -82,14 +112,13 @@ public final class RoadLook extends LinearLayout {
 	}
 
 	private void showPictures(TextView heading, int[] pictures, int[] names, int columns, int height,
-													 Pref<IntSupplier> pref) {
-		removeAllViews();
+													 Pref<IntSupplier> pref, int first, Runnable again) {
 		addView(heading);
 		int now = MainActivityPrefs.get().getIntPref(pref);
 		LinearLayout row = null;
 		for (int i = 0; i < names.length; i++) {
 			if (i % columns == 0) row = row();
-			boolean selected = i == now;
+			boolean selected = first + i == now;
 			ImageView picture = new ImageView(getContext());
 			picture.setImageResource(pictures[i]);
 			picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -101,31 +130,36 @@ public final class RoadLook extends LinearLayout {
 				}
 			});
 			picture.setForeground(ring(12, selected));
-			row.addView(item(picture, height, i, names[i], selected, pref,
-					() -> showPictures(heading, pictures, names, columns, height, pref)), new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
+			row.addView(item(picture, height, first + i, names[i], selected, pref, again), new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
 		}
 	}
 
 	private void showPaints(TextView heading) {
 		removeAllViews();
+		showColors(heading, PAINT_COLORS, PAINT_NAMES, 6, 42, RoadView.PAINT, () -> showPaints(heading));
+	}
+
+	private void showColors(TextView heading, int[] colors, int[] names, int columns, int size,
+													Pref<IntSupplier> pref, Runnable again) {
 		addView(heading);
-		int now = MainActivityPrefs.get().getIntPref(RoadView.PAINT);
+		int now = MainActivityPrefs.get().getIntPref(pref);
 		LinearLayout row = null;
-		for (int i = 0; i < PAINT_NAMES.length; i++) {
-			if (i % 6 == 0) row = row();
+		for (int i = 0; i < names.length; i++) {
+			if (i % columns == 0) row = row();
 			boolean selected = i == now;
 			FrameLayout place = new FrameLayout(getContext());
 			View dot = new View(getContext());
 			GradientDrawable paint = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{
-					androidx.core.graphics.ColorUtils.blendARGB(PAINT_COLORS[i], 0xFFFFFFFF, .28F), PAINT_COLORS[i],
-					androidx.core.graphics.ColorUtils.blendARGB(PAINT_COLORS[i], 0xFF000000, .22F)});
+					androidx.core.graphics.ColorUtils.blendARGB(colors[i], 0xFFFFFFFF, .28F), colors[i],
+					androidx.core.graphics.ColorUtils.blendARGB(colors[i], 0xFF000000, .22F)});
 			paint.setShape(GradientDrawable.OVAL);
 			dot.setBackground(paint);
-			dot.setForeground(ring(23, selected));
-			place.addView(dot, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
-			row.addView(item(place, dp(46), i, PAINT_NAMES[i], selected, RoadView.PAINT,
-					() -> showPaints(heading)), new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
+			dot.setForeground(ring(size / 2 + 2, selected));
+			place.addView(dot, new FrameLayout.LayoutParams(dp(size), dp(size), Gravity.CENTER));
+			row.addView(item(place, dp(size + 4), i, names[i], selected, pref, again), new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
 		}
+		// The last row keeps the places of the rows above.
+		for (int i = names.length; i % columns != 0; i++) row.addView(new View(getContext()), new LayoutParams(0, 0, 1F));
 	}
 
 	private void showPlate(TextView heading) {

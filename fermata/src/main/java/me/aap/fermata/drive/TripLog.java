@@ -108,6 +108,13 @@ public final class TripLog {
 		return words.getString(R.string.boreal_trip_today, way, time);
 	}
 
+	/** "34", or an empty text on a day without a drive. */
+	public static String todayKm(Context ctx) {
+		SharedPreferences p = prefs(ctx);
+		double km = p.getInt("meters", 0) / 1000.0;
+		return (!today().equals(p.getString("day", "")) || (km < MIN_KM)) ? "" : km(km);
+	}
+
 	/** One decimal below ten, with a comma. */
 	static String km(double km) {
 		return (km < 9.95) ? String.format(Locale.forLanguageTag("tr"), "%.1f", km) :

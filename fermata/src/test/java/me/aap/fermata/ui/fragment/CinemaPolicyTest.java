@@ -104,9 +104,11 @@ public class CinemaPolicyTest {
 	public void sizesFitSmallAndWideCarScreens() {
 		assertEquals(368, CinemaPolicy.menuWidthDp(800));
 		assertEquals(400, CinemaPolicy.menuWidthDp(1920));
-		assertEquals(CinemaPolicy.Labels.ALL, CinemaPolicy.labels(1200, 1100, 700));
-		assertEquals(CinemaPolicy.Labels.SOME, CinemaPolicy.labels(800, 1100, 700));
-		assertEquals(CinemaPolicy.Labels.TIGHT, CinemaPolicy.labels(600, 1100, 700));
+		// His car: large over the road, smaller under a page; all keys fit also on a small screen.
+		assertEquals(100, CinemaPolicy.tileDp(true, 1166, 450, 11));
+		assertEquals(68, CinemaPolicy.tileDp(false, 1166, 450, 11));
+		assertEquals(60, CinemaPolicy.tileDp(true, 686, 480, 11));
+		for (int w = 600; w < 1900; w += 50) assertTrue(11 * CinemaPolicy.tileDp(true, w, 450, 11) <= w);
 	}
 
 	@Test

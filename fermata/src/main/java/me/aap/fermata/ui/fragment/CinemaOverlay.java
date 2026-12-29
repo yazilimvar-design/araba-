@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +25,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
 import java.util.List;
@@ -79,21 +81,28 @@ public final class CinemaOverlay extends FrameLayout
 	private static final int Z = 6;
 	private static final int DARK = 0xFF050F0C;
 	/** The strip at the left that belongs to the large microphone, in dp. */
-	static final int SIDE = 92;
-	private static final int MIC = 76;
+	static final int SIDE = 108;
+	private static final int MIC = 104;
+	/** Beside the smaller keys below a page and over a video. */
+	private static final int MIC_LOW = 84;
 	private static final int Z_COVERED = 210;
+	/** The keys stand this far above the lower edge, in dp. */
+	private static final int LOW = 4;
 
 	private final MainActivityDelegate activity;
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private int accent;
 	private final LinearLayout bar;
 	private final View seekRow;
+	private final View foot;
 	private final TextView position;
 	private final TextView length;
 	private final SeekBar seek;
 	private final CinemaKeys keys;
 	private final CinemaMusic music;
 	private final ImageView mic;
+	private final CinemaTile micTile;
+	private int micColor;
 	private final CinemaMenu menu;
 	private final FrameLayout roadLayer;
 	private final TextView note;
@@ -186,8 +195,6 @@ public final class CinemaOverlay extends FrameLayout
 		bar = new LinearLayout(ctx);
 		bar.setId(R.id.cinema_bar);
 		bar.setOrientation(LinearLayout.VERTICAL);
-		bar.setBackground(CinemaMenu.panel(ctx, 24));
-		bar.setPadding(dp(6), dp(6), dp(6), dp(6));
 		bar.setClickable(true);
 
 		LinearLayout seekLine = new LinearLayout(ctx);
@@ -227,15 +234,21 @@ public final class CinemaOverlay extends FrameLayout
 		bar.addView(seekLine, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,
 				LayoutParams.WRAP_CONTENT));
 
-		keys = new CinemaKeys(ctx, activity.getContext(), accent, this::select, activity::onBackPressed, () -> {
+		keys = new CinemaKeys(ctx, activity.getContext(), this::select, activity::onBackPressed, () -> {
 			activity.getMediaServiceBinder().onPlayPauseButtonClick();
 			hideLater(HIDE_IDLE);
 		});
-		bar.addView(keys, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(52)));
-		LayoutParams bp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
-				Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-		// In the middle of what the microphone leaves; the layout counts the difference of the margins twice.
-		bp.setMargins(dp((SIDE + 10) / 2), 0, dp(10), dp(10));
+		bar.addView(keys, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+		bar.setClipChildren(false);
+		bar.setClipToPadding(false);
+		LayoutParams bp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+		bp.setMargins(dp(SIDE), 0, dp(6), dp(LOW));
+		// Dark towards the edge, so that the names are read over a bright road too.
+		foot = new View(ctx);
+		foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+				new int[]{0x00060A0C, 0x6B060A0C, 0xCC060A0C}));
+		foot.setVisibility(GONE);
+		addView(foot, new LayoutParams(LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM));
 		addView(bar, bp);
 
 		music = new CinemaMusic(ctx, activity.getContext(), accent, dp(SIDE), new CinemaMusic.Host() {
@@ -269,13 +282,13 @@ public final class CinemaOverlay extends FrameLayout
 		// His wish: large, on the driver's side, and always there.
 		mic = new ImageView(ctx);
 		mic.setId(R.id.cinema_voice_key);
-		mic.setImageResource(R.drawable.boreal_ic_mic);
-		mic.setPadding(dp(18), dp(18), dp(18), dp(18));
+		micTile = new CinemaTile(0xFFF4F6F7, 0xFFE6EAEC, null);
+		micTile.on(mic);
 		mic.setFocusable(true);
 		mic.setContentDescription(activity.getContext().getString(R.string.cinema_speak));
 		mic.setOnClickListener(v -> activity.startGlobalVoiceControl());
 		LayoutParams mp = new LayoutParams(dp(MIC), dp(MIC), Gravity.BOTTOM | Gravity.START);
-		mp.setMargins(dp((SIDE - MIC) / 2), 0, 0, dp(6));
+		mp.setMargins(dp((SIDE - MIC) / 2), 0, 0, dp(8));
 		addView(mic, mp);
 		paintMic();
 		bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -303,9 +316,21 @@ public final class CinemaOverlay extends FrameLayout
 		hideLater(HIDE_HOME);
 	}
 
+	private void sizeMic(int size) {
+		LayoutParams p = (LayoutParams) mic.getLayoutParams();
+		if (p.width == size) return;
+		p.width = p.height = size;
+		p.setMargins((dp(SIDE) - size) / 2, 0, 0, (size == dp(MIC)) ? dp(8) : dp(LOW - 2));
+		mic.setLayoutParams(p);
+	}
+
+	/** Its sign has the colour that was chosen for the gauges. */
 	private void paintMic() {
-		mic.setBackground(CinemaMenu.keyBackground(getContext(), accent, MIC / 2));
-		mic.setImageTintList(ColorStateList.valueOf(CinemaPolicy.textOn(accent)));
+		int color = RoadView.toneColor();
+		if (color == micColor) return;
+		micColor = color;
+		micTile.setSign(CinemaTile.sign(getContext(), R.drawable.boreal_ic_mic,
+				ColorUtils.blendARGB(color, 0xFF000000, 0.4F)));
 	}
 
 	/** Large covers in the place of the page of YouTube Music; never while the picture lock is closed. */
@@ -318,12 +343,9 @@ public final class CinemaOverlay extends FrameLayout
 	/** Another theme was chosen on the phone: only the colours change, whatever plays goes on. */
 	public void onThemeChanged() {
 		accent = BorealTheme.current(true).carAccent;
-		bar.setBackground(CinemaMenu.panel(getContext(), 24));
-		bar.setPadding(dp(6), dp(6), dp(6), dp(6));
 		seek.setProgressTintList(ColorStateList.valueOf(accent));
 		seek.setThumbTintList(ColorStateList.valueOf(accent));
 		menu.setAccent(accent);
-		keys.setAccent(accent);
 		music.setAccent(accent);
 		paintMic();
 		note.setBackground(CinemaMenu.panel(getContext(), 26));
@@ -774,7 +796,12 @@ public final class CinemaOverlay extends FrameLayout
 		if (listShown && (menu.source() != open)) menu.showLibrary(open);
 		boolean menuShown = listShown || (keysShown && places && !covered);
 		fade(menu, menuShown);
+		paintMic();
+		boolean large = (stage == Stage.HOME) || (stage == Stage.LISTEN);
+		sizeMic(dp(large ? MIC : MIC_LOW));
+		keys.fit(large, getWidth() - dp(SIDE + 6), getHeight());
 		fade(bar, keysShown);
+		fade(foot, keysShown);
 		keys.select(menuShown ? menu.source() : (stage == Stage.HOME) ? (isListening() ? Source.RADIO : null) :
 				CinemaPolicy.sourceOf(fragment, web));
 		setVisible(keys.back, stage != Stage.HOME);
@@ -837,7 +864,13 @@ public final class CinemaOverlay extends FrameLayout
 	/** Room for the keys: docked under a page, raised picture over a site's own controls. */
 	private void place() {
 		if (activity.getAppActivity().isDestroyed()) return;
-		int height = bar.getHeight() + 2 * dp(10);
+		int height = bar.getHeight() + dp(LOW + 6);
+		LayoutParams f = (LayoutParams) foot.getLayoutParams();
+		int dark = Math.round(height * 1.35F);
+		if (f.height != dark) {
+			f.height = dark;
+			foot.setLayoutParams(f);
+		}
 		road.setRaised((bar.getVisibility() == VISIBLE) ? height : 0);
 		LayoutParams p = (LayoutParams) menu.getLayoutParams();
 		int width = dp(CinemaPolicy.menuWidthDp(Math.round(
@@ -885,13 +918,8 @@ public final class CinemaOverlay extends FrameLayout
 		boolean known = (activity.getCurrentPlayable() != null) ||
 				(activity.getMediaSessionCallback().getControlOnlyPresentation() != null);
 		setVisible(keys.play, known && ((stage != Stage.HOME) || b.isPlaying() || isListening()));
-		int icon = b.isPlaying() ? R.drawable.pause : R.drawable.play;
-		if (!Integer.valueOf(icon).equals(keys.play.getTag())) {
-			keys.play.setTag(icon);
-			keys.play.setImageResource(icon);
-			keys.play.setContentDescription(activity.getContext().getString(
-					b.isPlaying() ? R.string.pause : R.string.play));
-		}
+		keys.setPlaying(b.isPlaying());
+		keys.play.setContentDescription(activity.getContext().getString(b.isPlaying() ? R.string.pause : R.string.play));
 		PlaybackTimelineSnapshot t = b.getPlaybackTimelineSnapshot();
 		boolean seekable = (t != null) && (stage == Stage.WATCH) &&
 				(t.mode() == PlaybackTimelinePolicy.Mode.SEEKABLE) && (t.durationMillis() > 0);

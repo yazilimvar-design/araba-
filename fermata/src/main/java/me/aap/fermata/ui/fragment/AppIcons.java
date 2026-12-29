@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * The icon of an installed official app (Netflix, YouTube, ...), read from the package manager
@@ -38,24 +39,31 @@ final class AppIcons {
 	 * then (and for good when the app is missing); a recycled view never gets a stale icon.
 	 */
 	static void show(ImageView view, @Nullable String packageName, Runnable styleAsApp) {
+		show(view, packageName, icon -> {
+			styleAsApp.run();
+			view.setImageDrawable(icon);
+		});
+	}
+
+	/** As above; {@code use} puts the icon where it belongs. */
+	static void show(ImageView view, @Nullable String packageName, Consumer<Drawable> use) {
 		view.setTag(packageName);
 		if (packageName == null) return;
 		PackageIconCache<Drawable.ConstantState> c = cache(view.getContext());
 		Drawable.ConstantState known = c.cached(packageName);
 		if (known != null) {
-			apply(view, packageName, known, styleAsApp);
+			apply(view, packageName, known, use);
 			return;
 		}
 		c.load(packageName, state -> {
-			if (state != null) apply(view, packageName, state, styleAsApp);
+			if (state != null) apply(view, packageName, state, use);
 		});
 	}
 
 	private static void apply(ImageView view, String packageName, Drawable.ConstantState state,
-			Runnable styleAsApp) {
+			Consumer<Drawable> use) {
 		if (!packageName.equals(view.getTag())) return;
-		styleAsApp.run();
-		view.setImageDrawable(state.newDrawable(view.getResources()).mutate());
+		use.accept(state.newDrawable(view.getResources()).mutate());
 	}
 
 	private static synchronized PackageIconCache<Drawable.ConstantState> cache(Context context) {
