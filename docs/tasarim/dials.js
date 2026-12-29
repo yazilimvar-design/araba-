@@ -1,6 +1,6 @@
 // All of it is drawn in the window's own units: 1280 wide, 450 high in the owner's car.
 const T2=Math.PI*2,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),TONE={nane:'#55e6b3',mercan:'#35b6cf',buz:'#7fc8ff',mor:'#b48cff',pembe:'#ff6fa8',kirmizi:'#ff4b3e',turuncu:'#ff9a3c',altin:'#f2cf7a',beyaz:'#eef3f6'};
-const rgbOf=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),al=(h,a)=>`rgba(${rgbOf(h)},${a})`,mixc=(h,k,to=0)=>`rgb(${rgbOf(h).map(v=>Math.round(v+(to-v)*k))})`;
+const rgbOf=h=>h[0]=='r'?h.match(/[\d.]+/g).slice(0,3).map(Number):[1,3,5].map(i=>parseInt(h.substr(i,2),16)),al=(h,a)=>`rgba(${rgbOf(h)},${a})`,mixc=(h,k,to=0)=>`rgb(${rgbOf(h).map(v=>Math.round(v+(to-v)*k))})`;
 const F1='Roboto',tx=(g,t,x,y,s,c='#fff',w=700,a='center',b='middle',f=F1)=>{g.font=`${w} ${s}px "${f}", Roboto, sans-serif`;g.textAlign=a;g.textBaseline=b;g.fillStyle=c;g.fillText(t,x,y);return g.measureText(t).width};
 const lin=(g,x0,y0,x1,y1,s)=>{const r=g.createLinearGradient(x0,y0,x1,y1);s.forEach(([k,c])=>r.addColorStop(k,c));return r},rad=(g,x,y,r0,r1,s)=>{const r=g.createRadialGradient(x,y,r0,x,y,r1);s.forEach(([k,c])=>r.addColorStop(k,c));return r};
 const arc=(g,x,y,r,a,b,w,c,cap='butt')=>{g.lineCap=cap;g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.arc(x,y,r,a,b);g.stroke()},lit=(g,c,b,f)=>{g.save();g.shadowColor=c;g.shadowBlur=b*(g.getTransform().a||1);f();g.restore()};

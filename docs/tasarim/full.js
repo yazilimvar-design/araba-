@@ -1,0 +1,1 @@
+const N=['klasik','dijital','spor','retro','neon','sade','halka','ucak'],k=.75;return one(1280*k*2,450*k*4,g=>{N.forEach((n,i)=>{g.setTransform(k,0,0,k,(i%2)*1280*k,(i>>1)*450*k);g.save();g.beginPath();g.rect(0,0,1280,450);g.clip();FULL[n](g,{...D,c:TONE.nane});g.restore()})}).toDataURL('image/jpeg',.9)
