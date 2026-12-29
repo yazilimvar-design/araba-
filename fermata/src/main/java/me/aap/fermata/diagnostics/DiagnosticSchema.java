@@ -7,7 +7,7 @@ final class DiagnosticSchema {
 	private static final Set<String> CATEGORIES = Set.of(
 			"aa_startup", "addon", "application", "assistant", "audiobook_source",
 			"automotive_shutdown", "car", "content", "drive",
-			"database", "diagnostics", "engine", "engine_exoplayer", "engine_vlc", "legacy_log",
+			"database", "diagnostics", "road", "engine", "engine_exoplayer", "engine_vlc", "legacy_log",
 			"hardware_input", "lifecycle", "navigation", "network", "performance", "playback",
 			"podcast_source", "process", "radio_source", "service", "service_connection",
 			"search", "stremio_protocol", "stremio_subtitle", "stremio_torrent", "tv_source", "voice",
@@ -15,7 +15,7 @@ final class DiagnosticSchema {
 
 	private static final Set<String> EVENTS = Set.of(
 			"aa_activity_destroyed", "aa_startup_started", "activity_created", "assistant_failed",
-			"car_connected", "shutdown_completed", "shutdown_started", "speed_lock_changed",
+			"car_connected", "car_speed", "road_pace", "road_stopped", "road_scene", "route_ended", "route_started", "shutdown_completed", "shutdown_started", "speed_lock_changed",
 			"activity_destroyed", "activity_paused", "activity_resumed",
 			"application_initialized", "application_initializing",
 			"addon_activity_create", "addon_activity_destroy", "addon_activity_pause",

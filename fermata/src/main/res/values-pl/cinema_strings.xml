@@ -117,4 +117,12 @@
     <string name="cinema_suggest_none">No suggestion for %s. The map can search for it.</string>
     <string name="cinema_suggest_searching">Looking for other places: %s…</string>
     <string name="cinema_suggest_map">Search on the map: %s</string>
+    <string name="cinema_route_ending">Ending the route…</string>
+    <string name="cinema_route_ended">The route is ended</string>
+    <string name="boreal_car_speed">Read the speed from the car</string>
+    <string name="boreal_car_speed_sub">Faster than GPS, if your car hands it out. Android asks once.</string>
+    <string name="boreal_car_speed_ok">Allowed. It is used the next time Boreal opens in the car.</string>
+    <string name="boreal_car_speed_no">Not allowed. The speed goes on coming from GPS.</string>
+    <string name="boreal_logs">Error logs</string>
+    <string name="boreal_logs_sub">Save them to Downloads or share them. No keys, addresses or positions.</string>
 </resources>

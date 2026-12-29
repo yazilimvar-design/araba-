@@ -32,7 +32,9 @@ public final class CarSpeech {
 		/** Somewhere, without saying where: the list of places. */
 		WHERE,
 		/** The place was the wrong one, or the others are wanted. */
-		SUGGEST
+		SUGGEST,
+		/** The guidance ends. */
+		END_ROUTE
 	}
 
 	/**
@@ -95,6 +97,13 @@ public final class CarSpeech {
 			"diziyi|yayını|kanalı|bunu|onu)";
 	private static final Pattern PAUSE = Pattern.compile("^(?:" + SOUND + " )?(?:durdur|duraklat|kapat|" +
 			"sustur|beklet)\\S*(?: \\S+)?$|^(?:dur|sus|bekle|stop|pause|kapat)$");
+	private static final String STOP = "(?:kapat|bitir|durdur|sonland[ıi]r|iptal|sil|kes|b[ıi]rak|vazge[cç]|çık|temizle|kald[ıi]r|dur|sustur)";
+	private static final String GUIDE = "(?:navigasyon|navigas[iy]on|navi|harita(?:lar)?|google (?:haritalar|maps)|rota(?:m|mız)?|yol tarifi|yol|yolculuk|yolculuğ|" +
+			"seyahat|hedef(?:im)?|konum|gidilen yer|gideceğimiz yer|başlattığın (?:konum|yol|rota|yer))";
+	/** "Yolu bitir", "rotayı iptal et", "navigasyondan çık", "gitmekten vazgeçtim". */
+	private static final Pattern END_ROUTE = Pattern.compile("^(?:" + GUIDE + "'?(?:y?[ıiuü]|n[ıiuü]|dan|den|tan|ten|s[ıi]n[ıi])? " +
+			STOP + "\\S*(?: \\S+){0,2}|" + GUIDE + "(?:y?[ıiuü])? istemiyorum|(?:git|gid)\\S* (?:vazge[cç]|iptal)\\S*(?: \\S+)?|" +
+			"(?:oraya |artık )?gitmiyor(?:um|uz)(?: artık)?)$");
 	private static final Pattern PLAY = Pattern.compile("^(?:" + SOUND + " )?(?:devam(?: et\\S*)?|" +
 			"kald[ıi]ğı\\S? yerden devam(?: et\\S*)?|yeniden başlat|sürdür)$|^(?:oynat|başlat|çal|play)$");
 	private static final Pattern BACK = Pattern.compile("^(?:geri|geriye)(?: (?:dön|git|gel|çık)\\S*)?$|^çık$");
@@ -172,6 +181,7 @@ public final class CarSpeech {
 		t = WRITE.matcher(t).replaceFirst(" ara");
 		if (NEXT.matcher(t).matches()) return Order.of(Kind.NEXT);
 		if (PREVIOUS.matcher(t).matches()) return Order.of(Kind.PREVIOUS);
+		if (END_ROUTE.matcher(BEFORE.matcher(t).replaceFirst("")).matches()) return Order.of(Kind.END_ROUTE);
 		if (PAUSE.matcher(t).matches()) return Order.of(Kind.PAUSE);
 		if (PLAY.matcher(t).matches()) return Order.of(Kind.PLAY);
 		if (BACK.matcher(t).matches()) return Order.of(Kind.BACK);
@@ -182,6 +192,7 @@ public final class CarSpeech {
 		String verb = (said == null) ? "" : said[1];
 		if (!verb.equals("ara") && !verb.equals("bul")) {
 			String app = app(content);
+			if ("map".equals(app) && STOPS.matcher(verb).matches()) return Order.of(Kind.END_ROUTE);
 			if (app != null) return STOPS.matcher(verb).matches() ? Order.of(Kind.CLOSE, app) :
 					"map".equals(app) ? Order.of(Kind.MAP) : Order.of(Kind.APP, app);
 		}

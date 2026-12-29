@@ -132,4 +132,31 @@ public class MotionTrackerTest {
 		m.signalLost();
 		assertTrue(Float.isNaN(m.kmh(8000)));
 	}
+
+	@Test
+	public void theShownSpeedIsCarriedOn() {
+		MotionTracker m = new MotionTracker();
+		m.started(0);
+		assertTrue(Float.isNaN(m.shownKmh(0)));
+		m.fix(1000, 5, 10, 0.5f, Float.NaN);
+		assertEquals(36, m.shownKmh(1000), 0.1);
+		m.fix(2000, 5, 12, 0.5f, 11);
+		// It gains 7 km/h a second: the eye sees more than the last fix, the lock does not.
+		assertEquals(43.2, m.kmh(2500), 0.1);
+		assertTrue(m.shownKmh(2500) > 45);
+		assertTrue(m.shownKmh(2500) < 52);
+		m.fix(3000, 5, 4, 0.5f, 8);
+		assertTrue(m.shownKmh(4500) >= 0);
+		m.signalLost();
+		assertTrue(Float.isNaN(m.shownKmh(5000)));
+	}
+
+	@Test
+	public void theCarsOwnSpeedIsOnlyUsedWhileItIsFresh() {
+		CarSpeed.tell(-10, 1000);
+		assertEquals(36, CarSpeed.kmh(1200), 0.1);
+		assertTrue(Float.isNaN(CarSpeed.kmh(4000)));
+		CarSpeed.tell(Float.NaN, 5000);
+		assertTrue(Float.isNaN(CarSpeed.kmh(5000)));
+	}
 }

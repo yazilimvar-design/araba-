@@ -19,7 +19,7 @@ const tinted = (sprite, c) => layer(sprite.width, sprite.height, (g, w, h) => { 
 const PICS = {}, WAITING = {}, SMALL = { mask: 'png', light: 'png' };
 const nameOf = k => `${k}.${SMALL[k.split('_').pop()] || 'webp'}`;
 let srcOf = async k => `img/${nameOf(k)}`;
-const fetchPic = k => PICS[k] ? Promise.resolve() : WAITING[k] || (WAITING[k] = new Promise((ok, no) => { const i = new Image(); i.onload = () => { PICS[k] = i; delete WAITING[k]; ok(); }; i.onerror = () => { delete WAITING[k]; no(new Error(k)); }; srcOf(k).then(s => { i.src = s; }, no); }));
+const fetchPic = k => PICS[k] ? Promise.resolve() : WAITING[k] || (WAITING[k] = new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => { }) : Promise.resolve()).then(() => { PICS[k] = i; delete WAITING[k]; ok(); }); i.onerror = () => { delete WAITING[k]; no(new Error(k)); }; srcOf(k).then(s => { i.src = s; }, no); }));
 
 const HUES = { day: [1, 1, 1], dusk: [.80, .69, .68], night: [.19, .27, .38] };
 const AIR = {
@@ -35,8 +35,13 @@ const lookOf = (land, hour, air) => {
 };
 const FOGS = Array.from({ length: 13 }, (_, i) => i / 12 * .96), level = f => clamp(Math.round(f / .96 * 12), 0, 12);
 // One plant or car in the light of the scene, at thirteen distances.
-const inLight = (im, m, flip, w = im.width, h = im.height) => layer(w, h, g => { if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); g.setTransform(1, 0, 0, 1, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { p[i] = Math.min(255, p[i] * m[0]); p[i + 1] = Math.min(255, p[i + 1] * m[1]); p[i + 2] = Math.min(255, p[i + 2] * m[2]); } g.putImageData(d, 0, 0); });
-const far = (E, s) => FOGS.map((f, i) => { const d = s.width < 130 ? 0 : i > 5 ? 2 : i > 1 ? 1 : 0, w = s.width >> d, h = s.height >> d; return layer(w, h, g => { g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(E.haze, f); g.fillRect(0, 0, w, h); }); });
+// Never by reading the pixels back: that made the moving picture wait for a long moment.
+const inLight = (im, m, flip, w = im.width, h = im.height) => {
+	const n = Math.max(1, Math.ceil(Math.max(...m) - 1e-6)), put = (g, o) => { g.save(); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = o; g.drawImage(im, 0, 0, w, h); g.restore(); };
+	const one = layer(w, h, g => { put(g, 'source-over'); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${m.map(v => v / n * 255)})`; g.fillRect(0, 0, w, h); put(g, 'destination-in'); });
+	return n === 1 ? one : layer(w, h, g => { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) g.drawImage(one, 0, 0); put(g, 'destination-in'); });
+};
+const far = function* (E, s) { const all = []; for (let i = 0; i < FOGS.length; i++) { const f = FOGS[i]; const d = s.width < 130 ? 0 : i > 5 ? 2 : i > 1 ? 1 : 0, w = s.width >> d, h = s.height >> d; all.push(layer(w, h, g => { g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(E.haze, f); g.fillRect(0, 0, w, h); })); if (i % 4 === 3) yield; } return all; };
 const lamp = (side, m) => layer(480, 920, g => { const c = h => css(rgb(h).map((v, i) => v * m[i])); g.translate(240, 0); g.scale(side * 1.5, 2); g.fillStyle = grad(g, -5, 0, 6, 0, [[0, c('#59626a')], [.35, c('#c3cbd0')], [.6, c('#8b959c')], [1, c('#474f56')]]); poly(g, [-5, 460, 6, 460, 3, 40, -2, 40]); g.fill(); g.strokeStyle = c('#99a4ab'); g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 48); g.quadraticCurveTo(-4, 22, -70, 20); g.stroke(); g.fillStyle = c('#6b767e'); g.beginPath(); g.roundRect(-110, 13, 48, 7, 3); g.fill(); g.fillStyle = '#fff1d2'; g.beginPath(); g.roundRect(-107, 19, 42, 3, 1.5); g.fill(); });
 
 const GREEN_OF = { coast: { trees: ['pine1', 'pine2', 'cyp', 'pine1-', 'pine2-'], small: ['bush1', 'grass2', 'rock2', 'olean', 'grass1', 'bush2', 'rock1', 'grass2'] }, forest: { trees: ['fir1', 'fir2', 'fir3', 'fir1-', 'fir3-'], small: ['grass1', 'bush1', 'grass2', 'rock1', 'grass1', 'rock2'] }, forest_snow: { trees: ['fir1S', 'fir2S', 'fir1S-', 'fir2S-'], small: ['rock1S', 'bush1S'] }, city: { trees: [], small: [] }, street: { trees: ['plane1', 'plane2', 'plane1-', 'plane2-'], small: [] } };
@@ -60,13 +65,19 @@ const CARS = { b: { s: 424.6, x: 460, y: 755, ly: 366, lx: 345, top: 158 } };
 const needs = (land, hour, air) => { const E = lookOf(land, hour, air), c = carOf(E), G = GREEN_OF[E.key], o = [E.plate + '_plate', E.plate + '_mask', E.plate + '_light', E.key + '_ground', 'car_' + c.pic, 'tail_b', 'paint_mask', 'roof_b', 't0', 't1', 'post', ...[...G.trees, ...G.small].map(k => k.replace('-', ''))]; if (c.shadow && c.shadow !== 'long') o.push('shadow_' + c.shadow); o.push(E.land === 'city' ? 'city_wall' : E.key + '_field'); if (E.wall) o.push(E.wall.pic, 'slamp', 'red', 'green', 'stop'); return [...new Set(o)]; };
 const load = (...a) => Promise.all(needs(...a).map(fetchPic));
 
-const build = (land, hour, air) => {
+// The same car again and again: only colour, plate and day or night change it.
+const DRESSED = {}, dressed = (k, o) => { const key = [k, o.paint, o.plate].join('|'); if (!DRESSED[key]) { const K = Object.keys(DRESSED); if (K.length > 1) delete DRESSED[K[0]]; DRESSED[key] = dress(PICS[k], o); } return DRESSED[key]; };
+// Made in small steps: between two of them the road goes on moving (app.js), or all at once with whole().
+const whole = it => { let r; do r = it.next(); while (!r.done); return r.value; };
+const every = function* (list, f) { const all = []; for (const k of list) { all.push(yield* f(k)); yield; } return all; };
+const build = (...a) => whole(parts(...a));
+const parts = function* (land, hour, air) {
 	const E = lookOf(land, hour, air), G = GREEN_OF[E.key], V = { E, land: E.land, D: E.D }, take = (k, w, h) => { const im = PICS[k.replace('-', '')]; return inLight(im, E.lit, k.endsWith('-'), w, h); };
-	V.trees = G.trees.map(k => far(E, take(k))); V.names = G.trees; V.small = G.small.map(k => far(E, take(k))); V.kinds = G.small; V.post = far(E, take('post'));
-	const c = carOf(E), im = dress(PICS['car_' + c.pic], CAR), k = .75; V.carK = { ...CARS[c.pic[0]] }; for (const i in V.carK) V.carK[i] *= k; V.car = inLight(im, c.m, false, Math.round(im.width * k), Math.round(im.height * k)); V.kind = c.pic[0]; V.glow = PICS.tail_b; V.dark = true; V.roof = inLight(PICS.roof_b, c.m, false, 690, 608); V.sunny = E.hour === 'day' && E.clear ? 1 : 0; V.shadow = c.shadow === 'long' ? longShadow() : c.shadow ? PICS['shadow_' + c.shadow] : null; V.shadowK = c.shadow === 'long' ? { x: -700 / 212.5, y: -60 / 212.5, w: 1200 / 212.5, h: 420 / 212.5, a: 1 } : { x: -680 / 424.6, y: -205.5 / 424.6, w: 1360 / 424.6, h: 460 / 424.6, a: c.shadow === 'day' ? .82 : .72 };
-	V.cars = ['t0', 't1'].map((k, i) => far(E, take(k))); V.cars.push(far(E, inLight(PICS.t0, E.lit.map((v, i) => v * [1.8, 1.8, 1.83][i]))));
-	if (V.land === 'city') V.lamps = [lamp(1, E.lit), lamp(-1, E.lit)].map(x => far(E, x));
-	if (V.land === 'street') { V.pole = [far(E, take('slamp')), far(E, take('slamp-'))]; V.stop = far(E, take('stop')); const m = E.lit.map(v => mix(v, 1, .35)); V.signal = ['red', 'green'].map(k => far(E, inLight(PICS[k], m))); }
+	V.trees = yield* every(G.trees, k => far(E, take(k))); V.names = G.trees; V.small = yield* every(G.small, k => far(E, take(k))); V.kinds = G.small; V.post = yield* far(E, take('post')); yield;
+	const c = carOf(E), im = dressed('car_' + c.pic, CAR), k = .75; yield; V.carK = { ...CARS[c.pic[0]] }; for (const i in V.carK) V.carK[i] *= k; V.car = inLight(im, c.m, false, Math.round(im.width * k), Math.round(im.height * k)); V.kind = c.pic[0]; yield; V.parts = partsOf(V.car, V.kind); yield; if (E.wet) { V.mir = mirrorOf(V.car, V.carK); yield; } V.glow = PICS.tail_b; V.dark = true; V.roof = inLight(PICS.roof_b, c.m, false, 690, 608); V.sunny = E.hour === 'day' && E.clear ? 1 : 0; V.shadow = c.shadow === 'long' ? longShadow() : c.shadow ? PICS['shadow_' + c.shadow] : null; V.shadowK = c.shadow === 'long' ? { x: -700 / 212.5, y: -60 / 212.5, w: 1200 / 212.5, h: 420 / 212.5, a: 1 } : { x: -680 / 424.6, y: -205.5 / 424.6, w: 1360 / 424.6, h: 460 / 424.6, a: c.shadow === 'day' ? .82 : .72 };
+	yield; V.cars = yield* every(['t0', 't1'], k => far(E, take(k))); V.cars.push(yield* far(E, inLight(PICS.t0, E.lit.map((v, i) => v * [1.8, 1.8, 1.83][i])))); yield;
+	if (V.land === 'city') V.lamps = yield* every([1, -1], x => far(E, lamp(x, E.lit)));
+	if (V.land === 'street') { V.pole = yield* every(['slamp', 'slamp-'], k => far(E, take(k))); V.stop = yield* far(E, take('stop')); yield; const m = E.lit.map(v => mix(v, 1, .35)); V.signal = yield* every(['red', 'green'], k => far(E, inLight(PICS[k], m))); }
 	V.mist = tinted(puff, blend(E.haze, '#ffffff', .12)); V.spray = tinted(puff, blend(E.haze, '#ffffff', .4)); V.rail = RAIL.map(c => c.map((v, i) => v * mix(1, E.lit[i], .9))); V.steel = [[58, 64, 69], [104, 112, 117]].map(c => c.map((v, i) => v * E.lit[i])); return V;
 };
 const longShadow = () => layer(1200, 420, g => { g.filter = 'blur(7px)'; g.fillStyle = 'rgba(28,27,34,.66)'; poly(g, [478, 40, 922, 40, 905, 420, 60, 420, 330, 130]); g.fill(); g.filter = 'none'; g.globalCompositeOperation = 'destination-in'; g.fillStyle = grad(g, 0, 40, 0, 420, [[0, '#000'], [.6, 'rgba(0,0,0,.92)'], [1, 'rgba(0,0,0,.72)']]); g.fillRect(0, 0, 1200, 420); });

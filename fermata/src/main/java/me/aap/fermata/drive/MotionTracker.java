@@ -28,6 +28,8 @@ final class MotionTracker {
 	/** The last confident speed, for the road screen only; the locks have their own samples. */
 	private float shownKmh = Float.NaN;
 	private long shownAt;
+	/** How fast the shown speed changes, km/h in a second. */
+	private float shownChange;
 
 	void started(long now) {
 		if ((stoppedAt >= 0) && (now - stoppedAt > FORGET_MILLIS)) {
@@ -52,6 +54,24 @@ final class MotionTracker {
 	/** NaN unless a confident speed was measured in the last seconds. */
 	float kmh(long now) {
 		return (now - shownAt <= MAX_GAP_MILLIS) ? shownKmh : Float.NaN;
+	}
+
+	/** The receiver smooths and reports late: a fix tells the speed of about this long before it. */
+	private static final long LATE_MILLIS = 300L;
+	private static final long AHEAD_MILLIS = 900L;
+	/** Not the whole way: when the car stops gaining, the number must not run past the real one. */
+	private static final float AHEAD = 0.6f;
+	private static final float MAX_CHANGE = 14f;
+
+	/**
+	 * The speed for the eye: the last one carried on as it changed, because a fix is up to a second and
+	 * a half old when the next one comes. Never for the locks.
+	 */
+	float shownKmh(long now) {
+		float last = kmh(now);
+		if (Float.isNaN(last) || (last < ParkedPolicy.MOVING_KMH)) return last;
+		float seconds = Math.min(AHEAD_MILLIS, now - shownAt + LATE_MILLIS) / 1000f;
+		return Math.max(0, last + AHEAD * shownChange * seconds);
 	}
 
 	/**
@@ -97,6 +117,11 @@ final class MotionTracker {
 		if (plausible && consistent && precise) {
 			video.sample(kmh, timeMillis);
 			games.sample(kmh, timeMillis);
+			boolean before = !Float.isNaN(shownKmh) && (timeMillis - shownAt <= 2_500L) && (timeMillis > shownAt);
+			float change = before ? (kmh - shownKmh) * 1000f / (timeMillis - shownAt) : 0;
+			// Small changes are noise; half of the old trend keeps one odd fix from pulling the needle.
+			if (Math.abs(change) < 1) change = 0;
+			shownChange = Math.max(-MAX_CHANGE, Math.min(MAX_CHANGE, before ? change * 0.7f + shownChange * 0.3f : 0));
 			shownKmh = kmh;
 			shownAt = timeMillis;
 		}

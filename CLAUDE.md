@@ -138,6 +138,14 @@
 - **Routes by voice, his words "herşeyi anlasın":** `CarSpeech` takes "gideceğim, uğrayalım, bırak, yönlendir, rotayı ... çevir"; "şuraya / bir yere"
   opens the list of places (`WHERE`); a place that is not sure, or "yanlış burası", "önerileri getir", "konumları getir", "başka yer" (`SUGGEST`)
   brings what the Geocoder found with its distance (`CarRoutes.suggest`, `CinemaVoice.offer`), last row: search on the map.
+- **29 Dec 2026, after his drive with build 138 ("güzel çalışıyor ama araba arada takılıyor"), built, not released:** the road stood still for 0.2 to 0.7 s
+  whenever landscape, hour or weather changed: `parts` (core.js) is a generator now, `made`/`rest` (app.js) make it in small steps between pictures,
+  `Photo.prepare` sends textures one at a time and compiles the program beforehand; no `getImageData` in `inLight`. Measure with long tasks at a third of the speed.
+  Speed: `DriveGuard.shownKmh` (car's own speed `CarSpeed`/`CarSpeedReader` if the car hands it out, else GPS carried on), sent 8 times a second
+  (`borealRoad.speed`); 2.05 s behind before, about 1 s now (computed). Locks still use the fixes only. "Navigasyonu kapat/bitir": `Kind.END_ROUTE`, `CarRoutes.end`
+  takes the guidance for a moment (untested in the car). Logs: row "Hata kayıtları" in Arayüz; events `road_pace`, `road_scene`, `road_stopped`, `car_speed`, `route_started`, `route_ended`.
+  Designs shown to him, waiting for his word (`docs/tasarim`): larger keys with words below, gauges beside the microphone, eight full screen dials without the car, nine colours,
+  car blue = Mercan Mavi (56, 134, 152). The night rain look was refused ("gerek yok").
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
 - **Radio:** key "Radyo" lists `tv/radyo.m3u` (packed in the APK, refreshed once a day from `boreal`,
   `ReadyStations`; a station is known by its name) over the road, a station plays over the road with its

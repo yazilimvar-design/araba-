@@ -86,6 +86,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 					FermataMediaServiceConnection::disconnect);
 	private static MainCarActivity currentInstance;
 
+	private CarSpeedReader speedReader;
 	private InlineMirrorView inlineMirror;
 	@SuppressWarnings("unchecked")
 	@NonNull
@@ -145,6 +146,8 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 	public void onCreate(Bundle savedInstanceState) {
 		currentInstance = this;
 		me.aap.fermata.route.CarRoutes.setStarter(new CarRouteStarter());
+		speedReader = new CarSpeedReader(this);
+		speedReader.start();
 		MainActivityDelegate.setTheme(this, true);
 		super.onCreate(savedInstanceState);
 		initCarActivity(this);
@@ -271,6 +274,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity, Car
 	@Override
 	@SuppressWarnings("unchecked")
 	public void onDestroy() {
+		if (speedReader != null) speedReader.stop();
 		stopInlineMirror();
 		stopInput();
 		AutomotiveNavigationController.get().unregister(phoneNavigator);

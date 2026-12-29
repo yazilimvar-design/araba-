@@ -29,10 +29,13 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 import me.aap.fermata.BuildConfig;
 import me.aap.fermata.R;
+import me.aap.fermata.diagnostics.DiagnosticPriority;
+import me.aap.fermata.diagnostics.android.AndroidDiagnosticsRuntime;
 import me.aap.fermata.drive.DriveGuard;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
 import me.aap.fermata.media.sound.OtherMusic;
@@ -72,6 +75,8 @@ public final class RoadView extends FrameLayout {
 	private static final int SIDE = 84;
 	private static final long TICK = 500L;
 	private static final long SOUND_TICK = 40L;
+	/** The speed runs ahead of everything else that is told. */
+	private static final long SPEED_TICK = 120L;
 	/** A hidden road is given up after this time; a page and its pictures need memory. */
 	private static final long RELEASE_AFTER = 3 * 60_000L;
 	private static final int MAX_FAILURES = 6;
@@ -93,6 +98,7 @@ public final class RoadView extends FrameLayout {
 	private final StringBuilder script = new StringBuilder(96);
 	private final Runnable tick = this::tick;
 	private final Runnable soundTick = this::soundTick;
+	private final Runnable speedTick = this::speedTick;
 	private final Runnable release = this::release;
 	private final Runnable proven = () -> remember(0);
 	@Nullable private WebView web;
@@ -112,6 +118,7 @@ public final class RoadView extends FrameLayout {
 	private final RoadPolicy.Land land;
 	private long lastTick;
 	private int raised;
+	private int sentSpeed = -1;
 
 	public RoadView(MainActivityDelegate activity, Context ctx) {
 		super(ctx);
@@ -156,13 +163,16 @@ public final class RoadView extends FrameLayout {
 		if (isVisible) {
 			DriveGuard.watchSpeed(this, app);
 			lastTick = 0;
+			sentSpeed = -1;
 			if (web == null) create();
 			else web.onResume();
 			tick();
 			run();
+			speedTick();
 		} else {
 			DriveGuard.unwatchSpeed(this, app);
 			handler.removeCallbacks(tick);
+			handler.removeCallbacks(speedTick);
 			listen(false, false);
 			run();
 			if (web != null) web.onPause();
@@ -249,6 +259,7 @@ public final class RoadView extends FrameLayout {
 
 	private void failed(@Nullable String why) {
 		Log.e("The road stopped: ", why);
+		record("road_stopped", Map.of("reason", reason(why)));
 		// A phone in the sun gets slow and fast again: the road comes back later, with the smallest scenery.
 		boolean slow = "too slow".equals(why);
 		low |= slow;
@@ -257,6 +268,19 @@ public final class RoadView extends FrameLayout {
 		if (visible) handler.postDelayed(() -> {
 			if (visible && (web == null)) create();
 		}, slow ? SLOW_REST : 2000L * failures);
+	}
+
+	/** Only known words go into the log. */
+	private static String reason(@Nullable String why) {
+		if (why == null) return "unknown";
+		for (String s : new String[]{"too slow", "stands still", "renderer", "context lost", "no WebGL 2"}) {
+			if (why.equals(s)) return s.toLowerCase(Locale.ROOT).replace(' ', '_');
+		}
+		return "script";
+	}
+
+	private static void record(String event, Map<String, ?> attributes) {
+		AndroidDiagnosticsRuntime.get().recordEssential("road", event, DiagnosticPriority.STATE, null, attributes);
 	}
 
 	private void run() {
@@ -269,6 +293,18 @@ public final class RoadView extends FrameLayout {
 		handler.postDelayed(tick, TICK);
 		send();
 		watchPictures();
+	}
+
+	private void speedTick() {
+		handler.removeCallbacks(speedTick);
+		if (!visible) return;
+		handler.postDelayed(speedTick, SPEED_TICK);
+		float v = DriveGuard.shownKmh();
+		if (!loaded || (web == null) || Float.isNaN(v)) return;
+		int tenths = (v < RoadPolicy.STANDING_KMH) ? 0 : Math.round(v * 10);
+		if (tenths == sentSpeed) return;
+		sentSpeed = tenths;
+		web.evaluateJavascript("borealRoad.speed(" + tenths / 10f + ")", null);
 	}
 
 	/** The picture must never just stand there. */
@@ -439,6 +475,19 @@ public final class RoadView extends FrameLayout {
 				handler.postDelayed(proven, PROVEN_AFTER);
 				if (onDrawn != null) onDrawn.run();
 			});
+		}
+
+		/** Once a minute: the usual and the longest pause between two pictures, and how many were long. */
+		@JavascriptInterface
+		public void pace(int usual, int longest, int jerks, int size) {
+			post(() -> record("road_pace", Map.of("duration_ms", usual, "stalled_for_ms", longest,
+					"count", jerks, "type", size)));
+		}
+
+		/** A new landscape, hour or weather was made ready in this time. */
+		@JavascriptInterface
+		public void scene(int millis, int longest) {
+			post(() -> record("road_scene", Map.of("duration_ms", millis, "stalled_for_ms", longest)));
 		}
 
 		@JavascriptInterface

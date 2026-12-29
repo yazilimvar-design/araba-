@@ -117,4 +117,12 @@
     <string name="cinema_suggest_none">%s için öneri çıkmadı. Haritada aratabilirsin.</string>
     <string name="cinema_suggest_searching">Öneriler aranıyor: %s…</string>
     <string name="cinema_suggest_map">Haritada ara: %s</string>
+    <string name="cinema_route_ending">Navigasyon kapatılıyor…</string>
+    <string name="cinema_route_ended">Navigasyon kapatıldı</string>
+    <string name="boreal_car_speed">Hızı arabadan oku</string>
+    <string name="boreal_car_speed_sub">Araban izin veriyorsa GPS’ten hızlıdır. Android bir kez sorar.</string>
+    <string name="boreal_car_speed_ok">İzin verildi. Boreal arabada tekrar açılınca kullanılır.</string>
+    <string name="boreal_car_speed_no">İzin verilmedi. Hız GPS’ten gelmeye devam eder.</string>
+    <string name="boreal_logs">Hata kayıtları</string>
+    <string name="boreal_logs_sub">İndirilenler’e kaydet veya paylaş. Anahtar, adres ve konum içermez.</string>
 </resources>

@@ -1,11 +1,13 @@
 package me.aap.fermata.ui.fragment;
 
 import me.aap.fermata.R;
+import me.aap.fermata.drive.CarSpeed;
 import me.aap.fermata.drive.DriveGuard;
 import me.aap.fermata.drive.DrivePermissionActivity;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.activity.MainActivityPrefs;
 import me.aap.utils.pref.PreferenceSet;
+import me.aap.utils.ui.UiUtils;
 
 final class DrivePrefsBuilder {
 	private DrivePrefsBuilder() {
@@ -32,6 +34,15 @@ final class DrivePrefsBuilder {
 			o.title = R.string.drive_location_allow;
 			o.subtitle = R.string.drive_location_title;
 			o.onClick = () -> DrivePermissionActivity.open(activity.getContext());
+		});
+		if (activity.isCarActivityNotMirror()) return;
+		drive.addButton(o -> {
+			o.title = R.string.boreal_car_speed;
+			o.subtitle = R.string.boreal_car_speed_sub;
+			o.onClick = () -> activity.getAppActivity().checkPermissions(CarSpeed.PERMISSION).main()
+					.onCompletion((granted, err) -> UiUtils.showInfo(activity.getContext(),
+							activity.getString(CarSpeed.isAllowed(activity.getContext()) ?
+									R.string.boreal_car_speed_ok : R.string.boreal_car_speed_no)));
 		});
 	}
 }

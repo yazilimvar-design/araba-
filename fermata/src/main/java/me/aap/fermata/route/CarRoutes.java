@@ -46,6 +46,9 @@ public final class CarRoutes {
 
 		/** Shows the map app on the car screen. */
 		void show(@NonNull Context app, @NonNull Consumer<Result> done);
+
+		/** Ends the running guidance; {@link Result#REFUSED} if the car does not let us. */
+		void end(@NonNull Context app, @NonNull Consumer<Result> done);
 	}
 
 	/** A place that may be meant. */
@@ -100,6 +103,14 @@ public final class CarRoutes {
 		main.postDelayed(() -> once.accept(List.of()), 2 * LOOKUP_MILLIS);
 		App.get().execute(() -> lookUp(app, Destination.names(spoken), here, true)).main()
 				.onCompletion((f, err) -> once.accept((f == null) ? List.of() : f.maybe()));
+	}
+
+	/** "Navigasyonu kapat": no place is looked up any more and the running guidance ends. */
+	public static void end(@NonNull Context ctx, @NonNull Consumer<Result> done) {
+		Starter s = starter;
+		request++;
+		if (s == null) done.accept(Result.REFUSED);
+		else s.end(ctx.getApplicationContext(), done);
 	}
 
 	/** One of the suggested places. */

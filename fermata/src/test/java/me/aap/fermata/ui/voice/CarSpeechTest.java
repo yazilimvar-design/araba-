@@ -145,7 +145,12 @@ public class CarSpeechTest {
 	@Test
 	public void everydaySpeech() {
 		is("Netflix'i kapat", Kind.CLOSE, "netflix");
-		is("navigasyonu kapat", Kind.CLOSE, "map");
+		for (String s : new String[]{"navigasyonu kapat", "navigasyonu bitir", "Navigasyonu durdur", "navigasyonu iptal et", "navigasyonu sonlandır",
+				"navigasyondan çık", "rotayı iptal et", "rotayı sil", "yol tarifini kapat", "yolu bitir", "yolculuğu bitir", "yolculuğu sonlandır",
+				"haritayı kapat", "konumu kapat", "hedefi iptal et", "başlattığın konumu kapat", "kankam navigasyonu kapatır mısın",
+				"gitmekten vazgeçtim", "navigasyonu istemiyorum"}) is(s, Kind.END_ROUTE, "");
+		is("televizyonu kapat", Kind.PAUSE, "");
+		is("müziği durdur", Kind.PAUSE, "");
 		is("radyoyu kapat", Kind.PAUSE, "");
 		is("bunu geç", Kind.NEXT, "");
 		is("kaldığın yerden devam et", Kind.PLAY, "");

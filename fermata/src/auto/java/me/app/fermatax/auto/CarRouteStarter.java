@@ -19,8 +19,11 @@ import com.google.android.apps.auto.sdk.service.CarFirstPartyManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
+import me.aap.fermata.diagnostics.DiagnosticPriority;
+import me.aap.fermata.diagnostics.android.AndroidDiagnosticsRuntime;
 import me.aap.fermata.route.CarRoutes;
 import me.aap.utils.log.Log;
 
@@ -59,6 +62,11 @@ final class CarRouteStarter implements CarRoutes.Starter {
 		new Attempt(app, services(app, main), false, true, done).begin();
 	}
 
+	@Override
+	public void end(@NonNull Context app, @NonNull Consumer<CarRoutes.Result> done) {
+		new Attempt(app, List.of(), true, true, done).beginEnd();
+	}
+
 	/** The car side of the installed map apps, Google Maps first. */
 	private static List<Intent> services(Context app, Intent request) {
 		List<Intent> list = new ArrayList<>(2);
@@ -90,6 +98,8 @@ final class CarRouteStarter implements CarRoutes.Starter {
 		@Nullable private CarFirstPartyManager manager;
 		@Nullable private CarAppFocusManager focus;
 		private boolean asked;
+		/** Only the running guidance is ended, no map is opened. */
+		private boolean endOnly;
 		private boolean finished;
 		/** Guidance was already running: its start can not be seen again. */
 		private boolean guided;
@@ -106,12 +116,21 @@ final class CarRouteStarter implements CarRoutes.Starter {
 			this.done = done;
 		}
 
+		void beginEnd() {
+			endOnly = true;
+			connect();
+		}
+
 		void begin() {
 			if (maps.isEmpty()) {
 				Log.w("No map app takes a route on the car screen");
 				finish(CarRoutes.Result.REFUSED);
 				return;
 			}
+			connect();
+		}
+
+		private void connect() {
 			handler.postDelayed(tooLate, CONNECT_MILLIS);
 			try {
 				car = Car.createCar(app, this);
@@ -146,6 +165,10 @@ final class CarRouteStarter implements CarRoutes.Starter {
 
 		private void open() {
 			if (asked || finished) return;
+			if (endOnly) {
+				finish(ended ? CarRoutes.Result.STARTED : CarRoutes.Result.REFUSED);
+				return;
+			}
 			if (manager == null) fromScreen();
 			else ask(manager::startCarActivity);
 		}
@@ -194,6 +217,10 @@ final class CarRouteStarter implements CarRoutes.Starter {
 		/** The second way: Boreal's own car window opens the map. */
 		private void fromScreen() {
 			if (asked || finished) return;
+			if (endOnly) {
+				finish(ended ? CarRoutes.Result.STARTED : CarRoutes.Result.REFUSED);
+				return;
+			}
 			MainCarActivity screen = MainCarActivity.current();
 			if (screen == null) finish(CarRoutes.Result.REFUSED);
 			else ask(screen::startCarActivity);
@@ -301,6 +328,8 @@ final class CarRouteStarter implements CarRoutes.Starter {
 				} catch (RuntimeException | LinkageError ignored) {
 				}
 			}, 8000);
+			AndroidDiagnosticsRuntime.get().recordEssential("navigation", endOnly ? "route_ended" : "route_started",
+					DiagnosticPriority.STATE, null, Map.of("state", result.name().toLowerCase(java.util.Locale.ROOT), "accepted", ended));
 			done.accept(result);
 		}
 	}

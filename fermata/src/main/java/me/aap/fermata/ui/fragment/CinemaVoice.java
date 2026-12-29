@@ -92,13 +92,8 @@ final class CinemaVoice {
 				activity.onBackPressed();
 			}
 			case CLOSE -> {
-				if ("map".equals(o.text())) {
-					effect.accept(VoiceEffect.RESUME);
-					screen.say(text(R.string.cinema_map_close));
-				} else {
-					effect.accept(VoiceEffect.REPLACE);
-					screen.close();
-				}
+				effect.accept(VoiceEffect.REPLACE);
+				screen.close();
 			}
 			case YOUTUBE -> {
 				effect.accept(VoiceEffect.REPLACE);
@@ -133,6 +128,13 @@ final class CinemaVoice {
 			case WHERE -> {
 				effect.accept(VoiceEffect.RESUME);
 				screen.offer(places(), R.string.cinema_where);
+			}
+			case END_ROUTE -> {
+				effect.accept(VoiceEffect.RESUME);
+				screen.hidePlaces();
+				screen.say(text(R.string.cinema_route_ending));
+				CarRoutes.end(activity.getContext(), r -> screen.say(text((r == CarRoutes.Result.STARTED) ?
+						R.string.cinema_route_ended : R.string.cinema_map_close)));
 			}
 			case SUGGEST -> {
 				effect.accept(VoiceEffect.RESUME);

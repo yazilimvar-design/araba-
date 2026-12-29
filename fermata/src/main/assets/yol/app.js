@@ -2,18 +2,22 @@
 {
 	const $ = i => document.getElementById(i), cv = $('cv'), g = cv.getContext('2d'), sky = $('sky'), old = $('old'), og = old.getContext('2d'), host = window.BorealHost || { ready() {}, failed() {} };
 	const want = { land: 'coast', hour: 'day', air: 'clear', speed: 0, known: false, up: 0, side: 0, now: null, tone: null, dial: 'plain', bearing: 0, paint: '', plate: '06 BOREAL' };
-	let wide = 0, high = 0, pw = 1, ph, V = null, scene = '', turn = 0, cross = 0, last = 0, heardAt = 0, running = false, good = 0, raised = 0, step1 = location.search === '?low' ? 2 : 0, tried = 0, useless = 0, asked = 0, shown = false, drawn = 0;
+	let wide = 0, high = 0, pw = 1, ph, V = null, scene = '', turn = 0, cross = 0, last = 0, heardAt = 0, running = false, good = 0, raised = 0, step1 = location.search === '?low' ? 2 : 0, tried = 0, useless = 0, quick = -1, quickAt = 0, paceAt = 0, paces = [], making = 0, madeFor = 0, asked = 0, shown = false, drawn = 0;
 	// ?slow: for a test device without a graphics chip, a few small pictures a second and no giving up
 	// ?low: it was too slow before, so it starts with the smallest scenery
 	const patient = location.search === '?slow', low = location.search === '?low', PAUSE = patient ? 600 : 25.5, STEPS = [1, .7, .45], times = [];
 	S.app = true;
 	const fail = e => { running = false; host.failed(String(e && e.message || e).slice(0, 200)); };
 
+	const rest = () => new Promise(ok => running && V ? requestAnimationFrame(() => setTimeout(ok, 0)) : ok()), SLICE = 5;
+	const made = async (now, me) => { const it = parts(...now); let r, a = performance.now(); while (!(r = it.next()).done) if (performance.now() - a > SLICE) { await rest(); if (me !== turn) return null; a = performance.now(); } return r.value; };
 	const change = async () => {
 		const now = [want.land, want.hour, want.air], key = [...now, want.paint, want.plate].join('|'); if (key === scene) return; scene = key; const me = ++turn;
-		try { await load(...now); if (me !== turn) return; CAR.paint = want.paint; CAR.plate = want.plate; const next = build(...now), keep = needs(...now);
+		try { await load(...now); if (me !== turn) return; CAR.paint = want.paint; CAR.plate = want.plate; const keep = needs(...now);
+			// The next scene is made while the road goes on: a little after each picture, never all at once.
+			const t0 = performance.now(); making = 1; madeFor = 0; const next = await made(now, me); if (!next) return; if (V && running) await ph.prepare(next, rest); if (me !== turn) return;
 			if (V) { old.width = cv.width; old.height = cv.height; if (shown) ph.draw(V, S, ox, oy); og.drawImage(sky, 0, 0, old.width, old.height); og.drawImage(cv, 0, 0); old.style.opacity = 1; cross = 1; }
-			const first = !V; V = next; ph.keep(keep); for (const k in PICS) if (!keep.includes(k)) delete PICS[k]; S.puffs = []; S.sprays = []; S.next = 1.6; if (first && !measure()) return fail('too slow'); if (running) tick();
+			const first = !V; V = next; making = 0; if (!first && host.scene) host.scene(Math.round(performance.now() - t0), Math.round(madeFor)); ph.keep(keep); for (const k in PICS) if (!keep.includes(k)) delete PICS[k]; S.puffs = []; S.sprays = []; S.next = 1.6; if (first && !measure()) return fail('too slow'); if (running) tick();
 		} catch (e) { if (V && me === turn) scene = ''; else if (!V) fail(e); }
 	};
 	// The canvas with the car, its plate and the gauge always stays sharp; only the scenery behind it gets smaller on a slow phone.
@@ -34,9 +38,11 @@
 	const frame = now => {
 		if (!running) return; asked = requestAnimationFrame(frame); if (!V || now - last < PAUSE) return; // thirty pictures a second are enough
 		const real = now - last, dt = clamp(real / 1000, 0, .1); last = now;
+		if (real < 4000) { paces.push(real); if (making) madeFor = Math.max(madeFor, real); }
+		if (now - paceAt > 60000) { if (paceAt && paces.length > 60 && host.pace) { const a = paces.sort((x, y) => x - y); host.pace(Math.round(a[a.length >> 1]), Math.round(a[a.length - 1]), a.filter(v => v > 90).length, step1); } paceAt = now; paces = []; }
 		if (!patient && real < 4000) { judge(real); if (!running) return; }
 		if (now - heardAt > 600) S.heard = null; S.known = want.known ? 1 : 0; S.left = (wide + want.side) / pw * W; S.low = high / pw * W; S.up += ((want.up + high) / pw * W - S.up) * Math.min(1, dt * 7);
-		S.own = want.tone; S.guess = !!(want.now && want.now.guess); S.dial = want.dial; S.bearing += (((want.bearing - S.bearing) % 360 + 540) % 360 - 180) * Math.min(1, dt * 2.5); step(dt, want.speed, !!want.now, V); for (const c of TRAFFIC) { c.s -= c.v * dt; if (c.s - S.pos < -8 || c.s - S.pos > 420) c.s = S.pos + 250 + rnd(S.t, c.c) * 150; }
+		S.own = want.tone; S.guess = !!(want.now && want.now.guess); S.dial = want.dial; S.bearing += (((want.bearing - S.bearing) % 360 + 540) % 360 - 180) * Math.min(1, dt * 2.5); step(dt, quick >= 0 && now - quickAt < 4000 ? quick : want.speed, !!want.now, V, want.speed); for (const c of TRAFFIC) { c.s -= c.v * dt; if (c.s - S.pos < -8 || c.s - S.pos > 420) c.s = S.pos + 250 + rnd(S.t, c.c) * 150; }
 		g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); draw(g, V); ph.draw(V, S, ox, oy); card.move(); drawn++;
 		if (cross > 0) { cross = Math.max(0, cross - dt * 1.2); old.style.opacity = soft(0, 1, cross); if (!cross) old.width = old.height = 1; }
 		if (!shown) { shown = true; $('box').classList.add('on'); host.ready(); }
@@ -53,6 +59,8 @@
 
 	window.borealRoad = {
 		set(o) { Object.assign(want, o); change(); },
+		// the newest speed, several times a second; set() brings the one of the last fix
+		speed(v) { quick = v; quickAt = performance.now(); },
 		// what plays: { title, by, from, cover, long, spot, tone: [colour, colour], guess: the sound itself is not heard }, or null
 		now(o) { want.now = o; want.tone = o && o.tone || null; card.set(o); },
 		// 24 values as two hexadecimal digits each

@@ -391,6 +391,14 @@ public class SettingsFragment extends MainActivityFragment
 				o.onClick = () -> a.getContext().startActivity(new android.content.Intent(
 						a.getContext(), me.aap.fermata.update.UpdateActivity.class));
 			});
+			long shown = viewGeneration;
+			top.addButton(o -> {
+				o.title = R.string.boreal_logs;
+				o.subtitle = R.string.boreal_logs_sub;
+				o.icon = R.drawable.boreal_ic_folder;
+				o.onClick = () -> SettingsDiagnosticsManager.exportReport(a, () -> viewActive &&
+						(shown == viewGeneration) && (activityDelegate == a) && isAdded());
+			});
 		}
 
 		// Hidden from here on.

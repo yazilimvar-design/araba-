@@ -153,9 +153,13 @@ class Photo {
 	constructor(canvas) {
 		const gl = this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); this.cv = canvas; this.tex = {}; const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
 		// Every landscape has a program of its own: a small one is ready sooner and draws faster.
+		const many = gl.getExtension('KHR_parallel_shader_compile'), started = {};
+		const start = land => { if (started[land]) return started[land]; const p = gl.createProgram(), of = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); gl.attachShader(p, x); return x; }; p.all = [of(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), of(gl.FRAGMENT_SHADER, PHOTO_SRC.replace('#version 300 es\n', '#version 300 es\n#define LAND ' + LANDS_NO[land] + '\n'))]; gl.linkProgram(p); return started[land] = p; };
+		// true when asking for the program no longer has to wait for the graphics driver
+		this.isReady = land => { if (this.programs[land]) return true; const p = start(land); return !many || gl.getProgramParameter(p, many.COMPLETION_STATUS_KHR); };
 		this.programs = {}; this.program = (land) => {
 			if (this.programs[land]) return this.programs[land];
-			const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, PHOTO_SRC.replace('#version 300 es\n', '#version 300 es\n#define LAND ' + LANDS_NO[land] + '\n'))); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p);
+			const p = start(land); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(p.all.map(x => gl.getShaderInfoLog(x)).join(' ') + gl.getProgramInfoLog(p)); gl.useProgram(p);
 			const u = new Proxy({}, { get: (o, n) => n in o ? o[n] : (o[n] = gl.getUniformLocation(p, n)) }); ['curve', 'plate', 'ground', 'light', 'mask', 'field', 'wall', 'sides'].forEach((n, i) => gl.uniform1i(u[n], i)); return this.programs[land] = { p, u };
 		};
 		gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); this.an = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -163,8 +167,14 @@ class Photo {
 	}
 	// Pictures of scenes that are over leave the memory of the graphics chip.
 	keep(keys) { for (const k in this.tex) if (!keys.includes(k)) { this.gl.deleteTexture(this.tex[k]); delete this.tex[k]; } }
-	bind(unit, key, wrap) {
-		const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); if (!key) return gl.bindTexture(gl.TEXTURE_2D, this.none); if (this.tex[key]) return gl.bindTexture(gl.TEXTURE_2D, this.tex[key]); const x = this.tex[key] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, PICS[key]); const flat = unit === 3 || unit === 4; if (!flat) gl.generateMipmap(gl.TEXTURE_2D);
+	picturesOf(V) { const E = V.E; return [null, E.plate + '_plate', E.key + '_ground', E.plate + '_light', E.plate + '_mask', V.land === 'city' ? null : E.key + '_field', V.land === 'city' ? 'city_wall' : E.wall ? E.wall.pic : null]; }
+	// Before a new scene is shown: its pictures go to the graphics chip one at a time, unpacked on another thread.
+	async prepare(V, rest) {
+		const all = this.picturesOf(V); for (let i = 0; i < 200 && !this.isReady(V.land); i++) await rest(); this.program(V.land);
+		for (let i = 1; i < 7; i++) if (all[i] && !this.tex[all[i]]) { let b = null; try { b = await createImageBitmap(PICS[all[i]], { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { } await rest(); this.bind(i, all[i], b); if (b) b.close(); await rest(); }
+	}
+	bind(unit, key, unpacked) {
+		const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); if (!key) return gl.bindTexture(gl.TEXTURE_2D, this.none); if (this.tex[key]) return gl.bindTexture(gl.TEXTURE_2D, this.tex[key]); const x = this.tex[key] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, unpacked || PICS[key]); const flat = unit === 3 || unit === 4; if (!flat) gl.generateMipmap(gl.TEXTURE_2D);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, unit === 2 && key === 'street_ground' ? gl.REPEAT : unit === 1 || unit === 4 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, unit === 2 || unit > 4 ? gl.REPEAT : gl.CLAMP_TO_EDGE); if (this.an && (unit === 2 || unit > 4)) gl.texParameterf(gl.TEXTURE_2D, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
 	}
 	draw(V, s, x, y) {
@@ -172,7 +182,7 @@ class Photo {
 		for (let i = 0; i < 128; i++) { const q = Math.max(2e-5, (i / 127) ** 2.2), h = q * (H - yh); let z = CAM * F / h; for (let j = 0; j < 4; j++) z = Math.max(1.2, (CAM - high(Math.min(z, FAR))) * F / h); this.cur[i * 2] = 1 / z; const zc = Math.min(z, FAR); this.cur[i * 2 + 1] = (road(zc) * z / zc - LANE - s.cam) * F / z; }
 		const put = (i, a, n) => { gl.activeTexture(gl.TEXTURE0 + (i ? 7 : 0)); gl.bindTexture(gl.TEXTURE_2D, this.own[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, n, 1, 0, gl.RG, gl.FLOAT, a); }; put(0, this.cur, 128);
 		if (V.land === 'city' || V.land === 'street') { this.side.fill(0); for (const k of [0, 1]) { const U = (k ? 1 : -1) * (V.land === 'city' ? 4.65 : 16.6); let x0 = null, i0 = 0; for (let i = K; i >= 0; i--) { const z = Z[i], X = W / 2 + (PX[i] - LANE - s.cam + U) * F / z, iz = 1 / z; if (x0 !== null) { const a = Math.min(x0, X), b = Math.max(x0, X); for (let c = Math.max(0, Math.ceil(a / 4)); c <= Math.min(319, Math.floor(b / 4)); c++) this.side[c * 2 + k] = mix(i0, iz, (c * 4 - x0) / (X - x0 || 1)); } x0 = X; i0 = iz; } } put(1, this.side, 320); }
-		this.bind(1, E.plate + '_plate'); this.bind(2, E.key + '_ground'); this.bind(3, E.plate + '_light'); this.bind(4, E.plate + '_mask'); this.bind(5, V.land === 'city' ? null : E.key + '_field'); this.bind(6, V.land === 'city' ? 'city_wall' : E.wall ? E.wall.pic : null);
+		this.picturesOf(V).forEach((k, i) => { if (i) this.bind(i, k); });
 		const G = GROUNDS[E.key], f = { posw: s.pos % 11850, line: G.line || 3.52, t: s.sky, pos: s.pos % 1260, speed: s.v / 3.6, yh, wet: E.wet, rain: E.rain, D: E.D, night: E.night, flash: s.flash, music: s.music, calm: s.calm, lamps: E.lamps, mist: E.mist, snowy: 1 - E.snow, gain: E.gain, bolt: E.bolt }; for (const i in f) gl.uniform1f(u[i], f[i]);
 		gl.uniform2f(u.res, this.cv.width, this.cv.height); gl.uniform2f(u.shift, x, y); gl.uniform4f(u.at, G.u0, G.u1, G.L, 1); gl.uniform3f(u.tint, ...E.tint); gl.uniform3f(u.amb, ...(E.hour === 'night' ? [.50, .40, .31] : E.hour === 'dusk' ? [.80, .70, .68] : E.clear ? [1.30, 1.25, 1.17] : [1, 1, 1])); if (E.wall) { gl.uniform3f(u.wtint, ...E.wall.m); gl.uniform2f(u.sun, ...E.wall.sun); } gl.uniform3f(u.haze, ...E.haze.map(v => v / 255)); gl.uniform1fv(u.band, s.bands); gl.uniform1f(u.bass, s.bass); gl.uniform1f(u.zc, s.dist); gl.uniform1f(u.uc, LANE + s.slide); gl.uniform3f(u.ca, ...s.tone[0]); gl.uniform3f(u.cb, ...s.tone[1]); for (let i = 0; i < 5; i++) { const w = s.waves[i]; WAVES.set(w ? [w.d, w.a, w.c] : [-50, 0, 0], i * 3); } gl.uniform3fv(u.wave, WAVES); gl.drawArrays(gl.TRIANGLES, 0, 3);
 	}

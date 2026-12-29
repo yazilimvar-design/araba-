@@ -83,6 +83,11 @@ final class SpeedMonitor implements LocationListener {
 		return motion.kmh(SystemClock.elapsedRealtime());
 	}
 
+	/** For the eye only, see {@link MotionTracker#shownKmh}. */
+	float shownKmh() {
+		return motion.shownKmh(SystemClock.elapsedRealtime());
+	}
+
 	/** Where the car heads, in degrees from the north; the last one known while it stands. */
 	float bearing() {
 		return bearing;

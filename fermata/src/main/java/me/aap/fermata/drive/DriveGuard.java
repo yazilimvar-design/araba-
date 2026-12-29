@@ -121,6 +121,15 @@ public final class DriveGuard implements Runnable {
 		return speed.kmh();
 	}
 
+	/**
+	 * What the road and the gauges show: the car's own speed when it hands it out, else that of the
+	 * receiver carried on to this moment. The locks never use it.
+	 */
+	public static float shownKmh() {
+		float own = CarSpeed.kmh(android.os.SystemClock.elapsedRealtime());
+		return Float.isNaN(own) ? speed.shownKmh() : own;
+	}
+
 	/** Where the car heads, in degrees from the north. */
 	public static float bearing() {
 		return speed.bearing();
