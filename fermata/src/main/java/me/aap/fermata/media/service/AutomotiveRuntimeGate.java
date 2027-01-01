@@ -22,6 +22,16 @@ public final class AutomotiveRuntimeGate {
 		return ++generation;
 	}
 
+	/**
+	 * The person opened the app on the phone after a drive, in the same process: the stopped generation is
+	 * over and the phone may work again. Returns whether the gate was closed until now.
+	 */
+	public static synchronized boolean openedOnPhone() {
+		if (state != State.QUIESCENT) return false;
+		state = State.OPEN_UNCONFIRMED;
+		return true;
+	}
+
 	/** Atomically closes the active generation to all new runtime work. */
 	public static synchronized long beginShutdown() {
 		if (state != State.ACTIVE) return -1L;

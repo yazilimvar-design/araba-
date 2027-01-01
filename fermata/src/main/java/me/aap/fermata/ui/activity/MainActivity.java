@@ -7,7 +7,6 @@ import static android.media.AudioManager.STREAM_MUSIC;
 import static android.view.InputDevice.SOURCE_CLASS_POINTER;
 import static android.view.MotionEvent.ACTION_SCROLL;
 import static me.aap.utils.async.Completed.completed;
-import static me.aap.utils.ui.UiUtils.showAlert;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -26,9 +25,11 @@ import me.aap.fermata.FermataApplication;
 import me.aap.fermata.addon.AddonInfo;
 import me.aap.fermata.addon.AddonManager;
 import me.aap.fermata.auto.PhoneConnectionObservation;
+import me.aap.fermata.media.service.AutomotiveRuntimeGate;
 import me.aap.fermata.media.service.FermataMediaServiceConnection;
 import me.aap.fermata.ui.view.UiShellController;
 import me.aap.utils.async.FutureSupplier;
+import me.aap.utils.log.Log;
 import me.aap.utils.ui.activity.AppActivity;
 import me.aap.utils.ui.activity.SplitCompatActivityBase;
 
@@ -60,6 +61,11 @@ public class MainActivity extends SplitCompatActivityBase
 
 	@Override
 	protected FutureSupplier<MainActivityDelegate> createDelegate(AppActivity a) {
+		// After a drive the gate stays closed until the next one. Without this the phone screen could not
+		// connect, and the alert about it ended the app (seen on the owner's phone, 1 Jan 2027).
+		if (!isCarActivity() && AutomotiveRuntimeGate.openedOnPhone()) {
+			AddonManager.get().onAutomotiveSessionStarted();
+		}
 		FermataMediaServiceConnection s = service;
 
 		if ((s != null) && s.isConnected()) {
@@ -67,10 +73,13 @@ public class MainActivity extends SplitCompatActivityBase
 		}
 
 		return FermataMediaServiceConnection.connect(a).map(c -> {
-			assert service == null;
 			service = c;
 			return new MainActivityDelegate(a, service.createBinder());
-		}).onFailure(err -> showAlert(getContext(), String.valueOf(err)));
+		}).onFailure(err -> {
+			// There is no delegate yet, so no alert of ours can be shown. The next start tries again.
+			Log.e(err, "The phone screen could not connect to the media service");
+			finish();
+		});
 	}
 
 	@Override
@@ -92,6 +101,11 @@ public class MainActivity extends SplitCompatActivityBase
 		if ("debug".equals(BuildConfig.BUILD_TYPE) && getIntent().getBooleanExtra(CAR_PREVIEW, false)) {
 			carPreview = true;
 			FermataApplication.get().setMirroringMode(1);
+		}
+		// Test: the state that a finished drive leaves behind, see AutomotiveRuntimeGate.openedOnPhone.
+		if ("debug".equals(BuildConfig.BUILD_TYPE) && getIntent().getBooleanExtra("boreal_after_drive", false)) {
+			AutomotiveRuntimeGate.projectionConnected();
+			AutomotiveRuntimeGate.completeShutdown(AutomotiveRuntimeGate.beginShutdown());
 		}
 		MainActivityDelegate.setTheme(this,
 				isCarActivity() || FermataApplication.get().isMirroringMode());
@@ -127,11 +141,6 @@ public class MainActivity extends SplitCompatActivityBase
 	protected void onResume() {
 		super.onResume();
 		activeInstance = this;
-		getActivityDelegate().onSuccess(d -> {
-			if (!FermataApplication.get().isMirroringMode()) {
-				me.aap.fermata.ui.fragment.SettingsDiagnosticsManager.offerAfterCrash(d);
-			}
-		});
         if (!isCarActivity() && !FermataApplication.get().isMirroringMode())
             me.aap.fermata.update.GithubUpdater.requestNoticePermission(this);
 	}

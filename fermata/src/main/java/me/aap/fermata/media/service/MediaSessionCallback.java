@@ -862,7 +862,10 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		if (terminal) return completedVoid();
 		PlaybackStateCompat state = getPlaybackState();
 
-		switch (state.getState()) {
+		// Paused, but what was paused is gone (a page or a car screen that was closed): start it anew.
+		int now = ((getEngine() == null) || (getEngine().getSource() == null)) ? STATE_STOPPED : state.getState();
+
+		switch (now) {
 			case STATE_NONE, STATE_STOPPED, STATE_ERROR -> {
 				return lib.getLastPlayedItem().then(this::prepareItem).then(i -> {
 					if (i != null) playPreparedItem(i, lib.getLastPlayedPosition(i));
@@ -871,8 +874,6 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 			}
 			case STATE_PAUSED -> {
 				MediaEngine eng = getEngine();
-				assert (eng != null);
-				assert (eng.getSource() != null);
 				if (!service.requestPlaybackAudioFocus(eng, audioManager, audioFocusReq,
 						STATE_PLAYING, eng.getSource())) {
 					Log.i("Audio focus request failed");

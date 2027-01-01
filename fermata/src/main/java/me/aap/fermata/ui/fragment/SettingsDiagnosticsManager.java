@@ -6,7 +6,6 @@ import static me.aap.utils.ui.UiUtils.showAlert;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 
 import androidx.core.content.FileProvider;
@@ -31,37 +30,8 @@ import me.aap.utils.app.App;
 import me.aap.utils.ui.UiUtils;
 
 public final class SettingsDiagnosticsManager {
-	private static final String CRASH_PREFS = "boreal_diagnostics";
-	private static final String CRASH_OFFERED = "crash_offered";
 
 	private SettingsDiagnosticsManager() {
-	}
-
-	/** Creates the report and opens the share sheet. Phone only. */
-	static void shareLog(MainActivityDelegate activity, BooleanSupplier uiActive) {
-		createReport(activity, uiActive, report -> share(activity, report, uiActive));
-	}
-
-	/** Once per crash, asks on the phone whether the error log should be shared. */
-	public static void offerAfterCrash(MainActivityDelegate activity) {
-		if (activity.isCarActivity()) return;
-		long crash = FermataApplication.get().getDiagnostics().latestCrashMillis();
-		Context context = activity.getContext();
-		SharedPreferences prefs = context.getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE);
-		if (!shouldOffer(crash, prefs.getLong(CRASH_OFFERED, 0L))) return;
-		BooleanSupplier active = () -> true;
-		if (!canUseUi(activity, active)) return;
-		prefs.edit().putLong(CRASH_OFFERED, crash).apply();
-		new MaterialAlertDialogBuilder(context)
-				.setTitle(R.string.crash_offer_title)
-				.setMessage(R.string.crash_offer_message)
-				.setNegativeButton(android.R.string.cancel, null)
-				.setPositiveButton(R.string.share_error_log, (dialog, which) -> shareLog(activity, active))
-				.show();
-	}
-
-	static boolean shouldOffer(long latestCrash, long lastOffered) {
-		return (latestCrash > 0L) && (latestCrash != lastOffered);
 	}
 
 	static void exportReport(MainActivityDelegate activity, BooleanSupplier uiActive) {

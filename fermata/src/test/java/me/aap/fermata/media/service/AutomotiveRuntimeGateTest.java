@@ -59,4 +59,19 @@ public class AutomotiveRuntimeGateTest {
 		assertEquals(ACTIVE, AutomotiveRuntimeGate.stateForTests());
 		assertTrue(AutomotiveRuntimeGate.isActiveGeneration(second));
 	}
+
+	@Test
+	public void phoneMayWorkAgainAfterTheDrive() {
+		assertFalse(AutomotiveRuntimeGate.openedOnPhone());
+		long drive = AutomotiveRuntimeGate.projectionConnected();
+		assertFalse(AutomotiveRuntimeGate.openedOnPhone());
+		AutomotiveRuntimeGate.beginShutdown();
+		assertFalse(AutomotiveRuntimeGate.openedOnPhone());
+		AutomotiveRuntimeGate.completeShutdown(drive);
+		assertFalse(AutomotiveRuntimeGate.allowsNewWork());
+		assertTrue(AutomotiveRuntimeGate.openedOnPhone());
+		assertTrue(AutomotiveRuntimeGate.allowsNewWork());
+		assertFalse(AutomotiveRuntimeGate.isProjectionActive());
+		assertTrue(AutomotiveRuntimeGate.projectionConnected() > drive);
+	}
 }

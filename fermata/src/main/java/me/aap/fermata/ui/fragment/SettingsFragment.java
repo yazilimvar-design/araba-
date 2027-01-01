@@ -468,7 +468,7 @@ public class SettingsFragment extends MainActivityFragment
 		set.addButton(o -> {
 			o.title = R.string.share_error_log;
 			o.subtitle = R.string.share_error_log_sub;
-			o.onClick = () -> SettingsDiagnosticsManager.shareLog(a, () -> viewActive &&
+			o.onClick = () -> SettingsDiagnosticsManager.exportReport(a, () -> viewActive &&
 					(logGeneration == viewGeneration) && (activityDelegate == a) && isAdded());
 		});
 

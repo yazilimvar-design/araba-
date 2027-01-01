@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phone smoke test on an emulator: install, first run, home, setup guide, repair screen, a movie
 tile, the YouTube controls, the car screen (previewed on the phone, not Android Auto) and the error
-log offer after a forced crash; no other crash.
+quiet start after a drive and after a forced crash; no other crash.
 
 Usage: boreal_smoke.py APK OUTPUT_DIR. Needs one booted device on adb. Not a car test.
 """
@@ -929,20 +929,21 @@ def main():
     launch()
     wait_for('phone-after-car', ident='boreal_setup', scroll=True)
 
-    # A forced crash must be stored and offered for sharing at the next start.
+    # The phone screen after a drive in the same process: it used to end the app (owner's phone, 1 Jan 2027).
+    adb('shell', 'am', 'force-stop', PKG)
+    start_phone = ['shell', 'am', 'start', '-W', '-n', f'{PKG}/me.aap.fermata.ui.activity.MainActivity']
+    adb(*start_phone, '--ez', 'boreal_after_drive', 'true')
+    wait_for('phone-after-drive', ident='boreal_setup', scroll=True)
+    alive('opening the phone after a drive')
+
+    # After a crash the app simply opens again, without any question; the record waits under Arayüz.
     adb('shell', 'am', 'crash', PKG)
     time.sleep(5)
     adb('shell', 'am', 'force-stop', PKG)
     adb('logcat', '-b', 'all', '-c', check=False)
     launch()
-    wait_for('crash-offer', text=labels('boreal_strings.xml', 'crash_offer_title'))
-    shot('08-crash-offer')
-    tap(wait_for('crash-share', ident='button1'))
-    time.sleep(8)
-    shot('09-share-sheet')
-    alive('sharing the error log')
-    assert any(n.get('package') in ('android', 'com.android.intentresolver') for n in nodes()), \
-        'share sheet not shown'
+    wait_for('phone-after-crash', ident='boreal_setup', scroll=True)
+    shot('08-after-crash')
     offline_channels()
     # Last, because the emulator's software graphics sometimes end the emulator itself here
     # (seen on 27 Dec 2026 with the Netflix site and with the avenue).

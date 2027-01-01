@@ -101,8 +101,6 @@
     <string name="trip_invalid">Enter a valid number.</string>
     <string name="share_error_log">Share error logs</string>
     <string name="share_error_log_sub">ZIP with crashes, errors, app and device version. No keys, addresses, numbers or positions.</string>
-    <string name="crash_offer_title">Boreal closed unexpectedly</string>
-    <string name="crash_offer_message">Do you want to share the error logs? You choose where they are sent.</string>
     <string name="setup_check_title">Check Android Auto</string>
     <string name="setup_check_body">Android Auto hides apps that do not come from the Play Store. Boreal can usually repair that without a computer.\n\nTap the button below. If it says above that the installation record looks right, just go on.\n\nIf the car shows only “Boreal Medya”, the reason is the same; that entry has sound but no picture.</string>
     <string name="setup_check_button">Check and repair</string>
