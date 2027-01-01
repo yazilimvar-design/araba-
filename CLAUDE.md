@@ -157,7 +157,7 @@
   logs only under Arayüz. His car window is 1168 by 465 pixels. He refused ALL dials of build 141 ("leş, basit, animasyon yok"): dials are now built and lit in
   Blender as real objects with everything moving drawn live (`docs/tasarim/kadran2`: `studio.py`, `tasar.py`, `kadran.js`): celik, karbon, akis, halka, ufuk, fildisi. Approved with "Olur"
   and built in: `assets/yol/dials.js` (`DIAL.load/draw`, pictures `img/dial_*`, letters Barlow), the nine old dials are gone. He wants much detail and much animation in them; the digits
-  always show the real speed (the needle's opening sweep only while the car stands) and rest on whole numbers.
+  always show the real speed (the needle's opening sweep only while the car stands) and rest on whole numbers. Released as build 142 (1 Jan 2027), not seen in the car yet.
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
 - **Radio:** key "Radyo" lists `tv/radyo.m3u` (packed in the APK, refreshed once a day from `boreal`,
   `ReadyStations`; a station is known by its name) over the road, a station plays over the road with its
