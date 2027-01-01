@@ -148,16 +148,16 @@
   his phone (`CinemaTile`, signs `cinema_key_*`; "parlak olmasın", drops of water and glass were refused), the installed app's own icon fills its tile. Large with
   names over the road, smaller without words below a page and over a video (`CinemaPolicy.tileDp`), no panel, dark foot (`CinemaOverlay.foot`). The microphone is a
   light tile whose sign has the gauge colour (`RoadView.toneColor`).
-  `gauges.js`: `GAUGES` = eight beside the car (they get smaller above the keys and below a song), `DIALS` = nine in the place of road and car on his Gemini pictures
-  (`img/dial_*.webp`; with a dial no road is made or drawn, the song is a small line). One list `RoadPolicy.GAUGES` (from `FIRST_DIAL` on dials), colour `TONES`.
+  `gauges.js`: `GAUGES` = eight beside the car (they get smaller above the keys and below a song); with a dial (`dials.js`) no road is made or drawn, the song is a small line. One list `RoadPolicy.GAUGES` (from `FIRST_DIAL` on dials), colour `TONES`.
   What stands still is painted once (`still`), only needle, light and digits every picture. Words from `road_dial_words`, km from `TripLog`, degrees from Open-Meteo.
   Car blue = Mercan Mavi (56, 134, 152). Preview: `--es boreal_gauge <name>`. Drawings: `docs/tasarim`. The night rain look was refused ("gerek yok").
   Released as build 141 (29 Dec 2026) together with the smooth road, the newer speed, "navigasyonu bitir" and the logs; none of it seen in the car yet.
 - **1 Jan 2027, his log of build 141:** the phone app ended whenever it was opened after a drive in the same process (`AutomotiveRuntimeGate` stayed closed,
   the alert about it had no delegate). Fixed: `openedOnPhone()`; a paused session without engine starts anew. The question after a crash is gone (his wish),
   logs only under Arayüz. His car window is 1168 by 465 pixels. He refused ALL dials of build 141 ("leş, basit, animasyon yok"): dials are now built and lit in
-  Blender as real objects with everything moving drawn live (`docs/tasarim/kadran2`: `studio.py`, `tasar.py`, `kadran.js`): celik, spor, akis, halka, ufuk, fildisi. Waiting for his word,
-  not in the app. He wants much detail and much animation in them.
+  Blender as real objects with everything moving drawn live (`docs/tasarim/kadran2`: `studio.py`, `tasar.py`, `kadran.js`): celik, karbon, akis, halka, ufuk, fildisi. Approved with "Olur"
+  and built in: `assets/yol/dials.js` (`DIAL.load/draw`, pictures `img/dial_*`, letters Barlow), the nine old dials are gone. He wants much detail and much animation in them; the digits
+  always show the real speed (the needle's opening sweep only while the car stands) and rest on whole numbers.
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
 - **Radio:** key "Radyo" lists `tv/radyo.m3u` (packed in the APK, refreshed once a day from `boreal`,
   `ReadyStations`; a station is known by its name) over the road, a station plays over the road with its

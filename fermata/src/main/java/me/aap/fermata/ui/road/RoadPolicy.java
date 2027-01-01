@@ -14,7 +14,7 @@ final class RoadPolicy {
 
 	/** Names of the page for the ways to show the speed and for the colours of the car. */
 	static final String[] GAUGES = {"plain", "kavis", "krom", "cift", "spor", "isik", "retro", "hud",
-			"klasik", "cubuk", "sporcu", "ahsap", "neon", "gece", "halka", "ucak", "bronz"};
+			"celik", "karbon", "akis", "halka", "ufuk", "fildisi"};
 	/** From here on a dial fills the screen, without road and car. */
 	static final int FIRST_DIAL = 8;
 	static final int WITH_COMPASS = 3;

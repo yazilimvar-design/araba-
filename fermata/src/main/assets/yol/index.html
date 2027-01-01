@@ -2,6 +2,12 @@
 <!-- Boreal's road screen. The app opens this page from its own files; nothing here is loaded from the internet. -->
 <html lang="tr"><head><meta charset="utf-8"><title>Boreal</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+@font-face{font-family:BorealDial;font-weight:500;src:url(font/barlow500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2013,U+2026,U+2212}
+@font-face{font-family:BorealDial;font-weight:500;src:url(font/barlowx500.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-02AF,U+1E00-1EFF}
+@font-face{font-family:BorealDial;font-weight:600;src:url(font/barlow600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2013,U+2026,U+2212}
+@font-face{font-family:BorealDial;font-weight:600;src:url(font/barlowx600.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-02AF,U+1E00-1EFF}
+@font-face{font-family:BorealDial;font-weight:700;src:url(font/barlow700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2013,U+2026,U+2212}
+@font-face{font-family:BorealDial;font-weight:700;src:url(font/barlowx700.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-02AF,U+1E00-1EFF}
 @font-face{font-family:BorealInter;font-weight:500;src:url(font/inter500.woff2) format('woff2')}
 @font-face{font-family:BorealInter;font-weight:600;src:url(font/inter600.woff2) format('woff2')}
 @font-face{font-family:BorealInter;font-weight:700;src:url(font/inter700.woff2) format('woff2')}
@@ -45,5 +51,5 @@ onerror = (m, f, l) => { if (window.BorealHost) BorealHost.failed(m + ' ' + l); 
 // Older WebViews
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(Array.isArray(r) ? r[0] : r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
 </script>
-<script src="lands.js"></script><script src="core.js"></script><script src="photo.js"></script><script src="ride.js"></script><script src="scene.js"></script><script src="gauges.js"></script><script src="card.js"></script><script src="app.js"></script>
+<script src="lands.js"></script><script src="core.js"></script><script src="photo.js"></script><script src="ride.js"></script><script src="scene.js"></script><script src="gauges.js"></script><script src="dials.js"></script><script src="card.js"></script><script src="app.js"></script>
 </body></html>

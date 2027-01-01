@@ -42,14 +42,10 @@ public final class RoadLook extends LinearLayout {
 	private static final int[] GAUGE_NAMES = {R.string.road_gauge_plain, R.string.road_gauge_kavis,
 			R.string.road_gauge_krom, R.string.road_gauge_cift, R.string.road_gauge_spor,
 			R.string.road_gauge_isik, R.string.road_gauge_retro, R.string.road_gauge_hud};
-	private static final int[] DIAL_PICTURES = {R.drawable.road_dial_klasik, R.drawable.road_dial_cubuk,
-			R.drawable.road_dial_sporcu, R.drawable.road_dial_ahsap, R.drawable.road_dial_neon,
-			R.drawable.road_dial_gece, R.drawable.road_dial_halka, R.drawable.road_dial_ucak,
-			R.drawable.road_dial_bronz};
-	private static final int[] DIAL_NAMES = {R.string.road_dial_klasik, R.string.road_dial_cubuk,
-			R.string.road_dial_sporcu, R.string.road_dial_ahsap, R.string.road_dial_neon,
-			R.string.road_dial_gece, R.string.road_dial_halka, R.string.road_dial_ucak,
-			R.string.road_dial_bronz};
+	private static final int[] DIAL_PICTURES = {R.drawable.road_dial_celik, R.drawable.road_dial_karbon, R.drawable.road_dial_akis,
+			R.drawable.road_dial_halka, R.drawable.road_dial_ufuk, R.drawable.road_dial_fildisi};
+	private static final int[] DIAL_NAMES = {R.string.road_dial_celik, R.string.road_dial_karbon, R.string.road_dial_akis,
+			R.string.road_dial_halka, R.string.road_dial_ufuk, R.string.road_dial_fildisi};
 	/** In the order of {@link RoadPolicy#TONES}. */
 	private static final int[] TONE_NAMES = {R.string.road_tone_nane, R.string.road_tone_mercan,
 			R.string.road_tone_buz, R.string.road_tone_mor, R.string.road_tone_pembe,
@@ -95,7 +91,7 @@ public final class RoadLook extends LinearLayout {
 		removeAllViews();
 		Runnable again = () -> showGauges(heading, dials, tones);
 		showPictures(heading, GAUGE_PICTURES, GAUGE_NAMES, 4, dp(43), RoadView.GAUGE, 0, again);
-		showPictures(dials, DIAL_PICTURES, DIAL_NAMES, 3, dp(38), RoadView.GAUGE, RoadPolicy.FIRST_DIAL, again);
+		showPictures(dials, DIAL_PICTURES, DIAL_NAMES, 3, dp(42), RoadView.GAUGE, RoadPolicy.FIRST_DIAL, again);
 		showColors(tones, RoadPolicy.TONE_COLORS, TONE_NAMES, 5, 34, RoadView.TONE, again);
 	}
 

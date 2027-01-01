@@ -153,13 +153,15 @@ public class RoadPolicyTest {
 		java.nio.file.Path yol = java.nio.file.Paths.get("src/main/assets/yol");
 		String gauges = new String(java.nio.file.Files.readAllBytes(yol.resolve("gauges.js")),
 				java.nio.charset.StandardCharsets.UTF_8);
+		String dials = new String(java.nio.file.Files.readAllBytes(yol.resolve("dials.js")),
+				java.nio.charset.StandardCharsets.UTF_8);
 		String core = new String(java.nio.file.Files.readAllBytes(yol.resolve("core.js")),
 				java.nio.charset.StandardCharsets.UTF_8);
 		for (int i = 0; i < RoadPolicy.GAUGES.length; i++) {
 			String g = RoadPolicy.GAUGES[i];
 			assertEquals(g, i >= RoadPolicy.FIRST_DIAL, RoadPolicy.isDial(i));
-			assertTrue(g, RoadPolicy.isDial(i) ? gauges.contains(g + ": dial") : gauges.contains("LUX." + g + " = "));
-			if (RoadPolicy.isDial(i) && !g.equals("gece")) assertTrue(g, java.nio.file.Files.isRegularFile(
+			assertTrue(g, RoadPolicy.isDial(i) ? dials.contains("\nD." + g + " = ") : gauges.contains("LUX." + g + " = "));
+			if (RoadPolicy.isDial(i) && !g.equals("akis") && !g.equals("halka")) assertTrue(g, java.nio.file.Files.isRegularFile(
 					yol.resolve("img/dial_" + g + ".webp")));
 		}
 		for (int i = 0; i < RoadPolicy.TONES.length; i++) assertTrue(gauges.contains(RoadPolicy.TONES[i] + ": '#" +

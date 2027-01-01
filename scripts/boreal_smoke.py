@@ -598,8 +598,8 @@ def moving_road():
                             if 'The road' in line][-6:])
     alive('moving road')
     assert moving > 5, 'the road does not move'
-    # Two gauges beside the car, and dials in the place of the road.
-    for name in ('cift', 'spor', 'klasik', 'cubuk', 'neon'):
+    # Two gauges beside the car, and every dial in the place of the road.
+    for name in ('cift', 'spor', 'celik', 'karbon', 'akis', 'halka', 'ufuk', 'fildisi'):
         start('--es', 'boreal_road', 'slow', '--es', 'boreal_gauge', name)
         wait_shown('gauge-alone', 'cinema_bar', False, 60)
         car = Drive(64)
