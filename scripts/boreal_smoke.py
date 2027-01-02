@@ -527,7 +527,10 @@ def music():
         wait_shown('music-back', 'cinema_road_layer', False, 10)
         # Large covers in the place of the page; a touch plays.
         # Found first and touched at once: the road takes the place of the covers after a while.
+        # A touch beside the covers keeps the road away while the slow test device looks for the song.
+        adb('shell', 'input', 'tap', '700', '20')
         tile = car_wait('music-tile', text={'Şımarık'})
+        adb('shell', 'input', 'tap', '700', '20')
         time.sleep(2)
         show('41-music-page')
         tap(tile)
