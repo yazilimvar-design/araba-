@@ -161,7 +161,7 @@
 - **2 Jan 2027, after his drive with build 142:** once Boreal did not come back after a route (log: `route_started` state `choose`): a place that was not sure is chosen on
   the map, and the watch ended after 8 s. Now `CarRouteStarter.waitForChoice` brings Boreal back when the guidance starts, at the latest 15 s after the map opened (his words).
   YouTube and YouTube Music only: one slim column of keys at the left (`cinema_column`, `CinemaPolicy.keysAtSide`), page in full height, no orange rail in the car, covers in a grid
-  (`CinemaMusic`), quality and speed in the list over a playing video (`CinemaPage.Setting`). Built, unit tests pass, never looked at yet.
+  (`CinemaMusic`), quality and speed in the list over a playing video (`CinemaPage.Setting`). Seen in the emulator at 1168 by 465.
   The list (`CinemaMenu`: TV, radio, places, videos; approved "güzel oldu", `Boreal Listeler.jpg`): black glass (0x8C), 292 dp at the left edge, "Sık açtığın" rows stand out to the left;
   the car steps to the right of it (`RoadView.setBeside`, `want.list`, `S.beside`). His window may also be about 1050 by 565 (Android Auto's bar at the left).
   Jerky while the phone's camera is open, and a blurred avenue (log: renderer ended by the system, smallest scenery): `STEPS` are [size, pause] now, twenty steady pictures before a smaller
@@ -169,6 +169,7 @@
   Sounds of the microphone (`CinemaChime`, `raw/boing_*`): up on touch, then the microphone opens 0.3 s later; down when the sentence is over. Nothing is spoken.
   Understanding: names and places are given to the recognizer (`expectedWords`); all guesses are looked up; what the rules do not know or the address book does not find goes to Gemini with
   his key (`assistant/GeminiOrder`, answer in JSON, 7 s, tested without the real service only), a place then goes to the map's own search by its full name.
+  All of this is released as build 145 (2 Jan 2027), not seen in the car yet.
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
 - **Radio:** key "Radyo" lists `tv/radyo.m3u` (packed in the APK, refreshed once a day from `boreal`,
   `ReadyStations`; a station is known by its name) over the road, a station plays over the road with its
