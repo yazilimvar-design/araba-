@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -64,7 +65,7 @@ public final class CarRoutes {
 	private static final String RECENT = "recent";
 	private static final int MAX_RECENT = 12;
 	/** Looking up must never keep the driver waiting. */
-	private static final long LOOKUP_MILLIS = 3500;
+	private static final long LOOKUP_MILLIS = 4500;
 	@Nullable private static volatile Starter starter;
 	private static final Handler main = new Handler(Looper.getMainLooper());
 	private static int request;
@@ -88,6 +89,37 @@ public final class CarRoutes {
 	public static void go(@NonNull Context ctx, @NonNull String spoken, @NonNull Consumer<Result> done,
 			@NonNull Consumer<List<Place>> unsure) {
 		go(ctx, Destination.names(spoken), done, unsure);
+	}
+
+	/** The same for the ways a name was heard or may be written, the likeliest first. */
+	public static void go(@NonNull Context ctx, @NonNull List<String> names, boolean written, @NonNull Consumer<Result> done,
+			@Nullable Consumer<List<Place>> unsure) {
+		LinkedHashSet<String> all = new LinkedHashSet<>();
+		for (String n : names) {
+			if (written) all.add(n);
+			else all.addAll(Destination.names(n));
+		}
+		List<String> list = new ArrayList<>(all);
+		go(ctx, list.subList(0, Math.min(6, list.size())), done, unsure);
+	}
+
+	/** Town and province around the car, empty when they are not known. Blocks. */
+	@NonNull
+	@SuppressWarnings("deprecation")
+	public static String town(@NonNull Context ctx) {
+		double[] here = DriveGuard.roughPosition();
+		if ((here == null) || !Geocoder.isPresent()) return "";
+		try {
+			List<Address> l = new Geocoder(ctx.getApplicationContext(), Locale.forLanguageTag("tr-TR"))
+					.getFromLocation(here[0], here[1], 1);
+			if ((l == null) || l.isEmpty()) return "";
+			String district = l.get(0).getSubAdminArea();
+			String province = l.get(0).getAdminArea();
+			if (province == null) return (district == null) ? "" : district;
+			return ((district == null) || district.equals(province)) ? province : district + ", " + province;
+		} catch (Exception ex) {
+			return "";
+		}
 	}
 
 	/** Everything that may be meant by a name, the nearest first; the list may be empty. */

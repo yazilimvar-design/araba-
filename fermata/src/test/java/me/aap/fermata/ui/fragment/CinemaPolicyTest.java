@@ -102,8 +102,8 @@ public class CinemaPolicyTest {
 
 	@Test
 	public void sizesFitSmallAndWideCarScreens() {
-		assertEquals(368, CinemaPolicy.menuWidthDp(800));
-		assertEquals(400, CinemaPolicy.menuWidthDp(1920));
+		assertEquals(288, CinemaPolicy.menuWidthDp(800));
+		assertEquals(292, CinemaPolicy.menuWidthDp(1920));
 		// His car: large over the road, smaller under a page; all keys fit also on a small screen.
 		assertEquals(100, CinemaPolicy.tileDp(true, 1166, 450, 11));
 		assertEquals(68, CinemaPolicy.tileDp(false, 1166, 450, 11));

@@ -395,6 +395,10 @@ def car_screen():
     time.sleep(20)
     show('15-car-youtube')
     wait_shown('car-youtube-column', 'cinema_column', True, 10)
+    # The microphone makes its sound and listens, whatever the test device can hear.
+    tap(car_wait('car-mic-touch', ident='cinema_voice_key'))
+    time.sleep(6)
+    alive('microphone sound')
     assert not is_shown('cinema_bar'), 'the keys stand beside YouTube, not below it'
     alive('car youtube')
     tap(car_wait('car-tv', text=labels('strings.xml', 'addon_name_tv')))

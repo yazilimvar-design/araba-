@@ -173,6 +173,11 @@ public final class CarSpeech {
 	private CarSpeech() {
 	}
 
+	/** A question or small talk: it goes to the talking assistant at once. */
+	public static boolean isQuestion(@Nullable String phrase) {
+		return QUESTION.matcher(TurkishVoiceUnderstanding.clean(phrase)).matches();
+	}
+
 	@Nullable
 	public static Order understand(@Nullable String phrase) {
 		String t = TurkishVoiceUnderstanding.clean(phrase);

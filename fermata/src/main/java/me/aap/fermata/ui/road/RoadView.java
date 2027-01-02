@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.hardware.camera2.CameraManager;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -29,7 +30,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 
 import me.aap.fermata.BuildConfig;
@@ -121,6 +124,7 @@ public final class RoadView extends FrameLayout {
 	private final RoadPolicy.Land land;
 	private long lastTick;
 	private int raised;
+	private int beside;
 	private int sentSpeed = -1;
 
 	public RoadView(MainActivityDelegate activity, Context ctx) {
@@ -161,6 +165,45 @@ public final class RoadView extends FrameLayout {
 		if (visible) send();
 	}
 
+	/** A list stands at the left up to here: the car steps to the right of it. */
+	public void setBeside(int pixels) {
+		if (beside == pixels) return;
+		beside = pixels;
+		if (visible) send();
+	}
+
+	/**
+	 * The phone tells whether any app uses one of its cameras (no permission needed, no picture is seen). The
+	 * camera takes most of the phone: the road then draws fewer, but steady pictures.
+	 */
+	private void watchCameras(boolean on) {
+		if (watchingCameras == on) return;
+		try {
+			CameraManager m = (CameraManager) activity.getContext().getApplicationContext().getSystemService(Context.CAMERA_SERVICE);
+			if (m == null) return;
+			if (on) m.registerAvailabilityCallback(cameras, handler);
+			else m.unregisterAvailabilityCallback(cameras);
+			watchingCameras = on;
+		} catch (RuntimeException ex) {
+			Log.w("The cameras can not be watched: ", ex.getClass().getSimpleName());
+		}
+		if (!on) camerasInUse.clear();
+	}
+
+	private final Set<String> camerasInUse = new HashSet<>();
+	private boolean watchingCameras;
+	private final CameraManager.AvailabilityCallback cameras = new CameraManager.AvailabilityCallback() {
+		@Override
+		public void onCameraAvailable(@NonNull String id) {
+			if (camerasInUse.remove(id) && visible) send();
+		}
+
+		@Override
+		public void onCameraUnavailable(@NonNull String id) {
+			if (camerasInUse.add(id) && visible) send();
+		}
+	};
+
 	@Override
 	public void onVisibilityAggregated(boolean isVisible) {
 		super.onVisibilityAggregated(isVisible);
@@ -170,6 +213,7 @@ public final class RoadView extends FrameLayout {
 		handler.removeCallbacks(release);
 		if (isVisible) {
 			DriveGuard.watchSpeed(this, app);
+			watchCameras(true);
 			lastTick = 0;
 			sentSpeed = -1;
 			if (web == null) create();
@@ -179,6 +223,7 @@ public final class RoadView extends FrameLayout {
 			speedTick();
 		} else {
 			DriveGuard.unwatchSpeed(this, app);
+			watchCameras(false);
 			handler.removeCallbacks(tick);
 			handler.removeCallbacks(speedTick);
 			listen(false, false);
@@ -192,6 +237,7 @@ public final class RoadView extends FrameLayout {
 	public void destroy() {
 		if (visible) DriveGuard.unwatchSpeed(this, activity.getContext().getApplicationContext());
 		visible = false;
+		watchCameras(false);
 		listen(false, false);
 		handler.removeCallbacksAndMessages(null);
 		release();
@@ -392,6 +438,8 @@ public final class RoadView extends FrameLayout {
 			o.put("speed", Math.round(kmh * 10) / 10.0);
 			o.put("known", speed.isKnown());
 			o.put("side", SIDE);
+			o.put("list", Math.round(beside / getResources().getDisplayMetrics().density));
+			o.put("busy", !camerasInUse.isEmpty());
 			o.put("up", Math.round(raised / getResources().getDisplayMetrics().density));
 		} catch (JSONException ex) {
 			return;

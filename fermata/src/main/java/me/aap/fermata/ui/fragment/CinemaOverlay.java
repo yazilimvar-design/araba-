@@ -29,6 +29,7 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -112,6 +113,7 @@ public final class CinemaOverlay extends FrameLayout
 	private final FrameLayout roadLayer;
 	private final TextView note;
 	private final CinemaVoice voice;
+	private final CinemaChime chime;
 	private final ProgressBar waiting;
 	private final RoadView road;
 	private final Runnable hide = this::hideControls;
@@ -179,6 +181,7 @@ public final class CinemaOverlay extends FrameLayout
 
 		road = new RoadView(activity, ctx);
 		voice = new CinemaVoice(activity, this);
+		chime = new CinemaChime(ctx);
 		roadLayer = new FrameLayout(ctx);
 		roadLayer.setId(R.id.cinema_road_layer);
 		// Opaque: the page below must not be seen, whatever the road draws.
@@ -423,7 +426,23 @@ public final class CinemaOverlay extends FrameLayout
 
 	/** The microphone is closed; an answer that came meanwhile stays. */
 	public void endListening() {
+		chime.heard();
 		if (noteListens) showNote(null, null, 0);
+	}
+
+	/** The key was pressed: the first sound, just before the microphone opens. */
+	public void soundListening() {
+		chime.listening();
+	}
+
+	/** The sentence is over: the second sound. */
+	public void soundHeard() {
+		chime.heard();
+	}
+
+	/** Names that are likely to be said, for the recognizer. */
+	public ArrayList<String> expectedWords() {
+		return voice.expectedWords();
 	}
 
 	/** An answer to the driver. */
@@ -898,13 +917,15 @@ public final class CinemaOverlay extends FrameLayout
 		int width = dp(CinemaPolicy.menuWidthDp(Math.round(
 				getWidth() / getResources().getDisplayMetrics().density)));
 		boolean side = column.getVisibility() == VISIBLE;
-		int left = side ? dp(CinemaPolicy.COLUMN + 10) : dp(SIDE);
-		int below = side ? dp(12) : height;
+		int left = side ? dp(CinemaPolicy.COLUMN + 10) : dp(10);
+		// Above the keys, and above the microphone that may be higher.
+		int below = side ? dp(10) : Math.max(height, mic.getHeight() + dp(16));
 		if ((p.bottomMargin != below) || (p.width != width) || (p.leftMargin != left)) {
-			p.setMargins(left, dp(12), 0, below);
+			p.setMargins(left, dp(10), 0, below);
 			p.width = width;
 			menu.setLayoutParams(p);
 		}
+		road.setBeside((menu.getVisibility() == VISIBLE) ? left + width : 0);
 		View frame = activity.getAppActivity().findViewById(R.id.frame_layout);
 		int inset = (CinemaPolicy.isPage(stage) && !inputActive && !side) ? height : 0;
 		int beside = side ? dp(CinemaPolicy.COLUMN) : 0;
@@ -1020,6 +1041,7 @@ public final class CinemaOverlay extends FrameLayout
 			handler.removeCallbacksAndMessages(null);
 			menu.clear();
 			PageMusic.setScreen(null);
+			chime.release();
 			road.destroy();
 			a.getMediaServiceBinder().removeBroadcastListener(this);
 			return;

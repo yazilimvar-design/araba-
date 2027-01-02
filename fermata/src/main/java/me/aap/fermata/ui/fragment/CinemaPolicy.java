@@ -11,7 +11,7 @@ import me.aap.fermata.R;
 
 /** Rules of the car screen: what is on it, and when the keys and the list may step aside. */
 final class CinemaPolicy {
-	static final int MENU_MAX_WIDTH_DP = 400;
+	static final int MENU_MAX_WIDTH_DP = 292;
 
 	/** In the order of the keys. */
 	enum Source {TV, RADIO, YOUTUBE, MUSIC, NETFLIX, PRIME, TVPLUS, BEIN, MAP;
@@ -154,7 +154,7 @@ final class CinemaPolicy {
 	}
 
 	static int menuWidthDp(int screenWidthDp) {
-		return Math.min(MENU_MAX_WIDTH_DP, Math.round(screenWidthDp * 0.46F));
+		return Math.min(MENU_MAX_WIDTH_DP, Math.round(screenWidthDp * 0.36F));
 	}
 
 	/**

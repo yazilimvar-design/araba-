@@ -150,4 +150,5 @@
     <string name="cinema_music_search">Search on YouTube Music</string>
     <string name="cinema_video_settings">Quality and speed</string>
     <string name="cinema_chosen">Chosen</string>
+    <string name="cinema_understanding">Trying to understand…</string>
 </resources>

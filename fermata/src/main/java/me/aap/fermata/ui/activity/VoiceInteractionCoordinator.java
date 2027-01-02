@@ -451,6 +451,13 @@ final class VoiceInteractionCoordinator {
 					intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
 					intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
 							RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+					if (activity.getCinema() != null) {
+						intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 8);
+						if (VERSION.SDK_INT >= VERSION_CODES.TIRAMISU) {
+							intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS,
+									activity.getCinema().expectedWords());
+						}
+					}
 					if ((VERSION.SDK_INT >= VERSION_CODES.UPSIDE_DOWN_CAKE) && (locale == null) &&
 							activity.getPrefs().getBooleanPref(MainActivityPrefs.VOICE_CONTROL_AUTO_LANG)) {
 						intent.putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true);

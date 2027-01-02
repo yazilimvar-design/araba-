@@ -57,6 +57,7 @@ final class VoiceRecognitionSession implements RecognitionListener,
 	private PlaybackStateCompat playbackState;
 	private MediaEngine pausedEngine;
 	private PlayableItem pausedItem;
+	private static final long SOUND_MILLIS = 320;
 	private boolean destroyed;
 	/** Music of a page was stopped for listening. */
 	private boolean pausedPage;
@@ -99,6 +100,18 @@ final class VoiceRecognitionSession implements RecognitionListener,
 			clearPausedPlayback();
 		}
 		generation = controller.start(adaptiveAllowed);
+		if (cinema == null) {
+			listen(intent);
+			return;
+		}
+		// The sound first, so that the microphone does not take it for speech.
+		cinema.soundListening();
+		activity.postDelayed(() -> {
+			if (isCurrent()) listen(intent);
+		}, SOUND_MILLIS);
+	}
+
+	private void listen(Intent intent) {
 		try {
 			recognizer.startListening(intent);
 		} catch (RuntimeException ex) {
@@ -266,6 +279,7 @@ final class VoiceRecognitionSession implements RecognitionListener,
 
 	@Override
 	public void onEndOfSpeech() {
+		if ((cinema != null) && isCurrent()) cinema.soundHeard();
 		controller.onEndOfSpeech(generation);
 	}
 

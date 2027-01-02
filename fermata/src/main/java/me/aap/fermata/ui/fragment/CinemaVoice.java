@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import me.aap.fermata.R;
 import me.aap.fermata.assistant.CarIntents;
 import me.aap.fermata.assistant.CarMemory;
+import me.aap.fermata.assistant.GeminiOrder;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
 import me.aap.fermata.route.CarRoutes;
 import me.aap.fermata.route.Destination;
@@ -22,6 +23,7 @@ import me.aap.fermata.ui.fragment.CinemaPolicy.Source;
 import me.aap.fermata.ui.voice.CarSpeech;
 import me.aap.fermata.ui.voice.CarSpeech.Kind;
 import me.aap.fermata.ui.voice.CarSpeech.Order;
+import me.aap.utils.app.App;
 
 /** Does on the car screen what was said, and starts routes; the same for a touched place. */
 final class CinemaVoice {
@@ -30,6 +32,9 @@ final class CinemaVoice {
 			"Sözcü TV", "Haber Global", "TGRT Haber", "24 TV", "Ülke TV", "Tele1", "Ekol TV"};
 	private static final int GOOD = 55;
 	private static final int EXACT = 90;
+	/** Gemini must not keep the driver waiting. */
+	private static final long MEANT_MILLIS = 7000;
+	private int asked;
 	private final MainActivityDelegate activity;
 	private final CinemaOverlay screen;
 	private final CinemaCatalog catalog;
@@ -61,14 +66,62 @@ final class CinemaVoice {
 			}
 		}
 		if (order == null) {
-			effect.accept(VoiceEffect.OTHER);
+			if (CarSpeech.isQuestion(heard.get(0))) effect.accept(VoiceEffect.OTHER);
+			else interpret(heard, effect, () -> effect.accept(VoiceEffect.OTHER));
 			return;
 		}
-		Order o = order;
+		obey(order, heard, effect, true);
+	}
+
+	/**
+	 * Asks Gemini what was meant, when the owner has given his key. {@code without} runs when it knows no
+	 * better, is not there or takes too long.
+	 */
+	private void interpret(List<String> heard, Consumer<VoiceEffect> effect, Runnable without) {
+		meant(heard, m -> {
+			if (m == null) without.run();
+			else if (m.order().kind() == Kind.ROUTE) written(m.names(), effect);
+			else obey(m.order(), List.of(m.order().text()), effect, false);
+		});
+	}
+
+	private void meant(List<String> heard, Consumer<GeminiOrder.Meant> result) {
+		Context ctx = activity.getContext();
+		String key = GeminiOrder.key(ctx);
+		if (key.isEmpty()) {
+			result.accept(null);
+			return;
+		}
+		int id = ++asked;
+		boolean[] answered = new boolean[1];
+		Consumer<GeminiOrder.Meant> once = m -> {
+			if (answered[0]) return;
+			answered[0] = true;
+			// Another sentence was spoken meanwhile: this one is not obeyed any more.
+			result.accept((id == asked) ? m : null);
+		};
+		screen.say(text(R.string.cinema_understanding));
+		activity.postDelayed(() -> once.accept(null), MEANT_MILLIS);
+		App.get().execute(() -> GeminiOrder.ask(key, heard, CarRoutes.town(ctx))).main()
+				.onCompletion((m, err) -> once.accept((err == null) ? m : null));
+	}
+
+	/** A place with its full name, as the map writes it. */
+	private void written(List<String> names, Consumer<VoiceEffect> effect) {
+		if (effect != null) effect.accept(VoiceEffect.RESUME);
+		String name = names.get(0);
+		wanted = name;
+		screen.say(text(R.string.cinema_route_starting, name));
+		// What is not found for sure is left to the map's own search, which knows far more places.
+		CarRoutes.go(activity.getContext(), names, true, r -> routed(r, name, name), null);
+	}
+
+	/** @param ask whether Gemini may be asked for what is not found */
+	private void obey(Order o, List<String> heard, Consumer<VoiceEffect> effect, boolean ask) {
 		switch (o.kind()) {
 			case APP -> effect.accept(app(o.text()));
 			case NEWS -> news(effect);
-			case NAME, CHANNEL, STATION -> name(o, names(heard, o), effect);
+			case NAME, CHANNEL, STATION -> name(o, ask ? names(heard, o) : heard, effect, ask ? heard : null);
 			case NEXT, PREVIOUS -> {
 				// The key press goes to the running player, so it has to run again first.
 				effect.accept(VoiceEffect.RESUME);
@@ -106,7 +159,7 @@ final class CinemaVoice {
 			}
 			case ROUTE -> {
 				effect.accept(VoiceEffect.RESUME);
-				drive(o.text(), false);
+				drive(o.text(), names(heard, o), heard);
 			}
 			case HOME -> {
 				effect.accept(VoiceEffect.RESUME);
@@ -191,6 +244,17 @@ final class CinemaVoice {
 		});
 	}
 
+	/** Places he drives to, channels and the words of the orders: heard right more often when they are expected. */
+	ArrayList<String> expectedWords() {
+		ArrayList<String> words = new ArrayList<>(CarRoutes.recent(activity.getContext()));
+		words.addAll(List.of("rotayı bitir", "navigasyonu kapat", "eve git", "işe git", "radyoyu aç", "Kral FM", "Power Türk",
+				"Süper FM", "TRT 1", "ATV", "Kanal D", "Show TV", "Star TV", "YouTube müzik", "Kızılay", "Ulus", "Mamak", "Çankaya",
+				"Keçiören", "Yenimahalle", "Etimesgut", "Batıkent", "Bilkent", "Etlik Şehir Hastanesi", "Bilkent Şehir Hastanesi",
+				"Mamak Devlet Hastanesi", "Esenboğa Havalimanı", "Anıtkabir", "AŞTİ"));
+		words.addAll(List.of(NEWS));
+		return words;
+	}
+
 	/** Every way the recognizer wrote the name. */
 	private static List<String> names(List<String> heard, Order first) {
 		List<String> names = new ArrayList<>(heard.size());
@@ -202,26 +266,31 @@ final class CinemaVoice {
 		return names;
 	}
 
-	private void name(Order o, List<String> names, Consumer<VoiceEffect> effect) {
+	private void name(Order o, List<String> names, Consumer<VoiceEffect> effect, @Nullable List<String> heard) {
 		int needed = o.sure() ? GOOD : EXACT;
 		if (o.kind() == Kind.STATION) {
-			catalog.load(Source.RADIO, stations -> found(o, best(stations, names, needed), effect));
+			catalog.load(Source.RADIO, stations -> found(o, best(stations, names, needed), effect, heard));
 			return;
 		}
 		catalog.load(Source.TV, channels -> {
 			PlayableItem channel = best(channels, names, needed);
 			if ((o.kind() == Kind.CHANNEL) || (fit(channel, names) == 100)) {
-				found(o, channel, effect);
+				found(o, channel, effect, heard);
 				return;
 			}
 			catalog.load(Source.RADIO, stations -> {
 				PlayableItem station = best(stations, names, needed);
-				found(o, (fit(station, names) > fit(channel, names)) ? station : channel, effect);
+				found(o, (fit(station, names) > fit(channel, names)) ? station : channel, effect, heard);
 			});
 		});
 	}
 
-	private void found(Order o, @Nullable PlayableItem item, Consumer<VoiceEffect> effect) {
+	/** @param heard the sentence, when Gemini may still be asked what it means */
+	private void found(Order o, @Nullable PlayableItem item, Consumer<VoiceEffect> effect, @Nullable List<String> heard) {
+		if ((item == null) && (heard != null)) {
+			interpret(heard, effect, () -> found(o, null, effect, null));
+			return;
+		}
 		if (item != null) {
 			effect.accept(VoiceEffect.REPLACE);
 			play(item);
@@ -316,7 +385,18 @@ final class CinemaVoice {
 		wanted = place;
 		screen.say(text(R.string.cinema_route_starting, name));
 		if (exact) CarRoutes.to(activity.getContext(), place, r -> routed(r, place, place));
-		else CarRoutes.go(activity.getContext(), place, r -> routed(r, name, name), maybe -> offer(name, maybe));
+		else drive(place, List.of(place), List.of(place));
+	}
+
+	/** A spoken place: the address book of the phone first, then Gemini for the right name, then the list. */
+	private void drive(String place, List<String> names, List<String> heard) {
+		String name = title(Destination.names(place).get(0));
+		wanted = place;
+		screen.say(text(R.string.cinema_route_starting, name));
+		CarRoutes.go(activity.getContext(), names, false, r -> routed(r, name, name), maybe -> meant(heard, m -> {
+			if ((m != null) && (m.order().kind() == Kind.ROUTE)) written(m.names(), null);
+			else offer(name, maybe);
+		}));
 	}
 
 	/** "Yanlış burası", "önerileri getir": what else the last spoken place may be. */

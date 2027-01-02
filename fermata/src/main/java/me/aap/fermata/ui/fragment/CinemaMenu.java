@@ -66,6 +66,8 @@ final class CinemaMenu extends LinearLayout {
 	}
 
 	private static final String PREFS = "boreal_cinema";
+	private static final int ROW = 22;
+	private static final int HABIT = 6;
 	private final MainActivityDelegate activity;
 	private final Host host;
 	private int accent;
@@ -93,8 +95,8 @@ final class CinemaMenu extends LinearLayout {
 		this.accent = accent;
 		setId(R.id.cinema_menu);
 		setOrientation(VERTICAL);
-		setPadding(dp(10), dp(8), dp(10), dp(10));
-		setBackground(panel(ctx, 24));
+		setPadding(0, dp(4), 0, dp(4));
+		setBackground(glass());
 		setClickable(true);
 
 		LinearLayout head = new LinearLayout(ctx);
@@ -105,14 +107,15 @@ final class CinemaMenu extends LinearLayout {
 		up.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
 		up.setRotation(180);
 		head.addView(up, new LayoutParams(dp(24), dp(24)));
-		title = text(ctx, 20, Typeface.BOLD);
+		title = text(ctx, 19, Typeface.BOLD);
+		shade(title);
 		title.setId(R.id.cinema_menu_title);
 		title.setPadding(dp(8), 0, 0, 0);
 		head.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
 		head.setBackground(rowBackground(false));
 		head.setOnClickListener(v -> goUp());
 		header = head;
-		addView(head, new LayoutParams(LayoutParams.MATCH_PARENT, dp(52)));
+		addView(head, new LayoutParams(LayoutParams.MATCH_PARENT, dp(46)));
 
 		list = new RecyclerView(ctx);
 		list.setId(R.id.cinema_menu_list);
@@ -123,6 +126,7 @@ final class CinemaMenu extends LinearLayout {
 		addView(list, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1F));
 
 		note = text(ctx, 18, Typeface.NORMAL);
+		shade(note);
 		note.setMaxLines(6);
 		note.setPadding(dp(16), dp(16), dp(16), dp(16));
 		note.setOnClickListener(v -> reload());
@@ -139,8 +143,8 @@ final class CinemaMenu extends LinearLayout {
 	/** The colours of another theme, in place. */
 	void setAccent(int accent) {
 		this.accent = accent;
-		setBackground(panel(getContext(), 24));
-		setPadding(dp(10), dp(8), dp(10), dp(10));
+		setBackground(glass());
+		setPadding(0, dp(4), 0, dp(4));
 		progress.setIndeterminateTintList(ColorStateList.valueOf(accent));
 		adapter.notifyDataSetChanged();
 	}
@@ -458,6 +462,19 @@ final class CinemaMenu extends LinearLayout {
 		return d;
 	}
 
+	/** Black that the road is seen through (the owner's choice of 2 Jan 2027). */
+	private GradientDrawable glass() {
+		GradientDrawable d = new GradientDrawable();
+		d.setColor(0x8C000000);
+		d.setCornerRadius(dp(20));
+		return d;
+	}
+
+	/** Words over the bright road. */
+	private static void shade(TextView t) {
+		t.setShadowLayer(4 * t.getResources().getDisplayMetrics().density, 0, t.getResources().getDisplayMetrics().density, 0xC0000000);
+	}
+
 	private Drawable rowBackground(boolean selected) {
 		return keyBackground(getContext(), selected ? accent : 0, 16);
 	}
@@ -596,11 +613,11 @@ final class CinemaMenu extends LinearLayout {
 			super(view);
 			Context ctx = view.getContext();
 			view.setGravity(Gravity.CENTER_VERTICAL);
-			view.setPadding(dp(10), 0, dp(14), 0);
+			view.setPadding(dp(ROW), 0, dp(8), 0);
 			view.setFocusable(true);
 			RecyclerView.LayoutParams p =
-					new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(64));
-			p.bottomMargin = dp(2);
+					new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(56));
+			p.setMargins(dp(4), 0, dp(4), dp(1));
 			view.setLayoutParams(p);
 			art = new ImageView(ctx);
 			art.setOutlineProvider(new ViewOutlineProvider() {
@@ -610,12 +627,14 @@ final class CinemaMenu extends LinearLayout {
 				}
 			});
 			art.setClipToOutline(true);
-			view.addView(art, new LinearLayout.LayoutParams(dp(56), dp(44)));
+			view.addView(art, new LinearLayout.LayoutParams(dp(54), dp(42)));
 			LinearLayout texts = new LinearLayout(ctx);
 			texts.setOrientation(VERTICAL);
 			texts.setPadding(dp(12), 0, 0, 0);
 			name = text(ctx, 19, Typeface.NORMAL);
 			detail = text(ctx, 14, Typeface.NORMAL);
+			shade(name);
+			shade(detail);
 			texts.addView(name);
 			texts.addView(detail);
 			view.addView(texts, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
@@ -630,7 +649,9 @@ final class CinemaMenu extends LinearLayout {
 			boolean playing = (r.item instanceof PlayableItem p) && (current != null) &&
 					DashboardPlayableNavigator.isSamePlayable(p, current);
 			int color = playing ? CinemaPolicy.textOn(accent) : 0xFFF4F8F6;
+			// What he opens often stands out a little to the left of the other channels.
 			itemView.setBackground(rowBackground(playing));
+			itemView.setPadding(dp(r.habit ? HABIT : ROW), 0, dp(8), 0);
 			name.setText(r.title);
 			name.setTextColor(color);
 			detail.setTextColor((color & 0xFFFFFF) | 0xD0000000);
