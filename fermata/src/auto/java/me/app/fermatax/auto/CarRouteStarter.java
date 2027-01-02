@@ -47,6 +47,9 @@ final class CarRouteStarter implements CarRoutes.Starter {
 	private static final long END_MILLIS = 700;
 	private static final long FREE_MILLIS = 400;
 	/** Looks again whether Boreal really is back; the map sometimes comes up late. */
+	/** While a place is chosen on the map, the start of the guidance is waited for this long. */
+	private static final long CHOOSE_MILLIS = 5 * 60_000L;
+	private static final long LOOK_MILLIS = 1000;
 	private static final long[] RETURN_AGAIN = {1500, 3500, 5500};
 
 	@Override
@@ -84,6 +87,9 @@ final class CarRouteStarter implements CarRoutes.Starter {
 		return list;
 	}
 
+	/** Only the newest attempt may bring Boreal back. */
+	@Nullable private static Attempt choosing;
+
 	private static final class Attempt extends CarConnectionCallback
 			implements CarAppFocusManager.OnAppFocusChangedListener {
 		private final Handler handler = new Handler(Looper.getMainLooper());
@@ -114,6 +120,7 @@ final class CarRouteStarter implements CarRoutes.Starter {
 			this.comeBack = comeBack;
 			this.certain = certain;
 			this.done = done;
+			if (choosing != null) choosing.close();
 		}
 
 		void beginEnd() {
@@ -251,7 +258,7 @@ final class CarRouteStarter implements CarRoutes.Starter {
 				handler.postDelayed(() -> {
 					// Without a sign of guidance the map probably asks which place is meant.
 					if (guided && !ended) back(CarRoutes.Result.STARTED);
-					else finish(CarRoutes.Result.CHOOSE);
+					else waitForChoice();
 				}, SEARCH_MILLIS);
 			}
 		}
@@ -278,6 +285,26 @@ final class CarRouteStarter implements CarRoutes.Starter {
 					handler.postDelayed(settled, Math.max(SETTLE_MILLIS, OPEN_MILLIS - open));
 				}
 			});
+		}
+
+		/** The owner chooses on the map; Boreal comes back as soon as the map guides. */
+		private void waitForChoice() {
+			if (finished) return;
+			if (focus == null) {
+				finish(CarRoutes.Result.CHOOSE);
+				return;
+			}
+			choosing = this;
+			report(CarRoutes.Result.CHOOSE);
+			long until = SystemClock.elapsedRealtime() + CHOOSE_MILLIS;
+			handler.postDelayed(new Runnable() {
+				@Override
+				public void run() {
+					// He came back by himself, or the car is gone: nothing to bring back any more.
+					if (MainCarActivity.isInFront() || (SystemClock.elapsedRealtime() > until)) close();
+					else handler.postDelayed(this, LOOK_MILLIS);
+				}
+			}, LOOK_MILLIS);
 		}
 
 		private void back(CarRoutes.Result result) {
@@ -312,7 +339,14 @@ final class CarRouteStarter implements CarRoutes.Starter {
 
 		private void finish(CarRoutes.Result result) {
 			if (finished) return;
+			close();
+			report(result);
+		}
+
+		private void close() {
+			if (finished) return;
 			finished = true;
+			if (choosing == this) choosing = null;
 			handler.removeCallbacksAndMessages(null);
 			if (focus != null) {
 				try {
@@ -328,8 +362,15 @@ final class CarRouteStarter implements CarRoutes.Starter {
 				} catch (RuntimeException | LinkageError ignored) {
 				}
 			}, 8000);
+		}
+
+		private boolean reported;
+
+		private void report(CarRoutes.Result result) {
 			AndroidDiagnosticsRuntime.get().recordEssential("navigation", endOnly ? "route_ended" : "route_started",
 					DiagnosticPriority.STATE, null, Map.of("state", result.name().toLowerCase(java.util.Locale.ROOT), "accepted", ended));
+			if (reported) return;
+			reported = true;
 			done.accept(result);
 		}
 	}
