@@ -148,7 +148,7 @@ def car_wait(step, ident=None, text=None, tries=14):
     """Keys and lists of the car screen step aside by themselves: a touch calls them again."""
     for _ in range(tries):
         # On the music screen that touch would choose a cover.
-        if not is_shown('cinema_bar') and not is_shown('cinema_music'):
+        if not is_shown('cinema_bar') and not is_shown('cinema_column'):
             adb('shell', 'input', 'tap', '900', '200')
             time.sleep(1)
         node = find(nodes(), ident, text)
@@ -394,6 +394,8 @@ def car_screen():
     tap(car_wait('car-youtube', text={'YouTube'}))
     time.sleep(20)
     show('15-car-youtube')
+    wait_shown('car-youtube-column', 'cinema_column', True, 10)
+    assert not is_shown('cinema_bar'), 'the keys stand beside YouTube, not below it'
     alive('car youtube')
     tap(car_wait('car-tv', text=labels('strings.xml', 'addon_name_tv')))
     wait_shown('car-tv-list', 'cinema_menu', True)
@@ -451,6 +453,7 @@ def spoken():
     tap(car_wait('car-music-key', ident='cinema_music_key'))
     time.sleep(30)
     show('35-car-music')
+    wait_shown('car-music-column', 'cinema_column', True, 10)
     alive('music page')
     start('--es', 'boreal_road', 'off', '--es', 'boreal_say', "'Tarkan çal'")
     time.sleep(35)

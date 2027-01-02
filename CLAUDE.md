@@ -159,9 +159,12 @@
   and built in: `assets/yol/dials.js` (`DIAL.load/draw`, pictures `img/dial_*`, letters Barlow), the nine old dials are gone. He wants much detail and much animation in them; the digits
   always show the real speed (the needle's opening sweep only while the car stands) and rest on whole numbers. Released as build 142 (1 Jan 2027), not seen in the car yet.
 - **2 Jan 2027, after his drive with build 142:** once Boreal did not come back after a route (log: `route_started` state `choose`): a place that was not sure is chosen on
-  the map, and the watch ended after 8 s. Now `CarRouteStarter.waitForChoice` waits up to 5 minutes for the guidance (built, not released, untested in the car).
-  Shown to him, NOT approved yet: YouTube and YouTube Music only (no other page) with one slim column of keys at the left, the page in full height, no orange rail, large covers
-  (his model: a photo of another app; drawing `Boreal YouTube ve Muzik.jpg`).
+  the map, and the watch ended after 8 s. Now `CarRouteStarter.waitForChoice` brings Boreal back when the guidance starts, at the latest 15 s after the map opened (his words).
+  YouTube and YouTube Music only: one slim column of keys at the left (`cinema_column`, `CinemaPolicy.keysAtSide`), page in full height, no orange rail in the car, covers in a grid
+  (`CinemaMusic`), quality and speed in the list over a playing video (`CinemaPage.Setting`). Built, unit tests pass, never looked at yet.
+  Drawn, waiting for his word (`Boreal Listeler.jpg`): the list (TV, radio, places, videos) black and at the left edge, "Sık açtığın" rows stand out to the left, and the car steps
+  to the right of the list (`want.list` in `app.js`, `S.beside`; the Java side is missing). NO RELEASE until he says so ("Sürüm yapma henüz"). His window may also be about 1050 by 565
+  (Android Auto's bar at the left).
 - Next job, only when he says "başla": one touch on the update loads it in the background, no page in between; the car entry must stay.
 - **Radio:** key "Radyo" lists `tv/radyo.m3u` (packed in the APK, refreshed once a day from `boreal`,
   `ReadyStations`; a station is known by its name) over the road, a station plays over the road with its

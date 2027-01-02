@@ -22,7 +22,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.EnumMap;
@@ -36,8 +36,8 @@ import me.aap.fermata.media.sound.PageMusic.Tile;
 import me.aap.fermata.ui.activity.BorealTheme;
 
 /**
- * YouTube Music on the car screen, the owner's own drawing of 28 Dec 2026: large covers in one row,
- * what he hears again and again first, and the song that plays along the bottom. The official page
+ * YouTube Music on the car screen, the owner's choice of 2 Jan 2027: dark like the page of YouTube, large covers
+ * that scroll down, what he hears again and again first, and the song that plays along the bottom. The official page
  * goes on working under it; this only shows its lists and presses what was chosen.
  */
 @SuppressLint("ViewConstructor")
@@ -46,19 +46,20 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		/** Something was chosen: the road may come soon. */
 		void onTileChosen();
 
-		/** The site itself is wanted, to sign in. */
+		/** The site itself is wanted, to sign in or to search. */
 		void onSiteWanted();
-
-		void onMusicBack();
 	}
 
-	private static final int HEAD = 60;
-	private static final int BAR = 76;
-	private static final int WORDS = 54;
+	static final int DARK = 0xFF0F0F0F;
+	static final int COLUMN_DARK = 0xFF0A0C0E;
+	private static final int TOP = 48;
+	private static final int HEAD = 50;
+	private static final int BAR = 78;
+	/** A cover with the room around it is about this wide. */
+	private static final int COVER = 210;
 	private static final long HOLD = 20_000L;
 	private static final long NO_ANSWER = 20_000L;
 	private final Host host;
-	private final int side;
 	private final Map<Shelf, TextView> tabs = new EnumMap<>(Shelf.class);
 	private final LinearLayout head;
 	private final RecyclerView row;
@@ -71,7 +72,8 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 	private final TextView nowBy;
 	private final ImageView play;
 	private int accent;
-	private int cover;
+	private final GridLayoutManager grid;
+	private final View line;
 	private Shelf shelf = Shelf.AGAIN;
 	private List<Tile> tiles = List.of();
 	/** The owner chose the list himself, so an empty one stays open. */
@@ -86,22 +88,26 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 	};
 	private String coverOf = "";
 
-	/** @param side room at the left for the microphone and the back key */
+	/** @param side room at the left for the column of keys */
 	CinemaMusic(Context ctx, Context words, int accent, int side, Host host) {
 		super(ctx);
 		this.host = host;
 		this.accent = accent;
-		this.side = side;
 		setId(R.id.cinema_music);
 		setClickable(true);
 
-		ImageView back = key(ctx, R.drawable.boreal_ic_chevron, words.getString(R.string.cinema_back), 13, host::onMusicBack);
-		back.setId(R.id.cinema_music_back);
-		back.setRotation(180);
-		back.setBackground(CinemaMenu.keyBackground(ctx, 0x1FFFFFFF, 26));
-		LayoutParams k = new LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.START);
-		k.setMargins((side - dp(52)) / 2, dp(6), 0, 0);
-		addView(back, k);
+		setBackgroundColor(DARK);
+		TextView name = CinemaMenu.text(ctx, 21, Typeface.BOLD);
+		name.setText(words.getString(R.string.cinema_music_title));
+		name.setGravity(Gravity.CENTER_VERTICAL);
+		LayoutParams k = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(TOP), Gravity.TOP | Gravity.START);
+		k.leftMargin = side + dp(20);
+		addView(name, k);
+		ImageView search = key(ctx, R.drawable.search, words.getString(R.string.cinema_music_search), 12, host::onSiteWanted);
+		search.setId(R.id.cinema_music_search);
+		LayoutParams q = new LayoutParams(dp(54), dp(54), Gravity.TOP | Gravity.END);
+		q.setMargins(0, 0, dp(14), 0);
+		addView(search, q);
 
 		head = new LinearLayout(ctx);
 		head.setGravity(Gravity.CENTER_VERTICAL);
@@ -110,19 +116,21 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		tab(Shelf.LISTS, words.getString(R.string.music_lists));
 		tab(Shelf.NEXT, words.getString(R.string.music_next));
 		LayoutParams h = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(HEAD), Gravity.TOP | Gravity.START);
-		h.leftMargin = side;
+		h.leftMargin = side + dp(18);
+		h.topMargin = dp(TOP);
 		addView(head, h);
 
 		row = new RecyclerView(ctx);
 		row.setId(R.id.cinema_music_row);
-		row.setLayoutManager(new LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false));
+		grid = new GridLayoutManager(ctx, 5);
+		row.setLayoutManager(grid);
 		row.setAdapter(adapter);
 		row.setItemAnimator(null);
 		row.setClipToPadding(false);
-		row.setPadding(0, 0, dp(16), 0);
-		row.setHorizontalScrollBarEnabled(false);
+		row.setPadding(0, 0, 0, dp(BAR + 12));
+		row.setVerticalScrollBarEnabled(false);
 		LayoutParams r = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-		r.setMargins(side, dp(HEAD + 4), 0, dp(BAR + 14));
+		r.setMargins(side + dp(12), dp(TOP + HEAD + 2), dp(12), 0);
 		addView(row, r);
 
 		note = CinemaMenu.text(ctx, 19, Typeface.NORMAL);
@@ -145,8 +153,9 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 
 		bar = new LinearLayout(ctx);
 		bar.setGravity(Gravity.CENTER_VERTICAL);
-		bar.setPadding(dp(10), 0, dp(10), 0);
-		bar.setBackground(CinemaMenu.keyBackground(ctx, 0x17FFFFFF, 20));
+		bar.setPadding(dp(22), 0, dp(20), 0);
+		bar.setBackgroundColor(0xFF1D1F22);
+		bar.setClickable(true);
 		nowCover = new ImageView(ctx);
 		nowCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
 		round(nowCover, 10);
@@ -170,8 +179,15 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		bar.addView(play, size(60));
 		bar.addView(key(ctx, R.drawable.next, words.getString(R.string.next), 11, PageMusic::next), size(56));
 		LayoutParams b = new LayoutParams(LayoutParams.MATCH_PARENT, dp(BAR), Gravity.BOTTOM);
-		b.setMargins(side, 0, dp(16), dp(8));
+		b.leftMargin = side;
 		addView(bar, b);
+		line = new View(ctx);
+		line.setBackgroundColor(0xFFFF0033);
+		line.setPivotX(0);
+		line.setScaleX(0);
+		LayoutParams l = new LayoutParams(LayoutParams.MATCH_PARENT, dp(3), Gravity.BOTTOM);
+		l.setMargins(side, 0, 0, dp(BAR - 3));
+		addView(line, l);
 		setAccent(accent);
 	}
 
@@ -197,24 +213,20 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		TextView t = CinemaMenu.text(getContext(), 18, Typeface.NORMAL);
 		t.setText(label);
 		t.setGravity(Gravity.CENTER);
-		t.setPadding(dp(18), 0, dp(18), 0);
+		t.setPadding(dp(16), 0, dp(16), 0);
 		t.setFocusable(true);
 		t.setOnClickListener(v -> {
 			chosen = true;
 			load(s);
 		});
-		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(46));
-		p.setMarginEnd(dp(8));
+		LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(42));
+		p.setMarginEnd(dp(10));
 		head.addView(t, p);
 		tabs.put(s, t);
 	}
 
 	void setAccent(int accent) {
 		this.accent = accent;
-		int panel = BorealTheme.current(true).carPanel;
-		GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-				new int[]{panel | 0xFF000000, 0xFF050F0C});
-		setBackground(d);
 		progress.setIndeterminateTintList(ColorStateList.valueOf(accent));
 		paintTabs();
 		adapter.notifyDataSetChanged();
@@ -225,9 +237,9 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 			boolean on = e.getKey() == shelf;
 			TextView t = e.getValue();
 			t.setSelected(on);
-			t.setTextColor(on ? CinemaPolicy.textOn(accent) : 0xFFF4F8F6);
-			t.setBackground(CinemaMenu.keyBackground(getContext(), on ? accent : 0x17FFFFFF, 23));
-			t.setPadding(dp(18), 0, dp(18), 0);
+			t.setTextColor(on ? DARK : 0xFFF1F1F1);
+			t.setBackground(CinemaMenu.keyBackground(getContext(), on ? 0xFFF1F1F1 : 0xFF272727, 11));
+			t.setPadding(dp(16), 0, dp(16), 0);
 		}
 	}
 
@@ -237,6 +249,7 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		if (getVisibility() == wanted) return;
 		setVisibility(wanted);
 		removeCallbacks(giveUp);
+		removeCallbacks(walk);
 		if (!on) return;
 		if (!PageMusic.isOpen()) postDelayed(giveUp, NO_ANSWER);
 		refreshSong();
@@ -318,6 +331,26 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		for (int i = 0; i < tiles.size(); i++) if (key.equals(tiles.get(i).picture())) adapter.notifyItemChanged(i);
 	}
 
+	private final Runnable walk = this::walk;
+
+	/** How far the song is: the red line, and the time beside the artist. */
+	private void walk() {
+		removeCallbacks(walk);
+		PageMusic.Song s = PageMusic.song();
+		if ((s == null) || (getVisibility() != VISIBLE)) {
+			line.setScaleX(0);
+			return;
+		}
+		boolean runs = PageMusic.isPlaying();
+		long at = s.spot() + (runs ? (SystemClock.elapsedRealtime() - s.at()) / 1000 : 0);
+		if (s.seconds() > 0) at = Math.min(at, s.seconds());
+		line.setScaleX((s.seconds() > 0) ? (float) at / s.seconds() : 0);
+		String by = (s.seconds() <= 0) ? s.by() : (s.by().isEmpty() ? "" : s.by() + " • ") +
+				CinemaPolicy.time(at * 1000) + " / " + CinemaPolicy.time(s.seconds() * 1000L);
+		if (!by.contentEquals(nowBy.getText())) nowBy.setText(by);
+		if (runs) postDelayed(walk, 1000);
+	}
+
 	/** The line along the bottom. */
 	void refreshSong() {
 		if ((holdUntil != 0) && PageMusic.isPlaying()) {
@@ -327,9 +360,12 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		PageMusic.Song s = PageMusic.song();
 		int wanted = (s == null) ? INVISIBLE : VISIBLE;
 		if (bar.getVisibility() != wanted) bar.setVisibility(wanted);
-		if (s == null) return;
+		if (s == null) {
+			walk();
+			return;
+		}
 		if (!s.title().contentEquals(nowTitle.getText())) nowTitle.setText(s.title());
-		if (!s.by().contentEquals(nowBy.getText())) nowBy.setText(s.by());
+		walk();
 		int icon = PageMusic.isPlaying() ? R.drawable.pause : R.drawable.play;
 		if (!Integer.valueOf(icon).equals(play.getTag())) {
 			play.setTag(icon);
@@ -350,15 +386,14 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 	@Override
 	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
 		super.onSizeChanged(w, h, oldw, oldh);
-		int c = coverSize(Math.round(h / getResources().getDisplayMetrics().density));
-		if (dp(c) == cover) return;
-		cover = dp(c);
-		post(adapter::notifyDataSetChanged);
+		int columns = columns(Math.round(row.getWidth() / getResources().getDisplayMetrics().density));
+		if ((row.getWidth() == 0) || (columns == grid.getSpanCount())) return;
+		post(() -> grid.setSpanCount(columns));
 	}
 
-	/** As large as the height of the screen allows. */
-	static int coverSize(int heightDp) {
-		return Math.max(88, Math.min(240, heightDp - HEAD - BAR - WORDS - 22));
+	/** Covers side by side: as large as those of the drawing, never fewer than three. */
+	static int columns(int widthDp) {
+		return Math.max(3, Math.round(widthDp / (float) COVER));
 	}
 
 	private static void round(View v, int radius) {
@@ -393,6 +428,18 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 		}
 	}
 
+	/** As high as the column is wide. */
+	private static final class Square extends ImageView {
+		Square(Context ctx) {
+			super(ctx);
+		}
+
+		@Override
+		protected void onMeasure(int w, int h) {
+			super.onMeasure(w, w);
+		}
+	}
+
 	private final class Holder extends RecyclerView.ViewHolder {
 		private final FrameLayout frame;
 		private final ImageView art;
@@ -408,11 +455,13 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 			v.setBackground(CinemaMenu.keyBackground(ctx, 0, 16));
 			frame = new FrameLayout(ctx);
 			frame.setPadding(dp(4), dp(4), dp(4), dp(4));
-			art = new ImageView(ctx);
+			art = new Square(ctx);
 			art.setBackgroundColor(0x1FFFFFFF);
 			round(art, 14);
-			frame.addView(art, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-			v.addView(frame);
+			frame.addView(art, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+			v.setPadding(dp(4), dp(2), dp(4), dp(10));
+			v.setLayoutParams(new RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+			v.addView(frame, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 			title = CinemaMenu.text(ctx, 17, Typeface.BOLD);
 			title.setPadding(dp(5), dp(3), dp(4), 0);
 			by = CinemaMenu.text(ctx, 14, Typeface.NORMAL);
@@ -430,11 +479,6 @@ final class CinemaMusic extends FrameLayout implements PageMusic.TileScreen {
 
 		void bind(Tile t) {
 			tile = t;
-			int side = cover + dp(8);
-			RecyclerView.LayoutParams p = new RecyclerView.LayoutParams(side, RecyclerView.LayoutParams.WRAP_CONTENT);
-			p.setMarginEnd(dp(12));
-			itemView.setLayoutParams(p);
-			frame.setLayoutParams(new LinearLayout.LayoutParams(side, side));
 			title.setText(t.title());
 			by.setText(t.by());
 			itemView.setContentDescription(t.title());

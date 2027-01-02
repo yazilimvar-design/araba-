@@ -47,8 +47,8 @@ final class CarRouteStarter implements CarRoutes.Starter {
 	private static final long END_MILLIS = 700;
 	private static final long FREE_MILLIS = 400;
 	/** Looks again whether Boreal really is back; the map sometimes comes up late. */
-	/** While a place is chosen on the map, the start of the guidance is waited for this long. */
-	private static final long CHOOSE_MILLIS = 5 * 60_000L;
+	/** The map may stay open this long for a place to be chosen; then Boreal comes back anyway (the owner's wish). */
+	private static final long CHOOSE_MILLIS = 15_000;
 	private static final long LOOK_MILLIS = 1000;
 	private static final long[] RETURN_AGAIN = {1500, 3500, 5500};
 
@@ -296,12 +296,13 @@ final class CarRouteStarter implements CarRoutes.Starter {
 			}
 			choosing = this;
 			report(CarRoutes.Result.CHOOSE);
-			long until = SystemClock.elapsedRealtime() + CHOOSE_MILLIS;
+			long until = openedAt + CHOOSE_MILLIS;
 			handler.postDelayed(new Runnable() {
 				@Override
 				public void run() {
-					// He came back by himself, or the car is gone: nothing to bring back any more.
-					if (MainCarActivity.isInFront() || (SystemClock.elapsedRealtime() > until)) close();
+					// He came back by himself: nothing to bring back any more.
+					if (MainCarActivity.isInFront()) close();
+					else if (SystemClock.elapsedRealtime() >= until) back(CarRoutes.Result.CHOOSE);
 					else handler.postDelayed(this, LOOK_MILLIS);
 				}
 			}, LOOK_MILLIS);

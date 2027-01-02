@@ -169,6 +169,25 @@ final class CinemaPolicy {
 		return Math.max(44, Math.min(most, room / Math.max(1, count) - 2));
 	}
 
+	/**
+	 * YouTube and YouTube Music have the keys in one slim column at the left and their page in the full height
+	 * (the owner's choice of 2 Jan 2027, for these two only).
+	 */
+	static boolean keysAtSide(Stage stage, boolean covered, boolean inputActive, int fragmentId, @Nullable Source web) {
+		if ((stage != Stage.BROWSE) || covered || inputActive) return false;
+		return (fragmentId == R.id.youtube_fragment) ||
+				((fragmentId == R.id.web_browser_fragment) && (web == Source.MUSIC));
+	}
+
+	/** A key of the column with its room, so that the first five are seen and a sixth shows that there are more. */
+	static int sideTileDp(int height) {
+		return Math.max(54, Math.min(72, Math.round((height - MIC_ROOM) / 5.3F)));
+	}
+
+	/** The width of the column, and the place of the microphone at its foot. */
+	static final int COLUMN = 88;
+	static final int MIC_ROOM = 86;
+
 	/** Black or white, whichever reads better on the colour. */
 	static int textOn(int color) {
 		return (brightness(color) > 120) ? 0xFF07130E : 0xFFFFFFFF;

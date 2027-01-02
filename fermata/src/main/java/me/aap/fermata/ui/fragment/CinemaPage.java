@@ -20,6 +20,13 @@ public interface CinemaPage {
 
 	void openCinemaVideo(String id);
 
+	/** A choice for the playing video, such as its quality. */
+	record Setting(String title, boolean on, Runnable action) {
+	}
+
+	/** Main thread; quality first, then speed. */
+	void loadCinemaSettings(Consumer<List<Setting>> result);
+
 	/** Lets the playing video fill the screen; false when there is none or the page is in use. */
 	boolean fillCinemaScreen();
 

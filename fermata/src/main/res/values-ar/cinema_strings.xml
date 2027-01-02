@@ -146,4 +146,8 @@
     <string name="boreal_car_speed_no">Not allowed. The speed goes on coming from GPS.</string>
     <string name="boreal_logs">Error logs</string>
     <string name="boreal_logs_sub">Save them to Downloads or share them. No keys, addresses or positions.</string>
+    <string name="cinema_music_title">YouTube Music</string>
+    <string name="cinema_music_search">Search on YouTube Music</string>
+    <string name="cinema_video_settings">Quality and speed</string>
+    <string name="cinema_chosen">Chosen</string>
 </resources>

@@ -146,4 +146,8 @@
     <string name="boreal_car_speed_no">İzin verilmedi. Hız GPS’ten gelmeye devam eder.</string>
     <string name="boreal_logs">Hata kayıtları</string>
     <string name="boreal_logs_sub">İndirilenler’e kaydet veya paylaş. Anahtar, adres ve konum içermez.</string>
+    <string name="cinema_music_title">YouTube Müzik</string>
+    <string name="cinema_music_search">YouTube Müzik’te ara</string>
+    <string name="cinema_video_settings">Kalite ve hız</string>
+    <string name="cinema_chosen">Seçili</string>
 </resources>

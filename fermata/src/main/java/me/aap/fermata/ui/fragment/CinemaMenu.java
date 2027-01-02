@@ -175,6 +175,8 @@ final class CinemaMenu extends LinearLayout {
 		root = folder = null;
 		rows.clear();
 		rows.add(new Row(activity.getContext().getString(R.string.cinema_browse_youtube), null, null));
+		rows.add(new Row(new Choice(activity.getContext().getString(R.string.cinema_video_settings), null,
+				R.drawable.playback_settings, () -> showSettings(p))));
 		adapter.notifyDataSetChanged();
 		header(false);
 		int id = ++request;
@@ -189,6 +191,27 @@ final class CinemaMenu extends LinearLayout {
 			for (int i = 0; i < rows.size(); i++) {
 				if (video.equals(rows.get(i).video)) adapter.notifyItemChanged(i);
 			}
+		});
+	}
+
+	/** Quality and speed, in the place of the videos. */
+	private void showSettings(CinemaPage p) {
+		int id = ++request;
+		rows.clear();
+		adapter.notifyDataSetChanged();
+		show(null, true);
+		p.loadCinemaSettings(settings -> {
+			if (id != request) return;
+			for (CinemaPage.Setting s : settings) {
+				rows.add(new Row(new Choice(s.title(), s.on() ? activity.getContext().getString(R.string.cinema_chosen) : null,
+						s.on() ? R.drawable.boreal_ic_star : R.drawable.playback_settings, () -> {
+					s.action().run();
+					showPage(p);
+				})));
+			}
+			adapter.notifyDataSetChanged();
+			show(null, false);
+			list.scrollToPosition(0);
 		});
 	}
 

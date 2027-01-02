@@ -400,6 +400,12 @@ public class YoutubeFragment extends WebBrowserFragment
 	}
 
 	@Override
+	public void loadCinemaSettings(java.util.function.Consumer<java.util.List<Setting>> result) {
+		if ((boreal == null) || (getWebView() == null)) result.accept(java.util.List.of());
+		else boreal.loadSettings(result);
+	}
+
+	@Override
 	public boolean fillCinemaScreen() {
 		YoutubeWebView v = getWebView();
 		return (v != null) && ((boreal == null) || !boreal.isOpen()) &&

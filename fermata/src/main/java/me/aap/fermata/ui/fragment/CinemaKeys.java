@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -32,6 +33,7 @@ final class CinemaKeys extends HorizontalScrollView {
 	final ImageView play;
 	private final CinemaTile playTile;
 	private boolean large = true;
+	private boolean side;
 	private int size;
 
 	CinemaKeys(Context ctx, Context words, Consumer<Source> select, Runnable onBack, Runnable onPlay) {
@@ -135,6 +137,36 @@ final class CinemaKeys extends HorizontalScrollView {
 		}
 	}
 
+	/** Moves the keys into a column of its own at the left, or back into the row. */
+	void stand(@Nullable ViewGroup column) {
+		boolean side = column != null;
+		if (this.side == side) return;
+		this.side = side;
+		size = 0;
+		((ViewGroup) row.getParent()).removeView(row);
+		row.setOrientation(side ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+		row.setGravity(side ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
+		for (LinearLayout key : keys.values()) {
+			key.setLayoutParams(side ? new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT) :
+					new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1F));
+		}
+		(side ? column : this).addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+	}
+
+	/** The size of the keys in the column, for a screen of this height in pixels. */
+	void fitSide(int height) {
+		float density = getResources().getDisplayMetrics().density;
+		int wanted = Math.round(CinemaPolicy.sideTileDp(Math.round(height / density)) * density);
+		if (wanted == size) return;
+		size = wanted;
+		for (LinearLayout key : keys.values()) {
+			sized(key.getChildAt(0));
+			key.getChildAt(1).setVisibility(GONE);
+		}
+		sized(back);
+		sized(play);
+	}
+
 	/** @param room width of the row and {@code height} of the screen, both in pixels */
 	void fit(boolean large, int room, int height) {
 		float density = getResources().getDisplayMetrics().density;
@@ -158,7 +190,9 @@ final class CinemaKeys extends HorizontalScrollView {
 		LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) v.getLayoutParams();
 		p.width = p.height = size;
 		// Beside tiles with a name below them.
-		if ((v == back) || (v == play)) p.gravity = large ? Gravity.TOP : Gravity.CENTER_VERTICAL;
+		if ((v == back) || (v == play)) {
+			p.gravity = side ? Gravity.CENTER_HORIZONTAL : large ? Gravity.TOP : Gravity.CENTER_VERTICAL;
+		}
 		v.setLayoutParams(p);
 	}
 }

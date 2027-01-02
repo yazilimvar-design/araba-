@@ -112,6 +112,20 @@ public class CinemaPolicyTest {
 	}
 
 	@Test
+	public void onlyYoutubeAndItsMusicHaveTheKeysAtTheSide() {
+		assertTrue(CinemaPolicy.keysAtSide(Stage.BROWSE, false, false, R.id.youtube_fragment, null));
+		assertTrue(CinemaPolicy.keysAtSide(Stage.BROWSE, false, false, R.id.web_browser_fragment, Source.MUSIC));
+		assertFalse(CinemaPolicy.keysAtSide(Stage.BROWSE, false, false, R.id.web_browser_fragment, Source.NETFLIX));
+		assertFalse(CinemaPolicy.keysAtSide(Stage.WATCH, false, false, R.id.youtube_fragment, null));
+		assertFalse(CinemaPolicy.keysAtSide(Stage.BROWSE, true, false, R.id.youtube_fragment, null));
+		assertFalse(CinemaPolicy.keysAtSide(Stage.LISTEN, false, false, R.id.web_browser_fragment, Source.MUSIC));
+		// His car: back and four keys are seen whole.
+		assertTrue(5 * CinemaPolicy.sideTileDp(465) + CinemaPolicy.MIC_ROOM <= 465);
+		assertEquals(5, CinemaMusic.columns(1056));
+		assertEquals(3, CinemaMusic.columns(500));
+	}
+
+	@Test
 	public void theRoadCoversTheMusicPage() {
 		assertEquals(Stage.LISTEN, CinemaPolicy.stage(false, false, true, R.id.web_browser_fragment));
 		assertEquals(Stage.HOME, CinemaPolicy.stage(false, false, true, R.id.dashboard_fragment));

@@ -41,6 +41,7 @@ import me.aap.fermata.addon.web.FermataChromeClient;
 import me.aap.fermata.addon.web.R;
 import me.aap.fermata.ui.activity.BorealTheme;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.ui.fragment.CinemaPage;
 import me.aap.utils.log.Log;
 
 /**
@@ -66,6 +67,7 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 	private final LinearLayout content;
 	private final Map<String, ImageView> thumbViews = new HashMap<>();
 	private int orientation = -1;
+	private final boolean car;
 	/** Grows with every page, so that late page script answers are ignored. */
 	private int page;
 
@@ -86,7 +88,8 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		this.activity = activity;
 		this.root = root;
 		ctx = root.getContext();
-		BorealTheme theme = BorealTheme.current(activity.getRuntimeHostMode().usesAutomotivePresentation());
+		car = activity.getRuntimeHostMode().usesAutomotivePresentation();
+		BorealTheme theme = BorealTheme.current(car);
 		key = theme.button;
 		surface = theme.carPanel;
 		deep = ColorUtils.blendARGB(surface, key, .5F);
@@ -142,7 +145,8 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 		FermataChromeClient chrome = (web == null) ? null : web.getWebChromeClient();
 		boolean video = (videoView.getVisibility() == VISIBLE) || activity.isVideoMode() ||
 				((chrome != null) && chrome.isFullScreen());
-		int visibility = video ? GONE : VISIBLE;
+		// In the car the page has the whole room; its keys stand at the left (the owner's choice of 2 Jan 2027).
+		int visibility = (video || car) ? GONE : VISIBLE;
 		if (rail.getVisibility() != visibility) rail.setVisibility(visibility);
 		if (video) close();
 	}
@@ -365,6 +369,38 @@ final class BorealYtScreen implements ViewTreeObserver.OnGlobalLayoutListener {
 				}));
 			}
 		});
+	}
+
+	/** Quality and speed for the list of the car screen. */
+	void loadSettings(java.util.function.Consumer<List<CinemaPage.Setting>> result) {
+		BorealYtController c = controller();
+		List<CinemaPage.Setting> list = new java.util.ArrayList<>();
+		Runnable speeds = () -> {
+			for (float speed : BorealYtText.SPEEDS) {
+				list.add(new CinemaPage.Setting(ctx.getString(R.string.boreal_yt_speed) + ": " + BorealYtText.speedLabel(speed),
+						speed == c.speed(), () -> c.setSpeed(speed)));
+			}
+			result.accept(list);
+		};
+		YoutubeWebView web = fragment.getWebView();
+		if ((web == null) || !c.playerApiUsable()) {
+			speeds.run();
+			return;
+		}
+		String choice = c.qualityPreference();
+		web.evaluateJavascript(BorealYtScripts.QUALITY_OFFER, answer -> {
+			String name = ctx.getString(R.string.boreal_yt_quality) + ": ";
+			list.add(quality(ctx.getString(R.string.boreal_yt_quality_auto), BorealYtQuality.AUTO, choice));
+			list.add(quality(ctx.getString(R.string.boreal_yt_quality_best), BorealYtQuality.BEST, choice));
+			for (String level : BorealYtQuality.offer(answer).levels()) {
+				list.add(quality(name + BorealYtQuality.label(level), level, choice));
+			}
+			speeds.run();
+		});
+	}
+
+	private CinemaPage.Setting quality(String title, String value, String choice) {
+		return new CinemaPage.Setting(title, value.equals(choice), () -> controller().setQualityPreference(value));
 	}
 
 	private void qualityChoice(@StringRes int title, String value, String current) {
